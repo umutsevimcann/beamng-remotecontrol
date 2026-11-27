@@ -45,18 +45,21 @@
 --                    Control buttons bit 31 = "nobody holds the on-screen wheel". The
 --                    mod then lets the game's own force feedback turn the wheel, as it
 --                    would a wheel set, and reports the angle, -1 (left) .. 1 (right).
--- A phone that stays silent for 10 s is unplugged.
+-- A phone that stays silent for 10 s is let go: every axis and key is released, but
+-- its virtual device stays, so the game (and split screen) keeps it assigned to its
+-- player when it comes back. After 30 min of silence it is unplugged for good.
 
 local M = {}
 
 local logTag = 'remotecontrolpro'
-local MOD_VERSION = '2.4.0'
+local MOD_VERSION = '2.4.1'
 local PROTOCOL = 1
 local PORT = 4450
 local DEVICE_TYPE = 'bngremotectrlprov2' -- must match the inputmap file name
 local N_AXES = 5      -- steering, throttle, brake, clutch, handbrake
 local N_BUTTONS = 25  -- see BUTTON order in the Android app (ModProtocol.kt)
 local TIMEOUT_MS = 10000
+local FORGET_MS = 30 * 60 * 1000
 local INFO_PERIOD = 0.5
 local FLAG_WHEEL_FREE = 0x80000000 -- control buttons bit 31
 local BIT_SHIFT_UP, BIT_SHIFT_DOWN = 0, 1
@@ -198,6 +201,38 @@ local function unplug(key)
   log('I', logTag, 'phone unplugged: ' .. tostring(phone.name))
 end
 
+local function emitAxis(phone, index, value)
+  if phone.axes[index] == value then return end
+  phone.axes[index] = value
+  extensions.core_input_virtualInput.emit(phone.deviceInst, 'axis', index, 'change', value)
+end
+
+-- The phone went quiet: let go of everything it held, keep the device. The input
+-- system and split screen key their assignment on the device; deleting it here made
+-- a returning phone a new, unassigned controller.
+local function idle(phone)
+  if phone.idle then return end
+  phone.idle = true
+  wheelOff(phone)
+  stopWalking(phone)
+  if phone.deviceInst then
+    emitAxis(phone, 0, 0.5) -- steering centred
+    for i = 1, N_AXES - 1 do emitAxis(phone, i, 0) end
+    for i = 0, N_BUTTONS - 1 do
+      if bit.band(phone.buttons or 0, bit.lshift(1, i)) ~= 0 then
+        extensions.core_input_virtualInput.emit(phone.deviceInst, 'button', i, 'up', 0)
+      end
+    end
+  end
+  phone.buttons = 0
+  for i, name in ipairs(MENU_NAV) do
+    if bit.band(phone.menuKeys or 0, bit.lshift(1, i - 1)) ~= 0 then guihooks.trigger('UINavigation', name, 0) end
+  end
+  phone.menuKeys = 0
+  phone.walkingSent = nil -- tell it again when it is back
+  log('I', logTag, 'phone went quiet, device kept: ' .. tostring(phone.name))
+end
+
 local function plug(key, ip, port, name)
   local deviceInst = extensions.core_input_virtualInput.createDevice(name, DEVICE_TYPE, N_AXES, N_BUTTONS, 0)
   if not deviceInst or deviceInst < 0 then
@@ -208,12 +243,6 @@ local function plug(key, ip, port, name)
   log('I', logTag, 'phone connected: ' .. name .. ' (' .. ip .. ')')
   notify('Remote Control Pro', 'Phone connected: ' .. name)
   return phones[key]
-end
-
-local function emitAxis(phone, index, value)
-  if phone.axes[index] == value then return end
-  phone.axes[index] = value
-  extensions.core_input_virtualInput.emit(phone.deviceInst, 'axis', index, 'change', value)
 end
 
 local function handleControl(phone, data)
@@ -301,6 +330,10 @@ local function receive(now)
         local name = (args[3] and args[3] ~= '') and args[3]:sub(1, 48) or 'Phone'
         local phone = phones[key] or plug(key, ip, port, name)
         if phone then
+          if phone.idle then
+            phone.idle = false
+            log('I', logTag, 'phone back on its device: ' .. tostring(phone.name))
+          end
           phone.lastSeen = now
           phone.port = port
           local gain = min(2, max(0.2, (tonumber(args[4]) or 100) / 100))
@@ -315,6 +348,7 @@ local function receive(now)
     elseif #data >= 28 and data:sub(1, 3) == 'RCP' then
       local phone = phones[key]
       if phone then
+        phone.idle = false
         phone.lastSeen = now
         phone.port = port -- vehicle info goes to the socket that drives
         handleControl(phone, data)
@@ -428,6 +462,7 @@ end
 -- answers through onVehicleInfo; nothing here blocks on it.
 local function requestVehicleInfo()
   for _, phone in pairs(phones) do
+    if phone.idle then goto skip end
     local player = playerOf(phone)
     local vehicle = player and getPlayerVehicle(player) or nil
     -- A reset or reload wipes the vehicle's Lua: install the wheel again.
@@ -439,6 +474,7 @@ local function requestVehicleInfo()
       -- Repeated now and then, in case the change itself was lost.
       if phone.walkingSent ~= nil then udpSocket:sendto(phone.walkingSent and 'RCPW|1' or 'RCPW|0', phone.ip, phone.port) end
     end
+    ::skip::
   end
 end
 
@@ -454,12 +490,14 @@ local function onUpdate(dtReal)
   local now = Engine.Platform.getSystemTimeMS()
 
   for key, phone in pairs(phones) do
-    if now - (phone.lastSeen or now) > TIMEOUT_MS then unplug(key) end
+    local quiet = now - (phone.lastSeen or now)
+    if quiet > FORGET_MS then unplug(key) elseif quiet > TIMEOUT_MS then idle(phone) end
   end
 
   receive(now)
 
   for _, phone in pairs(phones) do
+    if phone.idle then goto continue end
     local player = playerOf(phone)
     local vehicle = player and getPlayerVehicle(player) or nil
     local walking = isWalking(player) and vehicle ~= nil
@@ -489,6 +527,7 @@ local function onUpdate(dtReal)
       core_camera.rotate_pitch_relative(-(phone.lookY or 0), player)
     end
     phone.lookX, phone.lookY = 0, 0
+    ::continue::
   end
 
   infoTimer = infoTimer + (dtReal or 0)
