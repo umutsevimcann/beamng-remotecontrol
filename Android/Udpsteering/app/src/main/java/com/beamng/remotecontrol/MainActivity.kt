@@ -117,6 +117,7 @@ class MainActivity : AppCompatActivity() {
     private var wheelLockDeg by mutableFloatStateOf(WHEEL_LOCK_DEG)
     private var wheelSelfAlign by mutableStateOf(true)
     private var wheelStyle by mutableStateOf(WheelStyle.SPORT)
+    private var wheelSizePercent by mutableIntStateOf(SettingsManager.WHEEL_SIZE_MAX)
     private var modRpmScale: RpmScale? = null // UI thread only
     // Written on the UI thread, read by the sender coroutine.
     @Volatile private var handbrakeValue = 0f
@@ -318,6 +319,7 @@ class MainActivity : AppCompatActivity() {
                     },
                     wheelLockDeg = wheelLockDeg,
                     wheelStyle = wheelStyle,
+                    wheelScale = wheelSizePercent / 100f,
                     // Null = plain centring. The slip angle is cleared when MotionSim goes
                     // quiet, so without that stream this is the centre as well.
                     wheelRest = if (wheelSelfAlign) {
@@ -394,6 +396,7 @@ class MainActivity : AppCompatActivity() {
         wheelSelfAlign = settingsManager.isWheelSelfAlign
         haptics = hapticOptions()
         wheelStyle = settingsManager.wheelStyle
+        wheelSizePercent = settingsManager.wheelSizePercent
         wheelReturnPercent = settingsManager.wheelReturnPercent
         walkSprintKey = settingsManager.isWalkSprintKey
         walkStickRight = settingsManager.isWalkStickRight

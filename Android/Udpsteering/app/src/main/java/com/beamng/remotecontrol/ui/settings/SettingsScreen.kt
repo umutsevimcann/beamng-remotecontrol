@@ -28,6 +28,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -109,8 +110,11 @@ fun SettingsScreen(settings: SettingsManager, onBack: () -> Unit, onSetupGuide: 
                 }
                 // ---- the selected section ----
                 Panel(Modifier.weight(1f).fillMaxHeight()) {
+                    // A new scroll state per section: a tab always opens at its top, not
+                    // wherever the previous tab was scrolled to.
+                    val scroll = key(section) { rememberScrollState() }
                     Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(u * 4),
+                        Modifier.fillMaxSize().verticalScroll(scroll).padding(u * 4),
                         verticalArrangement = Arrangement.spacedBy(u * 3.2f),
                     ) {
                         when (section) {
@@ -141,6 +145,7 @@ private fun DrivingSection(settings: SettingsManager, u: Dp) {
     var wheelStyle by remember { mutableStateOf(settings.wheelStyle) }
     var splitPedals by remember { mutableStateOf(settings.isSplitPedals) }
     var wheelReturn by remember { mutableFloatStateOf(settings.wheelReturnPercent.toFloat()) }
+    var wheelSize by remember { mutableFloatStateOf(settings.wheelSizePercent.toFloat()) }
 
     Heading(stringResource(R.string.settings_control_type), u)
     // IntrinsicSize.Max: all three cards take the height of the tallest one,
@@ -181,17 +186,6 @@ private fun DrivingSection(settings: SettingsManager, u: Dp) {
         }
         }
     }
-    // With tilt the phone steers itself, so both thumbs are free for pedals.
-    if (controlType == SettingsManager.CONTROL_GYROSCOPE) {
-        OptionCard(
-            stringResource(R.string.settings_pedals), stringResource(R.string.settings_pedals_sub),
-            listOf(stringResource(R.string.settings_pedals_together), stringResource(R.string.settings_pedals_split)),
-            if (splitPedals) 1 else 0, u,
-        ) {
-            splitPedals = it == 1
-            settings.isSplitPedals = splitPedals
-        }
-    }
     // Arrow keys draw no wheel.
     if (controlType != SettingsManager.CONTROL_BUTTONS) {
         Heading(stringResource(R.string.settings_wheel_style), u)
@@ -226,6 +220,16 @@ private fun DrivingSection(settings: SettingsManager, u: Dp) {
                 }
             }
         }
+        CardBox(u) {
+            SliderRow(
+                stringResource(R.string.settings_wheel_size), stringResource(R.string.settings_wheel_size_sub),
+                "${wheelSize.roundToInt()}%", wheelSize,
+                SettingsManager.WHEEL_SIZE_MIN.toFloat()..SettingsManager.WHEEL_SIZE_MAX.toFloat(), u,
+            ) {
+                wheelSize = it
+                settings.wheelSizePercent = it.roundToInt()
+            }
+        }
     }
     // Only the on-screen wheel can be let go of.
     if (controlType == SettingsManager.CONTROL_SLIDER) {
@@ -249,21 +253,32 @@ private fun DrivingSection(settings: SettingsManager, u: Dp) {
             }
         }
     }
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(u * 2.4f)) {
-        ToggleCard(
-            stringResource(R.string.settings_analog_pedals), stringResource(R.string.settings_analog_pedals_sub),
-            analogPedals, u, Modifier.weight(1f).fillMaxHeight(),
+    Heading(stringResource(R.string.settings_pedals_heading), u)
+    // With tilt the phone steers itself, so both thumbs are free for pedals.
+    if (controlType == SettingsManager.CONTROL_GYROSCOPE) {
+        OptionCard(
+            stringResource(R.string.settings_pedals), stringResource(R.string.settings_pedals_sub),
+            listOf(stringResource(R.string.settings_pedals_together), stringResource(R.string.settings_pedals_split)),
+            if (splitPedals) 1 else 0, u,
         ) {
-            analogPedals = it
-            settings.isAnalogPedals = it
+            splitPedals = it == 1
+            settings.isSplitPedals = splitPedals
         }
-        ToggleCard(
-            stringResource(R.string.settings_mirrored), stringResource(R.string.settings_mirrored_sub),
-            mirrored, u, Modifier.weight(1f).fillMaxHeight(),
-        ) {
-            mirrored = it
-            settings.isMirrored = it
-        }
+    }
+    ToggleCard(
+        stringResource(R.string.settings_analog_pedals), stringResource(R.string.settings_analog_pedals_sub),
+        analogPedals, u, Modifier.fillMaxWidth(),
+    ) {
+        analogPedals = it
+        settings.isAnalogPedals = it
+    }
+    Heading(stringResource(R.string.settings_layout_heading), u)
+    ToggleCard(
+        stringResource(R.string.settings_mirrored), stringResource(R.string.settings_mirrored_sub),
+        mirrored, u, Modifier.fillMaxWidth(),
+    ) {
+        mirrored = it
+        settings.isMirrored = it
     }
 }
 
@@ -450,37 +465,6 @@ private fun ModSection(settings: SettingsManager, u: Dp) {
         )
     }
 
-    Heading(stringResource(R.string.mod_what_title), u)
-    CardBox(u) {
-        val points = listOf(
-            R.string.mod_what_1, R.string.mod_what_2, R.string.mod_what_3, R.string.mod_what_4, R.string.mod_what_6, R.string.mod_what_5,
-            R.string.mod_what_7, R.string.mod_what_8, R.string.mod_what_9, R.string.mod_what_10,
-        )
-        for ((i, point) in points.withIndex()) {
-            if (i > 0) Spacer(Modifier.height(u * 1.2f))
-            Row {
-                Text("•", color = Graphite.Orange, fontSize = (u * 3f).asSp(), fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(u * 1.6f))
-                Text(stringResource(point), color = Graphite.Text, fontSize = (u * 2.9f).asSp(), lineHeight = (u * 4f).asSp())
-            }
-        }
-    }
-
-    Heading(stringResource(R.string.mod_install_title), u)
-    CardBox(u) {
-        val steps = listOf(R.string.mod_install_1, R.string.mod_install_2, R.string.mod_install_3)
-        for ((i, step) in steps.withIndex()) {
-            if (i > 0) Spacer(Modifier.height(u * 1.6f))
-            Row {
-                Text("${i + 1}", color = Graphite.Orange, fontSize = (u * 3.4f).asSp(), fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(u * 2f))
-                Text(stringResource(step), color = Graphite.Text, fontSize = (u * 2.9f).asSp(), lineHeight = (u * 4f).asSp())
-            }
-        }
-        Spacer(Modifier.height(u * 1.6f))
-        Text(stringResource(R.string.mod_install_note), color = Graphite.Muted, fontSize = (u * 2.6f).asSp(), lineHeight = (u * 3.7f).asSp())
-    }
-
     Heading(stringResource(R.string.mod_keys_title), u)
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(u * 2.4f)) {
         ToggleCard(
@@ -491,28 +475,20 @@ private fun ModSection(settings: SettingsManager, u: Dp) {
             settings.modShowShift = it
         }
         ToggleCard(
-            stringResource(R.string.mod_show_handbrake), stringResource(R.string.mod_show_handbrake_sub),
-            handbrake, u, Modifier.weight(1f).fillMaxHeight(),
-        ) {
-            handbrake = it
-            settings.modShowHandbrake = it
-        }
-    }
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(u * 2.4f)) {
-        ToggleCard(
-            stringResource(R.string.mod_show_horn), stringResource(R.string.mod_show_horn_sub),
-            horn, u, Modifier.weight(1f).fillMaxHeight(),
-        ) {
-            horn = it
-            settings.modShowHorn = it
-        }
-        ToggleCard(
             stringResource(R.string.mod_show_lights), stringResource(R.string.mod_show_lights_sub),
             lights, u, Modifier.weight(1f).fillMaxHeight(),
         ) {
             lights = it
             settings.modShowLights = it
         }
+    }
+    // Each key's own choice sits right under its switch.
+    ToggleCard(
+        stringResource(R.string.mod_show_handbrake), stringResource(R.string.mod_show_handbrake_sub),
+        handbrake, u, Modifier.fillMaxWidth(),
+    ) {
+        handbrake = it
+        settings.modShowHandbrake = it
     }
     if (handbrake) {
         OptionCard(
@@ -523,6 +499,13 @@ private fun ModSection(settings: SettingsManager, u: Dp) {
             handbrakeHold = it == 1
             settings.isHandbrakeHold = handbrakeHold
         }
+    }
+    ToggleCard(
+        stringResource(R.string.mod_show_horn), stringResource(R.string.mod_show_horn_sub),
+        horn, u, Modifier.fillMaxWidth(),
+    ) {
+        horn = it
+        settings.modShowHorn = it
     }
     if (horn) {
         OptionCard(
@@ -648,16 +631,50 @@ private fun ModSection(settings: SettingsManager, u: Dp) {
             settings.modShowInteract = it
         }
         ToggleCard(
-            stringResource(R.string.mod_look_drag), stringResource(R.string.mod_look_drag_sub),
-            lookDrag, u, Modifier.weight(1f).fillMaxHeight(),
+            stringResource(R.string.mod_show_menu), stringResource(R.string.mod_show_menu_sub),
+            menu, u, Modifier.weight(1f).fillMaxHeight(),
         ) {
-            lookDrag = it
-            settings.isLookDrag = it
+            menu = it
+            settings.modShowMenu = it
         }
     }
-    ToggleCard(stringResource(R.string.mod_show_menu), stringResource(R.string.mod_show_menu_sub), menu, u, Modifier.fillMaxWidth()) {
-        menu = it
-        settings.modShowMenu = it
+    // Not a key: dragging the gauges turns the camera.
+    Heading(stringResource(R.string.mod_look_heading), u)
+    ToggleCard(stringResource(R.string.mod_look_drag), stringResource(R.string.mod_look_drag_sub), lookDrag, u, Modifier.fillMaxWidth()) {
+        lookDrag = it
+        settings.isLookDrag = it
+    }
+
+    // What the mod is and how to get it: reference, so it sits below the switches.
+    Heading(stringResource(R.string.mod_what_title), u)
+    CardBox(u) {
+        val points = listOf(
+            R.string.mod_what_1, R.string.mod_what_2, R.string.mod_what_3, R.string.mod_what_4, R.string.mod_what_6, R.string.mod_what_5,
+            R.string.mod_what_7, R.string.mod_what_8, R.string.mod_what_9, R.string.mod_what_10,
+        )
+        for ((i, point) in points.withIndex()) {
+            if (i > 0) Spacer(Modifier.height(u * 1.2f))
+            Row {
+                Text("•", color = Graphite.Orange, fontSize = (u * 3f).asSp(), fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(u * 1.6f))
+                Text(stringResource(point), color = Graphite.Text, fontSize = (u * 2.9f).asSp(), lineHeight = (u * 4f).asSp())
+            }
+        }
+    }
+
+    Heading(stringResource(R.string.mod_install_title), u)
+    CardBox(u) {
+        val steps = listOf(R.string.mod_install_1, R.string.mod_install_2, R.string.mod_install_3)
+        for ((i, step) in steps.withIndex()) {
+            if (i > 0) Spacer(Modifier.height(u * 1.6f))
+            Row {
+                Text("${i + 1}", color = Graphite.Orange, fontSize = (u * 3.4f).asSp(), fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(u * 2f))
+                Text(stringResource(step), color = Graphite.Text, fontSize = (u * 2.9f).asSp(), lineHeight = (u * 4f).asSp())
+            }
+        }
+        Spacer(Modifier.height(u * 1.6f))
+        Text(stringResource(R.string.mod_install_note), color = Graphite.Muted, fontSize = (u * 2.6f).asSp(), lineHeight = (u * 3.7f).asSp())
     }
 }
 
@@ -992,6 +1009,7 @@ private fun WalkSection(settings: SettingsManager, u: Dp) {
         Spacer(Modifier.height(u * 0.8f))
         Text(stringResource(R.string.walk_note), color = Graphite.Muted, fontSize = (u * 2.7f).asSp(), lineHeight = (u * 3.8f).asSp())
     }
+    Heading(stringResource(R.string.walk_move_heading), u)
     OptionCard(
         stringResource(R.string.walk_stick), stringResource(R.string.walk_stick_sub),
         listOf(stringResource(R.string.walk_stick_left), stringResource(R.string.walk_stick_right)),
@@ -1008,6 +1026,15 @@ private fun WalkSection(settings: SettingsManager, u: Dp) {
         sprintKey = it == 1
         settings.isWalkSprintKey = sprintKey
     }
+    OptionCard(
+        stringResource(R.string.walk_crouch), stringResource(R.string.walk_crouch_sub),
+        listOf(stringResource(R.string.walk_crouch_hold), stringResource(R.string.walk_crouch_toggle)),
+        if (crouchToggle) 1 else 0, u,
+    ) {
+        crouchToggle = it == 1
+        settings.isWalkCrouchToggle = crouchToggle
+    }
+    Heading(stringResource(R.string.walk_look_heading), u)
     CardBox(u) {
         SliderRow(
             stringResource(R.string.walk_look), stringResource(R.string.walk_look_sub),
@@ -1016,14 +1043,6 @@ private fun WalkSection(settings: SettingsManager, u: Dp) {
             lookSpeed = it
             settings.walkLookSpeed = it
         }
-    }
-    OptionCard(
-        stringResource(R.string.walk_crouch), stringResource(R.string.walk_crouch_sub),
-        listOf(stringResource(R.string.walk_crouch_hold), stringResource(R.string.walk_crouch_toggle)),
-        if (crouchToggle) 1 else 0, u,
-    ) {
-        crouchToggle = it == 1
-        settings.isWalkCrouchToggle = crouchToggle
     }
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(u * 2.4f)) {
         ToggleCard(stringResource(R.string.walk_invert), stringResource(R.string.walk_invert_sub), invert, u, Modifier.weight(1f).fillMaxHeight()) {

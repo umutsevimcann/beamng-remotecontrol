@@ -185,6 +185,13 @@
     <string name="settings_self_align_sub">Let go of the on-screen wheel in a slide and it counter-steers like a real one — needs MotionSim on in the game</string>
     <string name="settings_wheel_return">Wheel return strength</string>
     <string name="settings_wheel_return_sub">How hard the released wheel is pulled back — the force-feedback strength of a wheel set</string>
+    <string name="settings_wheel_size">Wheel size</string>
+    <string name="settings_wheel_size_sub">Make the on-screen wheel smaller so your thumb stays on it</string>
+    <string name="settings_pedals_heading">PEDALS</string>
+    <string name="settings_layout_heading">LAYOUT</string>
+    <string name="mod_look_heading">LOOK AROUND</string>
+    <string name="walk_move_heading">MOVEMENT</string>
+    <string name="walk_look_heading">LOOKING</string>
     <string name="settings_control_type">CONTROL TYPE</string>
     <string name="control_buttons">Arrow buttons</string>
     <string name="control_slider">Steering wheel</string>

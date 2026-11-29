@@ -185,6 +185,13 @@
     <string name="settings_self_align_sub">Відпустіть кермо в заносі — воно саме довернеться, як справжнє. У грі має бути ввімкнено MotionSim</string>
     <string name="settings_wheel_return">Сила повернення керма</string>
     <string name="settings_wheel_return_sub">Наскільки сильно відпущене кермо тягне назад — як сила зворотного зв’язку в ігровому кермі</string>
+    <string name="settings_wheel_size">Розмір керма</string>
+    <string name="settings_wheel_size_sub">Зменште кермо на екрані, щоб палець не зісковзував</string>
+    <string name="settings_pedals_heading">ПЕДАЛІ</string>
+    <string name="settings_layout_heading">РОЗТАШУВАННЯ</string>
+    <string name="mod_look_heading">ОГЛЯД НАВКОЛО</string>
+    <string name="walk_move_heading">РУХ</string>
+    <string name="walk_look_heading">ОГЛЯД</string>
     <string name="settings_control_type">ТИП КЕРУВАННЯ</string>
     <string name="control_buttons">Стрілки</string>
     <string name="control_slider">Кермо</string>

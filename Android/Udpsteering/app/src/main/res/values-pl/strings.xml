@@ -185,6 +185,13 @@
     <string name="settings_self_align_sub">Puszczona w poślizgu sama kontruje jak prawdziwa — w grze musi być włączony MotionSim</string>
     <string name="settings_wheel_return">Siła powrotu kierownicy</string>
     <string name="settings_wheel_return_sub">Jak mocno puszczona kierownica jest ściągana z powrotem — jak siła force feedback w kierownicy do gier</string>
+    <string name="settings_wheel_size">Rozmiar kierownicy</string>
+    <string name="settings_wheel_size_sub">Zmniejsz kierownicę na ekranie, aby kciuk z niej nie zsuwał</string>
+    <string name="settings_pedals_heading">PEDAŁY</string>
+    <string name="settings_layout_heading">UKŁAD</string>
+    <string name="mod_look_heading">ROZGLĄDANIE SIĘ</string>
+    <string name="walk_move_heading">RUCH</string>
+    <string name="walk_look_heading">PATRZENIE</string>
     <string name="settings_control_type">RODZAJ STEROWANIA</string>
     <string name="control_buttons">Strzałki</string>
     <string name="control_slider">Kierownica</string>

@@ -185,6 +185,13 @@
     <string name="settings_self_align_sub">Отпустите руль в заносе — он сам довернётся, как настоящий. В игре должен быть включён MotionSim</string>
     <string name="settings_wheel_return">Сила возврата руля</string>
     <string name="settings_wheel_return_sub">Насколько сильно отпущенный руль тянет обратно — как сила обратной связи у игрового руля</string>
+    <string name="settings_wheel_size">Размер руля</string>
+    <string name="settings_wheel_size_sub">Уменьшите руль на экране, чтобы палец не соскальзывал</string>
+    <string name="settings_pedals_heading">ПЕДАЛИ</string>
+    <string name="settings_layout_heading">РАСПОЛОЖЕНИЕ</string>
+    <string name="mod_look_heading">ОСМОТР ВОКРУГ</string>
+    <string name="walk_move_heading">ДВИЖЕНИЕ</string>
+    <string name="walk_look_heading">ОБЗОР</string>
     <string name="settings_control_type">ТИП УПРАВЛЕНИЯ</string>
     <string name="control_buttons">Стрелки</string>
     <string name="control_slider">Руль</string>

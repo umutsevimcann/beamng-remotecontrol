@@ -185,6 +185,13 @@
     <string name="settings_self_align_sub">Losgelassen lenkt das Lenkrad im Drift wie ein echtes von selbst gegen — MotionSim muss im Spiel aktiv sein</string>
     <string name="settings_wheel_return">Rückstellkraft des Lenkrads</string>
     <string name="settings_wheel_return_sub">Wie stark das losgelassene Lenkrad zurückgezogen wird — die Force-Feedback-Stärke eines Lenkrad-Sets</string>
+    <string name="settings_wheel_size">Lenkradgröße</string>
+    <string name="settings_wheel_size_sub">Das Lenkrad auf dem Bildschirm verkleinern, damit der Daumen darauf bleibt</string>
+    <string name="settings_pedals_heading">PEDALE</string>
+    <string name="settings_layout_heading">ANORDNUNG</string>
+    <string name="mod_look_heading">UMSCHAUEN</string>
+    <string name="walk_move_heading">BEWEGUNG</string>
+    <string name="walk_look_heading">BLICK</string>
     <string name="settings_control_type">STEUERUNGSART</string>
     <string name="control_buttons">Pfeiltasten</string>
     <string name="control_slider">Lenkrad</string>

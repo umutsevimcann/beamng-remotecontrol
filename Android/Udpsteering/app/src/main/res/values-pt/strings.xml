@@ -185,6 +185,13 @@
     <string name="settings_self_align_sub">Solto numa derrapagem, o volante contraesterça sozinho como um de verdade — o MotionSim precisa estar ativado no jogo</string>
     <string name="settings_wheel_return">Força de retorno do volante</string>
     <string name="settings_wheel_return_sub">Com que força o volante solto é puxado de volta — como a força do force feedback de um volante de jogo</string>
+    <string name="settings_wheel_size">Tamanho do volante</string>
+    <string name="settings_wheel_size_sub">Diminua o volante na tela para o polegar não escorregar</string>
+    <string name="settings_pedals_heading">PEDAIS</string>
+    <string name="settings_layout_heading">LAYOUT</string>
+    <string name="mod_look_heading">OLHAR AO REDOR</string>
+    <string name="walk_move_heading">MOVIMENTO</string>
+    <string name="walk_look_heading">OLHAR</string>
     <string name="settings_control_type">TIPO DE CONTROLE</string>
     <string name="control_buttons">Setas</string>
     <string name="control_slider">Volante</string>

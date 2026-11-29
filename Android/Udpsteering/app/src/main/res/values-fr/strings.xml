@@ -185,6 +185,13 @@
     <string name="settings_self_align_sub">Lâché en dérapage, le volant contre-braque tout seul comme un vrai — MotionSim doit être activé dans le jeu</string>
     <string name="settings_wheel_return">Force de rappel du volant</string>
     <string name="settings_wheel_return_sub">Avec quelle force le volant lâché est ramené — comme la force du retour de force d’un volant de jeu</string>
+    <string name="settings_wheel_size">Taille du volant</string>
+    <string name="settings_wheel_size_sub">Réduisez le volant à l\'écran pour que le pouce ne glisse pas</string>
+    <string name="settings_pedals_heading">PÉDALES</string>
+    <string name="settings_layout_heading">DISPOSITION</string>
+    <string name="mod_look_heading">REGARDER AUTOUR</string>
+    <string name="walk_move_heading">DÉPLACEMENT</string>
+    <string name="walk_look_heading">REGARD</string>
     <string name="settings_control_type">TYPE DE COMMANDE</string>
     <string name="control_buttons">Flèches</string>
     <string name="control_slider">Volant</string>

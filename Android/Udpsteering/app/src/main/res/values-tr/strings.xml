@@ -185,6 +185,13 @@
     <string name="settings_self_align_sub">Kayarken ekrandaki direksiyonu bırakınca gerçeği gibi kendiliğinden ters kırar — oyunda MotionSim açık olmalı</string>
     <string name="settings_wheel_return">Direksiyon toplama gücü</string>
     <string name="settings_wheel_return_sub">Bırakılan direksiyonun ne kadar sert geri toplandığı — direksiyon setlerindeki force feedback gücü</string>
+    <string name="settings_wheel_size">Direksiyon boyutu</string>
+    <string name="settings_wheel_size_sub">Ekrandaki direksiyonu küçült, başparmağın üstünden kaymasın</string>
+    <string name="settings_pedals_heading">PEDALLAR</string>
+    <string name="settings_layout_heading">YERLEŞİM</string>
+    <string name="mod_look_heading">ETRAFA BAKMA</string>
+    <string name="walk_move_heading">HAREKET</string>
+    <string name="walk_look_heading">BAKIŞ</string>
     <string name="settings_control_type">KONTROL TİPİ</string>
     <string name="control_buttons">Ok tuşları</string>
     <string name="control_slider">Direksiyon</string>
