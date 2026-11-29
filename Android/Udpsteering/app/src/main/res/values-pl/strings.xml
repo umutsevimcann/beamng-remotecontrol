@@ -115,7 +115,7 @@
     <string name="guide_trouble_3">Router dał telefonowi nowy adres IP? Sprawdź tę stronę, zaktualizuj adres w grze, potem Ctrl+R.</string>
     <string name="guide_trouble_4">Wskaźniki zamarły po aktualizacji gry? Zaznacz opcje ponownie — ustawienia czasem się resetują.</string>
     <string name="guide_trouble_5">Nie masz routera? Włącz hotspot w telefonie, połącz z nim komputer i użyj adresu pokazanego na górze tej strony.</string>
-    <string name="guide_trouble_6">Wskaźniki są puste w trybie podzielonego ekranu? Gra wyłącza strumień danych, gdy włączony jest tryb wielu graczy.</string>
+    <string name="guide_trouble_6">Wskaźniki są puste na podzielonym ekranie? Gra wyłącza tam strumień danych. Z modem RemoteControlPro 2.5 lub nowszym każdy telefon i tak dostaje wskaźniki swojego auta.</string>
     <string name="guide_trouble_7">Telefon i PC muszą być w tej samej sieci: ich adresy IP zaczynają się od tych samych trzech liczb (192.168.0.x i 192.168.31.x to różne sieci). W domach z kilkoma routerami zdarza się to często. Połącz oba z tym samym Wi-Fi albo włącz hotspot mobilny w PC i połącz z nim telefon.</string>
     <string name="guide_trouble_8">Gra pokazuje kłódkę zapory obok „Używaj telefonu lub tabletu”? Sprawdza tylko raz, przy włączeniu opcji, i potem się nie odświeża. Wyłącz i włącz ponownie, aby sprawdzić jeszcze raz; liczy się to, czy telefon się łączy.</string>
 
@@ -144,11 +144,11 @@
     <string name="haptic_gear">Zmiana biegu</string>
     <string name="haptic_gear_sub">Krótkie kliknięcie przy każdej zmianie</string>
     <string name="haptic_impact">Uderzenie</string>
-    <string name="haptic_impact_sub">Zderzenia, mocniej im mocniejsze uderzenie. Najpewniej z MotionSim</string>
+    <string name="haptic_impact_sub">Zderzenia, tym mocniej, im silniejsze uderzenie. Najpewniej z włączonym MotionSim lub z modem 2.5+</string>
     <string name="haptic_abs">ABS</string>
     <string name="haptic_abs_sub">Pulsuje, gdy działa ABS</string>
     <string name="haptic_landing">Twarde lądowanie</string>
-    <string name="haptic_landing_sub">Skoki, upadki i duże dziury. Wymaga MotionSim</string>
+    <string name="haptic_landing_sub">Skoki, upadki i duże dziury. Wymaga MotionSim lub moda 2.5+</string>
     <string name="haptic_traction">Trakcja / ESC</string>
     <string name="haptic_traction_sub">Pulsuje, gdy wkracza kontrola trakcji lub ESC</string>
     <string name="haptic_redline">Odcięcie obrotów</string>
@@ -182,7 +182,7 @@
     <string name="settings_mirrored">Układ lustrzany</string>
     <string name="settings_mirrored_sub">Kierownica po prawej, pedały po lewej</string>
     <string name="settings_self_align">Kierownica podąża za autem</string>
-    <string name="settings_self_align_sub">Puszczona w poślizgu sama kontruje jak prawdziwa — w grze musi być włączony MotionSim</string>
+    <string name="settings_self_align_sub">Puść kierownicę na ekranie w poślizgu, a sama skontruje jak prawdziwa. Wymaga MotionSim w grze lub moda 2.5+</string>
     <string name="settings_wheel_return">Siła powrotu kierownicy</string>
     <string name="settings_wheel_return_sub">Jak mocno puszczona kierownica jest ściągana z powrotem — jak siła force feedback w kierownicy do gier</string>
     <string name="settings_wheel_size">Rozmiar kierownicy</string>
@@ -257,7 +257,7 @@
     <string name="guide_mod_without_1">Kierownica, gaz i hamulec</string>
     <string name="guide_mod_without_2">Łączenie wyszukuje kod gry: za pierwszym razem może to potrwać 2–3 minuty</string>
     <string name="guide_mod_without_3">Obrotomierz zgaduje czerwone pole; kierownica na ekranie zawsze obraca się tak samo</string>
-    <string name="guide_mod_gauges_note">Wskaźniki nadal pochodzą z rozdziału 2 (Wskaźniki). Mod dodaje sterowanie, nie wskaźniki.</string>
+    <string name="guide_mod_gauges_note">Od moda 2.5 wskaźniki, wibracje i miernik driftu też pochodzą z moda; rozdziały 2 i 3 są potrzebne tylko bez niego.</string>
 
     <!-- Mod 2.1: vehicle keys -->
     <string name="mod_key_doors">DRZWI</string>
@@ -316,6 +316,9 @@
     <string name="menu_pad_back">WSTECZ</string>
     <string name="menu_pad_close">WRÓĆ DO JAZDY</string>
     <string name="mod_what_10">Steruj menu gry z telefonu: strzałki, wybór, wstecz i karty</string>
+    <string name="mod_what_12">Podzielony ekran: każdy telefon dostaje wskaźniki swojego auta i pokazuje kolor swojego gracza</string>
+    <string name="mod_what_11">Wskaźniki, wibracje i miernik driftu bez ustawiania OutGauge ani MotionSim w grze</string>
+    <string name="guide_stream_mod">Masz mod RemoteControlPro (2.5 lub nowszy)? Wtedy działa to samo, także na podzielonym ekranie, i możesz pominąć te kroki. Są do gry bez moda.</string>
     <string name="mod_key_walk">CHODŹ</string>
     <string name="mod_show_walk">Tryb chodzenia</string>
     <string name="mod_show_walk_sub">Wysiada z auta i wsiada z powrotem. Pieszo telefon przełącza się na ekran chodzenia. Wymaga moda 2.3</string>

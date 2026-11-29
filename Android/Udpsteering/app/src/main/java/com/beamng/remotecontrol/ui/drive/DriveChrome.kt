@@ -4,6 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import com.beamng.remotecontrol.R
+import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.protocol.Receivepacket
 import com.beamng.remotecontrol.ui.TelemetryUiState
 import com.beamng.remotecontrol.ui.theme.Graphite
@@ -33,6 +36,40 @@ import com.beamng.remotecontrol.ui.theme.asSp
 import kotlin.math.abs
 
 // The parts of the drive screen that stay the same whatever dash layout is chosen.
+
+/**
+ * Split screen (mod 2.5): a thin strip on both side edges and a chip at the top in the
+ * colour the game gives this phone's player, so two phones are never mixed up. Both
+ * edges, so it reads the same in a mirrored layout and in both landscape rotations.
+ * Draws only; touches go through to the screen underneath.
+ */
+@Composable
+fun PlayerTagOverlay(tag: ModProtocol.PlayerTag) {
+    val color = Color(tag.color)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val u = maxHeight / 100
+        Box(Modifier.align(Alignment.CenterStart).width(u * 1.2f).fillMaxHeight().background(color))
+        Box(Modifier.align(Alignment.CenterEnd).width(u * 1.2f).fillMaxHeight().background(color))
+        Row(
+            Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = u * 1.2f)
+                .background(Graphite.PanelTop.copy(alpha = 0.92f), RoundedCornerShape(50))
+                .padding(horizontal = u * 2f, vertical = u * 0.6f),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(u * 2.2f).background(color, RoundedCornerShape(50)))
+            Spacer(Modifier.width(u * 1.2f))
+            Text(
+                "P${tag.number}", color = Graphite.Text, fontSize = (u * 2.8f).asSp(), fontWeight = FontWeight.Bold,
+            )
+            if (tag.name != "P${tag.number}") {
+                Spacer(Modifier.width(u * 1.2f))
+                Text(tag.name, color = Graphite.Muted, fontSize = (u * 2.6f).asSp(), maxLines = 1)
+            }
+        }
+    }
+}
 
 /** Top-left: green dot + "Connected" while telemetry flows, grey otherwise. */
 @Composable

@@ -45,6 +45,12 @@
 --                    Control buttons bit 31 = "nobody holds the on-screen wheel". The
 --                    mod then lets the game's own force feedback turn the wheel, as it
 --                    would a wheel set, and reports the angle, -1 (left) .. 1 (right).
+--   mod   -> phone "RCPP|<n>|<#rrggbb>|<name>"   (2.5) the split-screen player this phone
+--                    drives (n from 1) in the colour the game gives that player;
+--                    "RCPP|0" outside split screen. On change and every 2 s.
+--   mod   -> phone OutGauge on 4445 and MotionSim on 4446 (2.5): the game's own packets,
+--                    built from the phone's car by lua/vehicle/extensions/remotecontrolpro/
+--                    telemetry.lua, unless the game already sends that stream to the phone.
 -- A phone that stays silent for 10 s is let go: every axis and key is released, but
 -- its virtual device stays, so the game (and split screen) keeps it assigned to its
 -- player when it comes back. After 30 min of silence it is unplugged for good.
@@ -52,7 +58,7 @@
 local M = {}
 
 local logTag = 'remotecontrolpro'
-local MOD_VERSION = '2.4.1'
+local MOD_VERSION = '2.5.0'
 local PROTOCOL = 1
 local PORT = 4450
 local DEVICE_TYPE = 'bngremotectrlprov2' -- must match the inputmap file name
@@ -92,6 +98,7 @@ end
 
 local udpSocket = nil
 local stopWalking -- defined with the walking code below; unplug needs it first
+local telemetryOff -- defined with the telemetry code below; idle and unplug need it first
 -- phones by ip: { ip, port, name, deviceInst, lastSeen, axes = {}, buttons = 0,
 --                 wheelFree, wheelVeh (vehicle id the virtual wheel is installed on) }
 -- One device per phone, whatever socket it talks from: the app pairs from one
@@ -195,6 +202,7 @@ local function unplug(key)
   if not phone then return end
   wheelOff(phone)
   stopWalking(phone)
+  telemetryOff(phone)
   if phone.deviceInst then
     extensions.core_input_virtualInput.deleteDevice(phone.deviceInst)
   end
@@ -216,6 +224,8 @@ local function idle(phone)
   phone.idle = true
   wheelOff(phone)
   stopWalking(phone)
+  telemetryOff(phone)
+  phone.tagSent = nil -- tell it again when it is back
   if phone.deviceInst then
     emitAxis(phone, 0, 0.5) -- steering centred
     for i = 1, N_AXES - 1 do emitAxis(phone, i, 0) end
@@ -459,6 +469,70 @@ local function vehicleOf(phone)
   return player and getPlayerVehicle(player) or nil
 end
 
+-- ==================== telemetry per phone (2.5) ====================
+-- The game sends OutGauge/MotionSim only for player 0's car and not at all in split
+-- screen (lua/vehicle/protocols.lua). The vehicle extension remotecontrolpro_telemetry
+-- sends the same packets from the phone's own car, unless the game already sends
+-- that stream to this phone: two streams would fight over the gauges.
+local PHONE_OUTGAUGE_PORT = 4445 -- the app's Ports.APP
+local PHONE_MOTION_PORT = 4446   -- the app's Ports.MOTION
+
+local function gameSends(kind, phone, player, port)
+  if settings.getValue('multiseat', false) or player ~= 0 then return false end
+  return settings.getValue('protocols_' .. kind .. '_enabled') == true
+    and settings.getValue('protocols_' .. kind .. '_address') == phone.ip
+    and tonumber(settings.getValue('protocols_' .. kind .. '_port')) == port
+end
+
+function telemetryOff(phone)
+  if not phone.telVeh then return end
+  local vehicle = getObjectByID(phone.telVeh)
+  if vehicle then
+    vehicle:queueLuaCommand('if remotecontrolpro_telemetry then remotecontrolpro_telemetry.stop() end')
+  end
+  phone.telVeh = nil
+end
+
+-- Starts the stream on the phone's car and stops it on the car it left. [force]
+-- repeats the (idempotent) start: a reset or Ctrl+R wipes the vehicle's Lua.
+local function syncTelemetry(phone, vehicle, player, force)
+  local vehId = vehicle and vehicle:getId() or nil
+  if phone.telVeh ~= vehId then telemetryOff(phone) end
+  if not vehicle or (phone.telVeh == vehId and not force) then return end
+  local og = not gameSends('outgauge', phone, player, PHONE_OUTGAUGE_PORT)
+  local ms = not gameSends('motionSim', phone, player, PHONE_MOTION_PORT)
+  phone.telVeh = vehId
+  vehicle:queueLuaCommand(string.format(
+    'extensions.load("remotecontrolpro_telemetry") if remotecontrolpro_telemetry then remotecontrolpro_telemetry.start(%q, %d, %d, %s, %s) end',
+    phone.ip, PHONE_OUTGAUGE_PORT, PHONE_MOTION_PORT, tostring(og), tostring(ms)))
+end
+
+-- "RCPP|<n>|<#rrggbb>|<name>": the split-screen player this phone drives, in the
+-- colour the game draws on that player's view; "RCPP|0" outside split screen.
+local function playerTag(player)
+  if player == nil or not render_splitScreen or not render_splitScreen.getCurrentConfiguration then return 'RCPP|0' end
+  local ok, on = pcall(render_splitScreen.getCurrentConfiguration)
+  if not ok or not on then return 'RCPP|0' end
+  local persona
+  if core_multiseat and core_multiseat.getParticipants then
+    local okP, list = pcall(core_multiseat.getParticipants, {player})
+    persona = okP and list and list[1] and list[1].persona or nil
+  end
+  local hex = persona and tostring(persona.colorHex or '') or ''
+  if not hex:match('^#%x%x%x%x%x%x$') then hex = '#ffffff' end
+  local name = persona and tostring(persona.displayName or '') or ''
+  name = name:gsub('[|\r\n]', ''):sub(1, 24)
+  return string.format('RCPP|%d|%s|%s', player + 1, hex, name)
+end
+
+local function sendPlayerTag(phone, player, always)
+  local tag = playerTag(player)
+  if always or tag ~= phone.tagSent then
+    phone.tagSent = tag
+    udpSocket:sendto(tag, phone.ip, phone.port)
+  end
+end
+
 local function onWheelAngle(vehId, angle)
   if not udpSocket then return end
   for _, phone in pairs(phones) do
@@ -470,13 +544,39 @@ end
 
 -- Asks each driven vehicle for its rev limit and steering lock. The vehicle Lua
 -- answers through onVehicleInfo; nothing here blocks on it.
+-- In split screen the game's own OutGauge/MotionSim keep running in every car (seen
+-- in 0.40.6: lua/vehicle/protocols.lua's multiseat check does not take effect on the
+-- vehicle side), sending player 0's car to the address in the settings. That fights
+-- the stream this mod sends the phone at that address. So while split screen is on
+-- the mod stops them in every car, again every 0.5 s since the game restarts them
+-- when a car spawns or a setting changes; afterwards it lets them start again from
+-- the player's settings. No setting is touched.
+local lastMultiseat = nil
+local function syncGameProtocols()
+  local multiseat = settings.getValue('multiseat', false) == true
+  if multiseat then
+    be:queueAllObjectLua('if protocols and protocols.destroy then protocols.destroy() end')
+  elseif lastMultiseat then
+    be:queueAllObjectLua('if protocols and protocols.settingsChanged then protocols.settingsChanged() end')
+  end
+  if multiseat ~= lastMultiseat then
+    log('I', logTag, 'split screen ' .. (multiseat and 'on: game protocols held off' or 'off: game protocols back'))
+  end
+  lastMultiseat = multiseat
+end
+
+local tagTick = 0
 local function requestVehicleInfo()
+  tagTick = (tagTick + 1) % 4 -- the player tag is repeated every 4th round (2 s)
+  syncGameProtocols()
   for _, phone in pairs(phones) do
     if phone.idle then goto skip end
     local player = playerOf(phone)
     local vehicle = player and getPlayerVehicle(player) or nil
     -- A reset or reload wipes the vehicle's Lua: install the wheel again.
     phone.wheelSent = nil
+    sendPlayerTag(phone, player, tagTick == 0)
+    if vehicle and not phone.walkingSent then syncTelemetry(phone, vehicle, player, true) end
     if vehicle then
       vehicle:queueLuaCommand(VEHICLE_QUERY)
       local info = vehicleInfo[vehicle:getId()]
@@ -517,8 +617,9 @@ local function onUpdate(dtReal)
       udpSocket:sendto(walking and 'RCPW|1' or 'RCPW|0', phone.ip, phone.port)
     end
     if walking then
-      -- No force feedback on foot: the character is not a car.
+      -- No force feedback or gauges on foot: the character is not a car.
       if phone.wheelVeh then wheelOff(phone) end
+      telemetryOff(phone)
       walk(phone, vehicle, now)
       -- On foot the game always looks through the character's eyes; what it can do
       -- is zoom (55° to 27°, like binoculars). That only works in its walking camera.
@@ -529,6 +630,7 @@ local function onUpdate(dtReal)
     else
       stopWalking(phone)
       if phone.wheelFree or phone.wheelWanted then syncWheel(phone, vehicle) end
+      syncTelemetry(phone, vehicle, player, false)
       if phone.doorAction and vehicle and core_vehicleBridge then
         core_vehicleBridge.executeAction(vehicle, phone.doorAction)
       end
@@ -553,6 +655,15 @@ end
 
 local function onVehicleDestroyed(vehId)
   vehicleInfo[vehId] = nil
+  for _, phone in pairs(phones) do
+    if phone.telVeh == vehId then phone.telVeh = nil end
+  end
+end
+
+-- Split screen on/off, players joining or leaving, OutGauge/MotionSim settings
+-- changed: refresh the tags and telemetry streams on the next frame, not in 0.5 s.
+local function refreshSoon()
+  infoTimer = INFO_PERIOD
 end
 
 local function onExtensionLoaded()
@@ -578,5 +689,8 @@ M.onExtensionUnloaded = onExtensionUnloaded
 M.onVehicleDestroyed = onVehicleDestroyed
 M.onVehicleInfo = onVehicleInfo
 M.onWheelAngle = onWheelAngle
+M.onSplitScreenChanged = refreshSoon
+M.onLocalParticipantsChanged = refreshSoon
+M.onSettingsChanged = refreshSoon
 
 return M

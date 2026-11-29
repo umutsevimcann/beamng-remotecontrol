@@ -115,7 +115,7 @@
     <string name="guide_trouble_3">Modem telefona yeni IP mi verdi? Bu sayfayı yeniden kontrol et, oyundaki değeri güncelle, sonra Ctrl+R.</string>
     <string name="guide_trouble_4">Oyun güncellemesinden sonra göstergeler dondu mu? Kutuları yeniden işaretle — ayarlar bazen sıfırlanır.</string>
     <string name="guide_trouble_5">Router yok mu? Telefonun hotspot\'unu aç, PC\'yi ona bağla ve bu sayfanın başındaki adresi kullan.</string>
-    <string name="guide_trouble_6">Bölünmüş ekranda göstergeler boş mu? Oyun, çoklu koltuk açıkken gösterge akışını kapatır.</string>
+    <string name="guide_trouble_6">Bölünmüş ekranda göstergeler boş mu? Oyun orada gösterge akışını kapatır. RemoteControlPro modu 2.5 ve üstüyle her telefon yine de kendi arabasının göstergelerini alır.</string>
     <string name="guide_trouble_7">Telefon ve bilgisayar aynı ağda olmalı: IP adresleri aynı üç sayıyla başlar (192.168.0.x ile 192.168.31.x farklı ağlardır). Birden fazla router olan evlerde sık olur. İkisini aynı Wi-Fi\'a bağlayın ya da bilgisayarın Mobil etkin noktasını açıp telefonu ona bağlayın.</string>
     <string name="guide_trouble_8">Oyun \"Telefon veya tablet kullan\" seçeneğinin yanında güvenlik duvarı kilidi mi gösteriyor? Yalnızca seçeneği açtığınız anda bir kez kontrol eder, sonra güncellenmez. Yeniden kontrol için kapatıp açın; asıl ölçüt telefonun bağlanıp bağlanmadığıdır.</string>
 
@@ -144,11 +144,11 @@
     <string name="haptic_gear">Vites değişimi</string>
     <string name="haptic_gear_sub">Her vites geçişinde kısa bir tık</string>
     <string name="haptic_impact">Çarpma</string>
-    <string name="haptic_impact_sub">Çarpmalar, darbe büyüdükçe daha güçlü. En güvenilir hali MotionSim açıkken</string>
+    <string name="haptic_impact_sub">Çarpmalar, darbe büyüdükçe daha güçlü. En güvenilir hali MotionSim açıkken ya da mod 2.5+ ile</string>
     <string name="haptic_abs">ABS</string>
     <string name="haptic_abs_sub">ABS devredeyken kesik kesik</string>
     <string name="haptic_landing">Sert iniş</string>
-    <string name="haptic_landing_sub">Atlayışlar, düşüşler ve büyük çukurlar. MotionSim gerekir</string>
+    <string name="haptic_landing_sub">Atlayışlar, düşüşler ve büyük çukurlar. MotionSim ya da mod 2.5+ gerekir</string>
     <string name="haptic_traction">Çekiş kontrolü / ESC</string>
     <string name="haptic_traction_sub">Çekiş kontrolü ya da ESC devreye girdikçe titreşir</string>
     <string name="haptic_redline">Devir sınırı</string>
@@ -182,7 +182,7 @@
     <string name="settings_mirrored">Aynalı yerleşim</string>
     <string name="settings_mirrored_sub">Direksiyon sağda, pedallar solda</string>
     <string name="settings_self_align">Direksiyon arabayı izler</string>
-    <string name="settings_self_align_sub">Kayarken ekrandaki direksiyonu bırakınca gerçeği gibi kendiliğinden ters kırar — oyunda MotionSim açık olmalı</string>
+    <string name="settings_self_align_sub">Kayarken ekrandaki direksiyonu bırakınca gerçeği gibi kendiliğinden ters kırar. Oyunda MotionSim açık olmalı ya da mod 2.5+</string>
     <string name="settings_wheel_return">Direksiyon toplama gücü</string>
     <string name="settings_wheel_return_sub">Bırakılan direksiyonun ne kadar sert geri toplandığı — direksiyon setlerindeki force feedback gücü</string>
     <string name="settings_wheel_size">Direksiyon boyutu</string>
@@ -257,7 +257,7 @@
     <string name="guide_mod_without_1">Direksiyon, gaz ve fren</string>
     <string name="guide_mod_without_2">Bağlanırken oyunun kodu aranır: ilk seferde 2–3 dakika sürebilir</string>
     <string name="guide_mod_without_3">Devir saati kırmızı çizgiyi tahmin eder; ekrandaki direksiyon hep aynı miktarda döner</string>
-    <string name="guide_mod_gauges_note">Göstergeler yine 2. bölümden (Canlı gösterge) gelir. Mod gösterge değil, kontrol ekler.</string>
+    <string name="guide_mod_gauges_note">Mod 2.5 ve üstünde göstergeler, titreşim ve drift ölçer de moddan gelir; 2. ve 3. bölüm yalnızca modsuz oynarken gerekir.</string>
 
     <!-- Mod 2.1: vehicle keys -->
     <string name="mod_key_doors">KAPILAR</string>
@@ -316,6 +316,9 @@
     <string name="menu_pad_back">GERİ</string>
     <string name="menu_pad_close">SÜRÜŞE DÖN</string>
     <string name="mod_what_10">Oyunun menülerini telefondan yönet: yön tuşları, seç, geri ve sekmeler</string>
+    <string name="mod_what_12">Bölünmüş ekran: her telefon kendi arabasının göstergelerini alır ve oyuncusunun rengini gösterir</string>
+    <string name="mod_what_11">Oyunda OutGauge veya MotionSim ayarlamadan göstergeler, titreşim ve drift ölçer</string>
+    <string name="guide_stream_mod">RemoteControlPro modu (2.5 ve üstü) sende var mı? O zaman bu kendiliğinden çalışır, bölünmüş ekranda da; aşağıdaki adımları atlayabilirsin. Adımlar modsuz oynamak içindir.</string>
     <string name="mod_key_walk">YÜRÜ</string>
     <string name="mod_show_walk">Yürüme modu</string>
     <string name="mod_show_walk_sub">Arabadan iner ve geri biner. Yaya iken telefon yürüme ekranına geçer. Mod 2.3 gerekir</string>

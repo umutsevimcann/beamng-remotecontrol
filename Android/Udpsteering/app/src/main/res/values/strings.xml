@@ -115,7 +115,7 @@
     <string name="guide_trouble_3">Router gave the phone a new IP? Re-check this page and update the game, then Ctrl+R.</string>
     <string name="guide_trouble_4">Gauges frozen after a game update? Re-tick the options — settings occasionally reset.</string>
     <string name="guide_trouble_5">No router? Turn on the phone\'s hotspot, connect the PC to it, and use the address shown at the top of this page.</string>
-    <string name="guide_trouble_6">Gauges stay empty in split-screen? The game switches its dashboard stream off while multi-seat is on.</string>
+    <string name="guide_trouble_6">Gauges stay empty in split screen? The game turns its dashboard stream off there. With the RemoteControlPro mod 2.5 or newer, each phone gets its own car\'s gauges anyway.</string>
     <string name="guide_trouble_7">Phone and PC must be on the same network: their IP addresses start with the same three numbers (192.168.0.x and 192.168.31.x are different networks). A house with several routers often splits them. Connect both to the same Wi-Fi, or turn on the PC\'s Mobile hotspot and connect the phone to it.</string>
     <string name="guide_trouble_8">The game shows a firewall lock next to \"Use your phone or tablet\"? It checks only once, when you switch the option on, and does not update afterwards. Switch it off and on again to recheck; whether the phone connects is what counts.</string>
 
@@ -144,11 +144,11 @@
     <string name="haptic_gear">Gear change</string>
     <string name="haptic_gear_sub">A short tick on every shift</string>
     <string name="haptic_impact">Impact</string>
-    <string name="haptic_impact_sub">Crashes, stronger the harder the hit. Most reliable with MotionSim on</string>
+    <string name="haptic_impact_sub">Crashes, stronger the harder the hit. Most reliable with MotionSim on, or with mod 2.5+</string>
     <string name="haptic_abs">ABS</string>
     <string name="haptic_abs_sub">Pulses while ABS is working</string>
     <string name="haptic_landing">Hard landing</string>
-    <string name="haptic_landing_sub">Jumps, drops and big potholes. Needs MotionSim</string>
+    <string name="haptic_landing_sub">Jumps, drops and big potholes. Needs MotionSim, or mod 2.5+</string>
     <string name="haptic_traction">Traction / ESC</string>
     <string name="haptic_traction_sub">Pulses while traction control or ESC steps in</string>
     <string name="haptic_redline">Rev limit</string>
@@ -182,7 +182,7 @@
     <string name="settings_mirrored">Mirrored layout</string>
     <string name="settings_mirrored_sub">Wheel on the right, pedals on the left</string>
     <string name="settings_self_align">Wheel follows the car</string>
-    <string name="settings_self_align_sub">Let go of the on-screen wheel in a slide and it counter-steers like a real one — needs MotionSim on in the game</string>
+    <string name="settings_self_align_sub">Let go of the on-screen wheel in a slide and it counter-steers like a real one. Needs MotionSim on in the game, or mod 2.5+</string>
     <string name="settings_wheel_return">Wheel return strength</string>
     <string name="settings_wheel_return_sub">How hard the released wheel is pulled back — the force-feedback strength of a wheel set</string>
     <string name="settings_wheel_size">Wheel size</string>
@@ -257,7 +257,7 @@
     <string name="guide_mod_without_1">Steering, gas and brake</string>
     <string name="guide_mod_without_2">Connecting searches for the game\'s code: the first time can take 2–3 minutes</string>
     <string name="guide_mod_without_3">The rev counter guesses the redline; the on-screen wheel always turns the same amount</string>
-    <string name="guide_mod_gauges_note">The gauges still come from chapter 2 (Live dashboard). The mod adds controls, not gauges.</string>
+    <string name="guide_mod_gauges_note">With mod 2.5 or newer the gauges, vibration and drift meter also come from the mod, so chapters 2 and 3 are only needed without it.</string>
 
     <!-- Mod 2.1: vehicle keys -->
     <string name="mod_key_doors">DOORS</string>
@@ -316,6 +316,9 @@
     <string name="menu_pad_back">BACK</string>
     <string name="menu_pad_close">BACK TO DRIVING</string>
     <string name="mod_what_10">Steer the game\'s menus from the phone: arrows, select, back and tabs</string>
+    <string name="mod_what_12">Split screen: each phone gets its own car\'s gauges and shows its player\'s colour</string>
+    <string name="mod_what_11">Gauges, vibration and drift meter without setting up OutGauge or MotionSim in the game</string>
+    <string name="guide_stream_mod">Have the RemoteControlPro mod (2.5 or newer)? Then this works by itself, also in split screen, and you can skip these steps. They are for playing without the mod.</string>
     <string name="mod_key_walk">WALK</string>
     <string name="mod_show_walk">Walking mode</string>
     <string name="mod_show_walk_sub">Gets out of the car and back in. On foot the phone switches to a walking screen. Needs mod 2.3</string>

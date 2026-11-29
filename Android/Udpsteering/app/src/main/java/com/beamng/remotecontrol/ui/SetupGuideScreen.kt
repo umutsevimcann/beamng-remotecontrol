@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -102,19 +103,21 @@ fun SetupGuideScreen(phoneIp: String?, onBack: () -> Unit) {
                 }
                 // ---- the selected chapter ----
                 Panel(Modifier.weight(1f).fillMaxHeight()) {
+                    // A new scroll state per chapter: each opens at its top.
+                    val scroll = key(chapter) { rememberScrollState() }
                     Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(u * 4),
+                        Modifier.fillMaxSize().verticalScroll(scroll).padding(u * 4),
                         verticalArrangement = Arrangement.spacedBy(u * 3),
                     ) {
                         when (chapter) {
                             GuideChapter.CONNECT -> ConnectChapter(u)
                             GuideChapter.DASHBOARD -> StreamChapter(
                                 u, phoneIp, Ports.APP.toString(), R.string.guide_dash_title, R.string.guide_dash_what,
-                                R.string.guide_dash_s1, R.string.guide_dash_s2, R.string.guide_dash_s3,
+                                R.string.guide_stream_mod, R.string.guide_dash_s1, R.string.guide_dash_s2, R.string.guide_dash_s3,
                             )
                             GuideChapter.DRIFT -> StreamChapter(
                                 u, phoneIp, Ports.MOTION.toString(), R.string.guide_drift_title, R.string.guide_drift_what,
-                                R.string.guide_drift_s1, R.string.guide_drift_s2, R.string.guide_drift_s3,
+                                R.string.guide_stream_mod, R.string.guide_drift_s1, R.string.guide_drift_s2, R.string.guide_drift_s3,
                             )
                             GuideChapter.MOD -> ModChapter(u)
                             GuideChapter.TROUBLE -> TroubleChapter(u)
@@ -152,9 +155,13 @@ private fun ConnectChapter(u: Dp) {
 
 /** OutGauge and MotionSim are set up the same way: tick a box, type three values, reload the car. */
 @Composable
-private fun StreamChapter(u: Dp, phoneIp: String?, port: String, title: Int, what: Int, s1: Int, s2: Int, s3: Int) {
+private fun StreamChapter(u: Dp, phoneIp: String?, port: String, title: Int, what: Int, modNote: Int, s1: Int, s2: Int, s3: Int) {
     Label(stringResource(title), u)
     Lead(stringResource(what), u)
+    // With mod 2.5 this needs no setup; the steps stay for playing without the mod.
+    Card(u) {
+        Text(stringResource(modNote), color = Graphite.Orange, fontSize = (u * 3f).asSp(), lineHeight = (u * 4.2f).asSp())
+    }
     Card(u) {
         Step(1, stringResource(s1), u)
         Step(2, stringResource(s2), u)
@@ -200,7 +207,7 @@ private fun ModChapter(u: Dp) {
             Spacer(Modifier.height(u * 1.6f))
             val lines = listOf(
                 R.string.mod_what_1, R.string.mod_what_2, R.string.mod_what_3, R.string.mod_what_4, R.string.mod_what_6,
-                R.string.mod_what_7, R.string.mod_what_8, R.string.mod_what_9, R.string.mod_what_10, R.string.mod_what_5,
+                R.string.mod_what_7, R.string.mod_what_8, R.string.mod_what_9, R.string.mod_what_10, R.string.mod_what_11, R.string.mod_what_12, R.string.mod_what_5,
             )
             for (line in lines) Point(stringResource(line), Graphite.Orange, u)
         }

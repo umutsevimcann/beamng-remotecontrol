@@ -115,7 +115,7 @@
     <string name="guide_trouble_3">Router hat dem Handy eine neue IP gegeben? Diese Seite prüfen, den Wert im Spiel aktualisieren, dann Strg+R.</string>
     <string name="guide_trouble_4">Anzeigen nach einem Spiel-Update eingefroren? Häkchen neu setzen — Einstellungen werden gelegentlich zurückgesetzt.</string>
     <string name="guide_trouble_5">Kein Router? Hotspot des Handys einschalten, den PC damit verbinden und die oben angezeigte Adresse verwenden.</string>
-    <string name="guide_trouble_6">Anzeigen bleiben im Splitscreen leer? Das Spiel schaltet den Datenstrom ab, solange Multi-Seat aktiv ist.</string>
+    <string name="guide_trouble_6">Anzeigen bleiben im Splitscreen leer? Das Spiel schaltet dort den Datenstrom ab. Mit der RemoteControlPro-Mod 2.5 oder neuer bekommt jedes Handy trotzdem die Anzeigen seines Autos.</string>
     <string name="guide_trouble_7">Handy und PC müssen im selben Netz sein: Ihre IP-Adressen beginnen mit denselben drei Zahlen (192.168.0.x und 192.168.31.x sind verschiedene Netze). In Häusern mit mehreren Routern passiert das oft. Verbinde beide mit demselben WLAN oder schalte den mobilen Hotspot des PCs ein und verbinde das Handy damit.</string>
     <string name="guide_trouble_8">Das Spiel zeigt ein Firewall-Schloss neben \"Handy oder Tablet verwenden\"? Es prüft nur einmal beim Einschalten der Option und aktualisiert sich danach nicht. Zum erneuten Prüfen aus- und wieder einschalten; entscheidend ist, ob das Handy sich verbindet.</string>
 
@@ -144,11 +144,11 @@
     <string name="haptic_gear">Gangwechsel</string>
     <string name="haptic_gear_sub">Kurzer Tick bei jedem Schalten</string>
     <string name="haptic_impact">Aufprall</string>
-    <string name="haptic_impact_sub">Unfälle, stärker je härter der Aufprall. Am zuverlässigsten mit MotionSim</string>
+    <string name="haptic_impact_sub">Unfälle, stärker je härter der Aufprall. Am zuverlässigsten mit MotionSim oder der Mod 2.5+</string>
     <string name="haptic_abs">ABS</string>
     <string name="haptic_abs_sub">Pulsiert, solange das ABS regelt</string>
     <string name="haptic_landing">Harte Landung</string>
-    <string name="haptic_landing_sub">Sprünge, Stürze und große Schlaglöcher. Erfordert MotionSim</string>
+    <string name="haptic_landing_sub">Sprünge, Stürze und große Schlaglöcher. Erfordert MotionSim oder die Mod 2.5+</string>
     <string name="haptic_traction">Traktion / ESC</string>
     <string name="haptic_traction_sub">Pulsiert, solange Traktionskontrolle oder ESC eingreift</string>
     <string name="haptic_redline">Drehzahlgrenze</string>
@@ -182,7 +182,7 @@
     <string name="settings_mirrored">Gespiegeltes Layout</string>
     <string name="settings_mirrored_sub">Lenkrad rechts, Pedale links</string>
     <string name="settings_self_align">Lenkrad folgt dem Auto</string>
-    <string name="settings_self_align_sub">Losgelassen lenkt das Lenkrad im Drift wie ein echtes von selbst gegen — MotionSim muss im Spiel aktiv sein</string>
+    <string name="settings_self_align_sub">Losgelassen lenkt das Lenkrad im Drift wie ein echtes von selbst gegen. MotionSim muss im Spiel aktiv sein, oder die Mod 2.5+</string>
     <string name="settings_wheel_return">Rückstellkraft des Lenkrads</string>
     <string name="settings_wheel_return_sub">Wie stark das losgelassene Lenkrad zurückgezogen wird — die Force-Feedback-Stärke eines Lenkrad-Sets</string>
     <string name="settings_wheel_size">Lenkradgröße</string>
@@ -257,7 +257,7 @@
     <string name="guide_mod_without_1">Lenkung, Gas und Bremse</string>
     <string name="guide_mod_without_2">Beim Verbinden wird der Code des Spiels gesucht: beim ersten Mal kann das 2–3 Minuten dauern</string>
     <string name="guide_mod_without_3">Der Drehzahlmesser schätzt den roten Bereich; das Lenkrad auf dem Bildschirm dreht immer gleich weit</string>
-    <string name="guide_mod_gauges_note">Die Anzeigen kommen weiterhin aus Kapitel 2 (Live-Anzeigen). Die Mod bringt Bedienelemente, keine Anzeigen.</string>
+    <string name="guide_mod_gauges_note">Ab Mod 2.5 kommen auch Anzeigen, Vibration und Driftmesser von der Mod; Kapitel 2 und 3 brauchst du nur ohne Mod.</string>
 
     <!-- Mod 2.1: vehicle keys -->
     <string name="mod_key_doors">TÜREN</string>
@@ -316,6 +316,9 @@
     <string name="menu_pad_back">ZURÜCK</string>
     <string name="menu_pad_close">ZURÜCK ZUM FAHREN</string>
     <string name="mod_what_10">Die Spielmenüs vom Handy aus steuern: Pfeile, Auswählen, Zurück und Tabs</string>
+    <string name="mod_what_12">Splitscreen: jedes Handy bekommt die Anzeigen seines eigenen Autos und zeigt die Farbe seines Spielers</string>
+    <string name="mod_what_11">Anzeigen, Vibration und Driftmesser, ohne OutGauge oder MotionSim im Spiel einzurichten</string>
+    <string name="guide_stream_mod">Du hast die RemoteControlPro-Mod (2.5 oder neuer)? Dann läuft das von selbst, auch im Splitscreen, und du kannst diese Schritte überspringen. Sie sind fürs Spielen ohne Mod.</string>
     <string name="mod_key_walk">GEHEN</string>
     <string name="mod_show_walk">Gehmodus</string>
     <string name="mod_show_walk_sub">Steigt aus dem Auto aus und wieder ein. Zu Fuß wechselt das Handy auf einen Geh-Bildschirm. Erfordert Mod 2.3</string>

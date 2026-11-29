@@ -115,7 +115,7 @@
     <string name="guide_trouble_3">Роутер выдал телефону новый IP? Проверьте эту страницу, обновите адрес в игре, затем Ctrl+R.</string>
     <string name="guide_trouble_4">Приборы замерли после обновления игры? Отметьте опции заново — настройки иногда сбрасываются.</string>
     <string name="guide_trouble_5">Нет роутера? Включите точку доступа на телефоне, подключите к ней ПК и используйте адрес, показанный вверху страницы.</string>
-    <string name="guide_trouble_6">В режиме разделённого экрана приборы пустые? Игра отключает поток данных, пока включён режим нескольких игроков.</string>
+    <string name="guide_trouble_6">Приборы пустые в режиме разделённого экрана? Игра там отключает поток данных. С модом RemoteControlPro 2.5 или новее каждый телефон всё равно получает приборы своей машины.</string>
     <string name="guide_trouble_7">Телефон и ПК должны быть в одной сети: их IP-адреса начинаются с одних и тех же трёх чисел (192.168.0.x и 192.168.31.x — разные сети). В домах с несколькими роутерами так бывает часто. Подключите оба к одному Wi-Fi или включите мобильный хот-спот ПК и подключите к нему телефон.</string>
     <string name="guide_trouble_8">Игра показывает замок брандмауэра рядом с «Использовать телефон или планшет»? Она проверяет только один раз, при включении опции, и потом не обновляется. Выключите и включите снова, чтобы перепроверить; главное, подключается ли телефон.</string>
 
@@ -144,11 +144,11 @@
     <string name="haptic_gear">Смена передачи</string>
     <string name="haptic_gear_sub">Короткий щелчок при каждом переключении</string>
     <string name="haptic_impact">Удар</string>
-    <string name="haptic_impact_sub">Аварии — чем сильнее удар, тем сильнее вибрация. Надёжнее всего с MotionSim</string>
+    <string name="haptic_impact_sub">Аварии, тем сильнее, чем жёстче удар. Надёжнее всего с включённым MotionSim или с модом 2.5+</string>
     <string name="haptic_abs">ABS</string>
     <string name="haptic_abs_sub">Пульсирует, пока работает ABS</string>
     <string name="haptic_landing">Жёсткое приземление</string>
-    <string name="haptic_landing_sub">Прыжки, падения и большие ямы. Нужен MotionSim</string>
+    <string name="haptic_landing_sub">Прыжки, падения и большие ямы. Нужен MotionSim или мод 2.5+</string>
     <string name="haptic_traction">Трекшн / ESC</string>
     <string name="haptic_traction_sub">Пульсирует, пока работает контроль тяги или ESC</string>
     <string name="haptic_redline">Отсечка</string>
@@ -182,7 +182,7 @@
     <string name="settings_mirrored">Зеркальная раскладка</string>
     <string name="settings_mirrored_sub">Руль справа, педали слева</string>
     <string name="settings_self_align">Руль следует за машиной</string>
-    <string name="settings_self_align_sub">Отпустите руль в заносе — он сам довернётся, как настоящий. В игре должен быть включён MotionSim</string>
+    <string name="settings_self_align_sub">Отпустите руль на экране в заносе, и он сам контрит, как настоящий. Нужен MotionSim в игре или мод 2.5+</string>
     <string name="settings_wheel_return">Сила возврата руля</string>
     <string name="settings_wheel_return_sub">Насколько сильно отпущенный руль тянет обратно — как сила обратной связи у игрового руля</string>
     <string name="settings_wheel_size">Размер руля</string>
@@ -257,7 +257,7 @@
     <string name="guide_mod_without_1">Руль, газ и тормоз</string>
     <string name="guide_mod_without_2">При подключении ищется код игры: в первый раз это может занять 2–3 минуты</string>
     <string name="guide_mod_without_3">Тахометр угадывает красную зону; руль на экране всегда поворачивается одинаково</string>
-    <string name="guide_mod_gauges_note">Приборы по-прежнему настраиваются в разделе 2 (Приборы). Мод добавляет управление, а не приборы.</string>
+    <string name="guide_mod_gauges_note">С модом 2.5 или новее приборы, вибрация и дрифт-метр тоже идут от мода; главы 2 и 3 нужны только без него.</string>
 
     <!-- Mod 2.1: vehicle keys -->
     <string name="mod_key_doors">ДВЕРИ</string>
@@ -316,6 +316,9 @@
     <string name="menu_pad_back">НАЗАД</string>
     <string name="menu_pad_close">К ВОЖДЕНИЮ</string>
     <string name="mod_what_10">Управляйте меню игры с телефона: стрелки, выбор, назад и вкладки</string>
+    <string name="mod_what_12">Разделённый экран: каждый телефон получает приборы своей машины и показывает цвет своего игрока</string>
+    <string name="mod_what_11">Приборы, вибрация и дрифт-метр без настройки OutGauge или MotionSim в игре</string>
+    <string name="guide_stream_mod">У вас есть мод RemoteControlPro (2.5 или новее)? Тогда это работает само, и в режиме разделённого экрана тоже, а эти шаги можно пропустить. Они нужны для игры без мода.</string>
     <string name="mod_key_walk">ПЕШКОМ</string>
     <string name="mod_show_walk">Режим ходьбы</string>
     <string name="mod_show_walk_sub">Выйти из машины и сесть обратно. Пешком телефон переключается на экран ходьбы. Нужен мод 2.3</string>

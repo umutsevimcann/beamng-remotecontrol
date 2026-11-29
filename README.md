@@ -46,7 +46,8 @@ from the phone like a gamepad.
   mode / ESC, 4WD, low range, diff lock, nitrous, doors, camera, gearbox mode,
   reset, pause, map and interact, a rev counter and steering wheel that match
   the car you are driving, and a **walking screen** on foot. See [The optional mod](#the-optional-mod-remotecontrolpro).
-* **Live dashboard** using the game's built-in OutGauge stream (no mod required):
+* **Live dashboard** using the game's built-in OutGauge stream (no mod required;
+  with mod 2.5 it works without any game setting, also in split screen):
   speedometer, animated RPM gauge with redline, gear, fuel, engine temperature,
   turbo boost (auto-shown on turbo cars), and real dashboard warning lights
   (turn signals, high beam, handbrake, ABS, TC, oil, battery).
@@ -90,6 +91,10 @@ from the phone like a gamepad.
 
 ### 2. Live dashboard (optional — speed / RPM / gear / lights)
 
+> **Have the RemoteControlPro mod 2.5 or newer?** Skip steps 2 and 3: the mod sends
+> each phone its own car's gauges and motion data, also in split screen. The steps
+> below are for playing without the mod.
+
 Uses BeamNG's built-in **OutGauge** stream, no mod required:
 
 1. Open the app — the start screen (and Setup Guide) shows **your phone's IP**.
@@ -122,6 +127,7 @@ remote cannot:
 | — | Drag the gauges to look around from the car |
 | — | **Menu control**: open the game's menu and steer it from the phone like a gamepad (D-pad, select, back, tabs) |
 | — | **Walking screen**: get out and walk with a stick, drag (or turn the phone) to look, jump, crouch, zoom, get back in |
+| Gauges, vibration and drift meter need OutGauge / MotionSim set up in the game; empty in split screen | Work with no game setting (mod 2.5); in **split screen** every phone gets its own car's gauges and shows its player's colour |
 
 Install:
 
@@ -134,8 +140,17 @@ Install:
 
 The mod follows BeamNG's modding rules: it replaces no game file, runs next to the
 stock phone remote on its own UDP port (4450) with its own input device, and is
-removed by deleting the zip. The gauges still come from OutGauge (step 2 above) —
-the mod adds controls, not gauges. Source: [`BeamNG-Mod/`](BeamNG-Mod/).
+removed by deleting the zip. From 2.5 it also sends each phone the gauges and
+motion data of its own car, in the game's own OutGauge and MotionSim formats, unless
+the game already sends them to that phone (set up as in steps 2 and 3).
+Source: [`BeamNG-Mod/`](BeamNG-Mod/).
+
+#### Split screen (BeamNG.drive 0.40+, mod 2.5)
+
+Each player connects their own phone and assigns it to their player in the
+game's split-screen setup. With the mod every phone drives its own car, gets that
+car's gauges, vibration and drift meter, and shows its player number and colour
+(the same colour as the player's strip in the game).
 
 #### Walking (mod 2.3 or newer)
 
@@ -236,9 +251,12 @@ All communication is UDP on the local network.
   free, `RCPS|<angle>` about 30 times a second: the angle its force feedback
   has turned the wheel to. The hello may end with `|<wheelReturn%>` (20..200).
   `RCPW|1` / `RCPW|0` says the player got out of the car / back in; the
-  phone swaps screens on it.
+  phone swaps screens on it. `RCPP|<n>|<#rrggbb>|<name>` (mod 2.5) is the
+  split-screen player the phone drives, in the game's colour for that player;
+  `RCPP|0` outside split screen.
 * **Telemetry (game → app, port 4445):** the standard 96-byte OutGauge struct,
-  sent by BeamNG's built-in `protocols_outgauge` (Options → Advanced → Protocols).
+  sent by BeamNG's built-in `protocols_outgauge` (Options → Advanced → Protocols),
+  or from mod 2.5 by the mod itself, from the phone's own car, in the same format.
   A companion mod may append a 4-byte odometer (100 bytes).
 * **Motion (game → app, port 4446):** the MotionSim struct (`BNG1` magic), used
   for the drift meter, the released-wheel estimate and crash / landing vibration
