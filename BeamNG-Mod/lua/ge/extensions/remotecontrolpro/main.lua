@@ -63,6 +63,7 @@ local FORGET_MS = 30 * 60 * 1000
 local INFO_PERIOD = 0.5
 local FLAG_WHEEL_FREE = 0x80000000 -- control buttons bit 31
 local BIT_SHIFT_UP, BIT_SHIFT_DOWN = 0, 1
+local BIT_DOORS_OPEN, BIT_DOORS_CLOSE = 16, 17
 local BIT_MAP = 21
 local BIT_VIEW = 24
 -- Menu key field bit (n + 1) -> the game's UI navigation event (core/input/actions/menu.json).
@@ -305,12 +306,21 @@ local function handleControl(phone, data)
   -- Zoom on foot: done in onUpdate, which knows the player.
   local viewMask = bit.lshift(1, BIT_VIEW)
   if bit.band(buttons, viewMask) ~= 0 and bit.band(phone.buttons, viewMask) == 0 then phone.viewToggle = true end
+  -- Doors: the game's latchesOpen/latchesClose actions always act on player 0's car
+  -- (core_funstuff.openLatches uses getPlayerVehicle(0)), so in split screen every
+  -- phone opened the first player's doors. onUpdate sends them to this phone's car.
+  for _, b in ipairs({BIT_DOORS_OPEN, BIT_DOORS_CLOSE}) do
+    local mask = bit.lshift(1, b)
+    if bit.band(buttons, mask) ~= 0 and bit.band(phone.buttons, mask) == 0 then
+      phone.doorAction = (b == BIT_DOORS_OPEN) and 'latchesOpen' or 'latchesClose'
+    end
+  end
   if buttons ~= phone.buttons then
     for i = 0, N_BUTTONS - 1 do
       local mask = bit.lshift(1, i)
       local now = bit.band(buttons, mask) ~= 0
       local was = bit.band(phone.buttons, mask) ~= 0
-      if now ~= was then
+      if now ~= was and i ~= BIT_DOORS_OPEN and i ~= BIT_DOORS_CLOSE then
         extensions.core_input_virtualInput.emit(phone.deviceInst, 'button', i, now and 'down' or 'up', now and 1 or 0)
       end
     end
@@ -519,8 +529,12 @@ local function onUpdate(dtReal)
     else
       stopWalking(phone)
       if phone.wheelFree or phone.wheelWanted then syncWheel(phone, vehicle) end
+      if phone.doorAction and vehicle and core_vehicleBridge then
+        core_vehicleBridge.executeAction(vehicle, phone.doorAction)
+      end
     end
     phone.viewToggle = nil
+    phone.doorAction = nil
     -- Look: the phone's drag turns the camera the way a mouse does, in the car too.
     if player and ((phone.lookX or 0) ~= 0 or (phone.lookY or 0) ~= 0) then
       core_camera.rotate_yaw_relative(phone.lookX or 0, player)
