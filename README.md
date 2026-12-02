@@ -1,6 +1,12 @@
 BeamNG.drive Remote Control
 ===========================
 
+[![Latest Release](https://img.shields.io/github/v/release/umutsevimcann/beamng-remotecontrol?color=ff6600&label=Release)](https://github.com/umutsevimcann/beamng-remotecontrol/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/umutsevimcann/beamng-remotecontrol/total?color=ff6600&label=Downloads)](https://github.com/umutsevimcann/beamng-remotecontrol/releases)
+[![BeamNG Forum](https://img.shields.io/badge/BeamNG%20Forum-Thread-ff6600)](https://www.beamng.com/threads/108007/)
+[![Android](https://img.shields.io/badge/Android-5.0%2B-3ddc84)](#setup-guide-for-players)
+[![License: ISC](https://img.shields.io/badge/License-ISC-blue)](LICENSE)
+
 Turn your Android phone into a steering wheel, controller and live dashboard for
 the PC game [BeamNG.drive](http://beamng.com/), over your local Wi-Fi.
 
@@ -112,7 +118,10 @@ https://github.com/user-attachments/assets/77b22b10-aeb1-48f3-8e72-13b49a472fa5
   (a rolling graph) — plus light, dark and follow-the-system themes, and a
   mirrored layout for left-handers.
 * **Eight steering wheels** — Sport, GT, Formula, Classic, Drift, Truck, Yoke
-  and Retro.
+  and Retro, with a **resizable on-screen wheel (60%–100%)** to fit your thumb.
+* **Split-screen multiplayer (BeamNG.drive 0.40+, mod 2.5)** — connect multiple
+  phones and assign each to a player; every phone drives its own car, gets its
+  own live gauges, vibration and drift meter, and shows its player's colour.
 * **Your choice of layout** — pedals side by side or one per thumb (tilt
   steering), handbrake held or latched, horn under the wheel, in its centre or
   both, every mod key switched on or off on its own.
