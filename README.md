@@ -33,6 +33,13 @@ https://github.com/user-attachments/assets/907fce23-bb84-4afc-a005-b18feb657afe
 ## Videos: Setup & Features in Action
 
 <details>
+<summary><b>Real-World Hand Cam: Turn the Phone to Aim &amp; Drive Live in Your Hands</b></summary>
+
+https://github.com/user-attachments/assets/7b8084a6-9782-4768-b288-46157f320412
+
+</details>
+
+<details>
 <summary><b>1. Installation Guide (PC Mod & Android APK)</b></summary>
 
 https://github.com/user-attachments/assets/9eeceb08-4af3-478e-af3d-c665ce5f9994
