@@ -95,6 +95,7 @@ fun DriveScreen(
     onWheel: (Float) -> Unit,
     onWheelRelease: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenGuide: () -> Unit = {},
 ) {
     // Background runs under the display cutout; content stays clear of it.
     BoxWithConstraints(
@@ -291,7 +292,7 @@ fun DriveScreen(
         }
 
         // Drawn last so they stay tappable above everything.
-        StatusChip(telemetry.connected, mod != null, u, Modifier.padding(start = u * 4, top = u * 4))
+        StatusChip(telemetry.connected, mod != null, u, Modifier.padding(start = u * 4, top = u * 4), onHelp = onOpenGuide)
         SettingsGear(u, onOpenSettings, Modifier.align(Alignment.TopEnd))
     }
 }

@@ -62,6 +62,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import com.beamng.remotecontrol.ui.drive.WalkScreen
 import com.beamng.remotecontrol.ui.drive.WheelStyle
+import com.beamng.remotecontrol.ui.GuideChapter
 import com.beamng.remotecontrol.ui.drive.DriveScreen
 import com.beamng.remotecontrol.ui.drive.ModControls
 import com.beamng.remotecontrol.ui.drive.WHEEL_LOCK_DEG
@@ -276,6 +277,9 @@ class MainActivity : AppCompatActivity() {
                         onOpenSettings = {
                             startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
                         },
+                        onOpenGuide = {
+                            startActivity(Intent(this@MainActivity, SetupGuideActivity::class.java).putExtra(SetupGuideActivity.EXTRA_CHAPTER, GuideChapter.DASHBOARD.name))
+                        },
                     )
                 } else {
                 DriveScreen(
@@ -367,6 +371,9 @@ class MainActivity : AppCompatActivity() {
                     },
                     onOpenSettings = {
                         startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
+                    },
+                    onOpenGuide = {
+                        startActivity(Intent(this@MainActivity, SetupGuideActivity::class.java).putExtra(SetupGuideActivity.EXTRA_CHAPTER, GuideChapter.DASHBOARD.name))
                     },
                 )
                 }

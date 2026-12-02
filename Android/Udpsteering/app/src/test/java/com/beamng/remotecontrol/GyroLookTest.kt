@@ -36,7 +36,7 @@ class GyroLookTest {
 
     @Test
     fun aimingTheBackOfThePhoneDown_looksDown_inBothLandscapeRotations() {
-        // Like a VR headset: the camera looks where the back of the phone points.
+        // The camera looks where the back of the phone points.
         // Rotation 90: the screen's top is device +x and its horizontal axis is device +y
         // (pointing left). A positive turn about +y swings the screen normal (+z) towards
         // +x: the top edge moves away from you and the back of the phone aims down.

@@ -19,10 +19,86 @@ into a walking screen (stick, drag to look, jump, crouch, interact, zoom), plus
 finer vibration and more choices for how the controls work.
 **v3.0.6** adds **menu control** (with mod 2.4): open the game's menu and steer it
 from the phone like a gamepad.
+**v3.0.7** adds **full split-screen support** (with mod 2.5): every phone gets
+its own car's gauges, vibration, drift meter and player colour border, plus
+zero-setup gauges with the mod, resizable steering wheel, Overpass typography
+and `#FF6600` BeamNG orange accents.
 
 ➡️ **[Download the latest APK](https://github.com/umutsevimcann/beamng-remotecontrol/releases/latest)** · Android 5.0+ (minSdk 21)
 
-![Screenshot](action.png)
+https://github.com/user-attachments/assets/907fce23-bb84-4afc-a005-b18feb657afe
+
+## Videos: Setup & Features in Action
+
+<details>
+<summary><b>1. Installation Guide (PC Mod & Android APK)</b></summary>
+
+https://github.com/user-attachments/assets/9eeceb08-4af3-478e-af3d-c665ce5f9994
+
+</details>
+
+<details>
+<summary><b>2. Connect Without Mods (Controls, OutGauge & MotionSim)</b></summary>
+
+https://github.com/user-attachments/assets/7b1f46bd-6ce6-4274-a9ee-1dbd0295f0bc
+
+</details>
+
+<details>
+<summary><b>3. Connect With RemoteControlPro Mod (1-Second Pairing & Analog Pedals)</b></summary>
+
+https://github.com/user-attachments/assets/5212eb79-3aec-48be-bb03-23a010229ce7
+
+</details>
+
+<details>
+<summary><b>4. Force Feedback Wheel & Look Around From the Gauges</b></summary>
+
+https://github.com/user-attachments/assets/249e3e7f-1650-43a6-9c63-f3be9a968a47
+
+</details>
+
+<details>
+<summary><b>5. 3 Steering Modes (Wheel Size, Tilt, Arrow Keys) & 8 Wheel Designs</b></summary>
+
+https://github.com/user-attachments/assets/6d473f64-870b-4b66-b297-528ca177bfd1
+
+</details>
+
+<details>
+<summary><b>6. 8 Live Dashboards, Drift Meter & Light/Dark Themes</b></summary>
+
+https://github.com/user-attachments/assets/a00731b3-7514-4ea8-8da7-a6088a6671f0
+
+</details>
+
+<details>
+<summary><b>7. Vehicle Keys, Doors, Big Map & Gamepad Menu Control</b></summary>
+
+https://github.com/user-attachments/assets/cf398ec6-058b-4efd-9a37-d8eb0a02cb0f
+
+</details>
+
+<details>
+<summary><b>8. Walking Mode (Step Out On Foot & Get Back In)</b></summary>
+
+https://github.com/user-attachments/assets/5304ccdf-03ee-4356-91c6-d4d6478b6397
+
+</details>
+
+<details>
+<summary><b>9. Split-Screen Multiplayer (Player Colours, Own Gauges & Doors)</b></summary>
+
+https://github.com/user-attachments/assets/93dbda0b-95aa-44bd-abad-19ad16a2d579
+
+</details>
+
+<details>
+<summary><b>10. Haptics, Layout Settings & 9 Languages</b></summary>
+
+https://github.com/user-attachments/assets/77b22b10-aeb1-48f3-8e72-13b49a472fa5
+
+</details>
 
 ## Features
 
@@ -303,3 +379,6 @@ DL_OILWARN   256    DL_BATTERY   512    DL_ABS       1024
 
 ISC — see [LICENSE](LICENSE). Original app © 2014 BeamNG GmbH; this fork continues
 under the same license.
+
+The app's typeface is Overpass (© The Overpass Project Authors), used under the
+SIL Open Font License 1.1: see [docs/licenses/Overpass-OFL.txt](docs/licenses/Overpass-OFL.txt).

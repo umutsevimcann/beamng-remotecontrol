@@ -21,7 +21,7 @@
 
         <!-- Persists the in-app language choice (AppCompat per-app locales) -->
         <service
-            android:name="androidx.appcompat.app.AppCompatLocalesMetadataHolderService"
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
             android:enabled="false"
             android:exported="false">
             <meta-data

@@ -6,7 +6,7 @@ import kotlin.math.sqrt
  * Aim by turning the phone, on the walking screen: the gyroscope's rotation rate
  * becomes look drag in the units the mod passes to the game's mouse-look.
  *
- * The camera looks where the back of the phone points, like a VR headset.
+ * The camera looks where the back of the phone points.
  * Left/right is the rotation about "up" (the gravity direction), so it works the same
  * whether the phone is held upright, tilted or flat. Up/down is the rotation about the
  * screen's horizontal axis, which in landscape is device +y (rotation 90) or -y (270).
@@ -30,7 +30,7 @@ object GyroLook {
         // Counter-clockwise about up = turning left.
         val yawRate = (omega[0] * gravity[0] + omega[1] * gravity[1] + omega[2] * gravity[2]) / g
         // About the screen's horizontal axis: positive moves the top edge away from you,
-        // so the back of the phone aims down = look down (like a VR headset).
+        // so the back of the phone aims down = look down.
         val pitchRate = when (rotation) {
             1 -> omega[1]   // ROTATION_90
             3 -> -omega[1]  // ROTATION_270

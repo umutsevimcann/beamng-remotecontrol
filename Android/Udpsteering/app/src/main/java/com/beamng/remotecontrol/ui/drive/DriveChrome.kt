@@ -2,6 +2,7 @@ package com.beamng.remotecontrol.ui.drive
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -71,10 +73,20 @@ fun PlayerTagOverlay(tag: ModProtocol.PlayerTag) {
     }
 }
 
-/** Top-left: green dot + "Connected" while telemetry flows, grey otherwise. */
+/**
+ * Top-left: green dot + "Connected" while telemetry flows, grey otherwise.
+ * With [onHelp] set, the grey "No dashboard data" state is a button (marked with
+ * a "?") that opens the setup guide at its dashboard chapter.
+ */
 @Composable
-fun StatusChip(connected: Boolean, modLinked: Boolean, u: Dp, modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+fun StatusChip(connected: Boolean, modLinked: Boolean, u: Dp, modifier: Modifier = Modifier, onHelp: (() -> Unit)? = null) {
+    val helpable = !connected && onHelp != null
+    val rowModifier = if (onHelp != null && helpable) {
+        modifier.clip(RoundedCornerShape(50)).clickable(onClick = onHelp).padding(horizontal = u * 1.2f, vertical = u * 0.8f)
+    } else {
+        modifier
+    }
+    Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(u * 2).background(if (connected) Graphite.Green else Graphite.Muted, RoundedCornerShape(50)))
         Spacer(Modifier.width(u * 1.6f))
         Text(
@@ -82,6 +94,10 @@ fun StatusChip(connected: Boolean, modLinked: Boolean, u: Dp, modifier: Modifier
             color = if (connected) Graphite.Text else Graphite.Muted,
             fontSize = (u * 3.2f).asSp(), fontWeight = FontWeight.SemiBold,
         )
+        if (helpable) {
+            Spacer(Modifier.width(u * 1.2f))
+            Text("?", color = Graphite.Orange, fontSize = (u * 3.2f).asSp(), fontWeight = FontWeight.Bold)
+        }
         if (modLinked) {
             Spacer(Modifier.width(u * 1.6f))
             Text(

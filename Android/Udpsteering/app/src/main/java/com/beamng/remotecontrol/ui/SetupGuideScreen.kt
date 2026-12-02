@@ -57,8 +57,8 @@ enum class GuideChapter { CONNECT, DASHBOARD, DRIFT, MOD, TROUBLE }
  * phone's address stays in view under the chapters whichever one is open.
  */
 @Composable
-fun SetupGuideScreen(phoneIp: String?, onBack: () -> Unit) {
-    var chapter by rememberSaveable { mutableStateOf(GuideChapter.CONNECT) }
+fun SetupGuideScreen(phoneIp: String?, onBack: () -> Unit, initialChapter: GuideChapter = GuideChapter.CONNECT) {
+    var chapter by rememberSaveable { mutableStateOf(initialChapter) }
     BoxWithConstraints(Modifier.fillMaxSize().background(screenBackground()).safeDrawingPadding()) {
         val u = maxHeight / 100
         Column(Modifier.fillMaxSize().padding(horizontal = u * 6, vertical = u * 4)) {
