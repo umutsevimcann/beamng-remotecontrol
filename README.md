@@ -10,29 +10,25 @@ BeamNG.drive Remote Control
 Turn your Android phone into a steering wheel, controller and live dashboard for
 the PC game [BeamNG.drive](http://beamng.com/), over your local Wi-Fi.
 
-A modernized, actively maintained fork of the (archived) official Remote Control
-app. **v3.0** is a complete rewrite — 100% Kotlin, a new Jetpack Compose UI, and a
-live dashboard that works again on current game versions with no mods.
-**v3.0.3** redraws the whole app (a steering wheel you can actually turn, four
-dashboard designs, light and dark themes, nine languages) and adds an optional
-game mod, **RemoteControlPro**, for code-free pairing, gear shifting, handbrake,
-horn and lights.
-**v3.0.4** adds force-feedback steering (let go of the wheel and the car turns
-it), eight steering-wheel designs, four more dashboards, and keys for drive
-modes, 4WD, nitrous, doors, camera, gearbox mode and pause.
-**v3.0.5** adds **walking** (with mod 2.3): get out of the car and the phone turns
-into a walking screen (stick, drag to look, jump, crouch, interact, zoom), plus
-finer vibration and more choices for how the controls work.
-**v3.0.6** adds **menu control** (with mod 2.4): open the game's menu and steer it
-from the phone like a gamepad.
-**v3.0.7** adds **full split-screen support** (with mod 2.5): every phone gets
-its own car's gauges, vibration, drift meter and player colour border, plus
-zero-setup gauges with the mod, resizable steering wheel, Overpass typography
-and `#FF6600` BeamNG orange accents.
+A modernized, actively maintained fork of the archived official Remote Control
+app, rewritten in 100% Kotlin and Jetpack Compose for modern Android phones and
+BeamNG.drive v0.40+.
 
-➡️ **[Download the latest APK](https://github.com/umutsevimcann/beamng-remotecontrol/releases/latest)** · Android 5.0+ (minSdk 21)
+➡️ **[Download the latest APK (v3.0.7)](https://github.com/umutsevimcann/beamng-remotecontrol/releases/latest)** · **[BeamNG Forum Thread](https://www.beamng.com/threads/108007/)** · Android 5.0+ (minSdk 21)
 
 https://github.com/user-attachments/assets/907fce23-bb84-4afc-a005-b18feb657afe
+
+<details>
+<summary><b>Version history (v3.0 → v3.0.7)</b></summary>
+
+* **v3.0.7 (mod 2.5):** Full split-screen support (each phone gets its own car's gauges, vibration, drift meter and player colour border), zero-setup gauges with the mod, resizable on-screen wheel (60–100%), Overpass typography & `#FF6600` BeamNG orange accents, and persistent in-app language on Android 12 and below.
+* **v3.0.6 (mod 2.4):** Menu control from the phone (D-pad, OK, back, tabs) and paged key row.
+* **v3.0.5 (mod 2.3):** Walking screen on foot (stick, drag/gyro look, jump, crouch, interact, zoom), finer haptics and layout choices.
+* **v3.0.4 (mod 2.2):** Force-feedback steering wheel, 8 steering-wheel designs, 8 dashboards, and keys for ESC/drive modes, 4WD, nitrous, doors, camera, gearbox mode and pause.
+* **v3.0.3 (mod 2.0):** Complete UI redesign, 4 dashboards, light/dark themes, 9 languages, and the optional RemoteControlPro companion mod.
+* **v3.0.0:** Complete rewrite in 100% Kotlin & Jetpack Compose with working OutGauge live dashboard.
+
+</details>
 
 ## Videos: Setup & Features in Action
 
