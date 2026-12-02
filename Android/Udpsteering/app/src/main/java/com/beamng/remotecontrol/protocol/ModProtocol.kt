@@ -182,6 +182,25 @@ object ModProtocol {
         return if (angle.isFinite()) angle.coerceIn(-1f, 1f) else null
     }
 
+    /** The split-screen player this phone drives: 1-based [number], [color] as ARGB, the game's [name]. */
+    data class PlayerTag(val number: Int, val color: Int, val name: String)
+
+    /**
+     * "RCPP|<n>|<#rrggbb>|<name>" (mod 2.5): the phone's split-screen player. Null for
+     * "RCPP|0" (split screen off / no player) and for anything malformed.
+     */
+    fun parsePlayer(message: String): PlayerTag? {
+        if (!message.startsWith("RCPP|")) return null
+        val parts = message.trim().split('|', limit = 4)
+        val number = parts.getOrNull(1)?.toIntOrNull() ?: return null
+        if (number !in 1..8) return null
+        val hex = parts.getOrNull(2) ?: return null
+        if (hex.length != 7 || hex[0] != '#') return null
+        val rgb = hex.substring(1).toIntOrNull(16)?.takeIf { it in 0..0xFFFFFF } ?: return null
+        val name = parts.getOrNull(3)?.trim()?.take(24)?.ifEmpty { null } ?: "P$number"
+        return PlayerTag(number, (0xFF000000.toInt()) or rgb, name)
+    }
+
     private fun look(v: Float): Float = if (v.isFinite()) v.coerceIn(-LOOK_LIMIT, LOOK_LIMIT) else 0f
 
     /** "RCPW|1" / "RCPW|0": whether the player this phone drives is on foot; null for anything else. */

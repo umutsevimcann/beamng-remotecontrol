@@ -255,4 +255,34 @@ class ModProtocolTest {
         assertEquals(false, ModProtocol.ModInfo("PC", "2.3.0").hasMenuKeys)
         assertEquals(true, ModProtocol.ModInfo("PC", "2.4.0").hasMenuKeys)
     }
+
+    @Test
+    fun parsePlayer_readsNumberColourAndName() {
+        assertEquals(
+            ModProtocol.PlayerTag(2, 0xFF33CC66.toInt(), "Player 2"),
+            ModProtocol.parsePlayer("RCPP|2|#33cc66|Player 2"),
+        )
+    }
+
+    @Test
+    fun parsePlayer_zeroMeansNoTag() {
+        assertNull(ModProtocol.parsePlayer("RCPP|0"))
+    }
+
+    @Test
+    fun parsePlayer_rejectsGarbage() {
+        assertNull(ModProtocol.parsePlayer("RCPP|9|#33cc66|x"))
+        assertNull(ModProtocol.parsePlayer("RCPP|2|green|x"))
+        assertNull(ModProtocol.parsePlayer("RCPP|2|#33cc6|x"))
+        assertNull(ModProtocol.parsePlayer("RCPP|2|#-1234a|x"))
+        assertNull(ModProtocol.parsePlayer("RCPP|x"))
+        assertNull(ModProtocol.parsePlayer("RCPV|8000|900|car|1"))
+    }
+
+    @Test
+    fun parsePlayer_emptyNameFallsBackToNumber_andLongNamesAreCut() {
+        assertEquals("P3", ModProtocol.parsePlayer("RCPP|3|#ff0000|")?.name)
+        assertEquals("P3", ModProtocol.parsePlayer("RCPP|3|#ff0000")?.name)
+        assertEquals(24, ModProtocol.parsePlayer("RCPP|1|#ff0000|" + "a".repeat(40))?.name?.length)
+    }
 }

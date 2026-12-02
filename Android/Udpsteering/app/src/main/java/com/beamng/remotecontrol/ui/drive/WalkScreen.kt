@@ -70,6 +70,7 @@ fun WalkScreen(
     onButton: (bit: Int, pressed: Boolean) -> Unit,
     onSprintKey: (Boolean) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenGuide: () -> Unit = {},
 ) {
     BoxWithConstraints(
         Modifier.fillMaxSize().background(screenBackground()).windowInsetsPadding(WindowInsets.displayCutout),
@@ -162,7 +163,7 @@ fun WalkScreen(
                 onPress = { pressed -> onButton(ModProtocol.BUTTON_VIEW, pressed) },
             ) { tint -> WalkKeyFace(KeyGlyph.VIEW, stringResource(R.string.walk_key_view), tint, u) }
         }
-        StatusChip(connected, true, u, Modifier.padding(start = u * 4, top = u * 4))
+        StatusChip(connected, true, u, Modifier.padding(start = u * 4, top = u * 4), onHelp = onOpenGuide)
         SettingsGear(u, onOpenSettings, Modifier.align(Alignment.TopEnd))
     }
 }

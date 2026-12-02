@@ -56,8 +56,13 @@ import com.beamng.remotecontrol.ui.dash.DashLayout
 import com.beamng.remotecontrol.ui.dash.RpmScale
 import com.beamng.remotecontrol.ui.dash.RpmScaleTracker
 import com.beamng.remotecontrol.ui.drive.MenuPad
+import com.beamng.remotecontrol.ui.drive.PlayerTagOverlay
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import com.beamng.remotecontrol.ui.drive.WalkScreen
 import com.beamng.remotecontrol.ui.drive.WheelStyle
+import com.beamng.remotecontrol.ui.GuideChapter
 import com.beamng.remotecontrol.ui.drive.DriveScreen
 import com.beamng.remotecontrol.ui.drive.ModControls
 import com.beamng.remotecontrol.ui.drive.WHEEL_LOCK_DEG
@@ -117,6 +122,7 @@ class MainActivity : AppCompatActivity() {
     private var wheelLockDeg by mutableFloatStateOf(WHEEL_LOCK_DEG)
     private var wheelSelfAlign by mutableStateOf(true)
     private var wheelStyle by mutableStateOf(WheelStyle.SPORT)
+    private var wheelSizePercent by mutableIntStateOf(SettingsManager.WHEEL_SIZE_MAX)
     private var modRpmScale: RpmScale? = null // UI thread only
     // Written on the UI thread, read by the sender coroutine.
     @Volatile private var handbrakeValue = 0f
@@ -133,6 +139,8 @@ class MainActivity : AppCompatActivity() {
 
     // On foot (mod 2.3+): the walking screen replaces the drive screen.
     private var walking by mutableStateOf(false)
+    // Split screen (mod 2.5): the player this phone drives; null outside split screen.
+    private var playerTag by mutableStateOf<ModProtocol.PlayerTag?>(null)
     @Volatile private var walkingNow = false
     @Volatile private var stickX = 0f
     @Volatile private var stickY = 0f
@@ -235,6 +243,7 @@ class MainActivity : AppCompatActivity() {
 
         setContent {
             RemoteTheme {
+              Box(Modifier.fillMaxSize()) {
                 if (modLinked && menuPad) {
                     MenuPad(
                         connected = telemetry.connected,
@@ -266,7 +275,10 @@ class MainActivity : AppCompatActivity() {
                         },
                         onSprintKey = { pressed -> sprintKey = pressed },
                         onOpenSettings = {
-                            startActivity(Intent(this, SettingsActivity::class.java))
+                            startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
+                        },
+                        onOpenGuide = {
+                            startActivity(Intent(this@MainActivity, SetupGuideActivity::class.java).putExtra(SetupGuideActivity.EXTRA_CHAPTER, GuideChapter.DASHBOARD.name))
                         },
                     )
                 } else {
@@ -318,6 +330,7 @@ class MainActivity : AppCompatActivity() {
                     },
                     wheelLockDeg = wheelLockDeg,
                     wheelStyle = wheelStyle,
+                    wheelScale = wheelSizePercent / 100f,
                     // Null = plain centring. The slip angle is cleared when MotionSim goes
                     // quiet, so without that stream this is the centre as well.
                     wheelRest = if (wheelSelfAlign) {
@@ -357,10 +370,16 @@ class MainActivity : AppCompatActivity() {
                         (steeringInputHandler as? SliderInputHandler)?.release()
                     },
                     onOpenSettings = {
-                        startActivity(Intent(this, SettingsActivity::class.java))
+                        startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
+                    },
+                    onOpenGuide = {
+                        startActivity(Intent(this@MainActivity, SetupGuideActivity::class.java).putExtra(SetupGuideActivity.EXTRA_CHAPTER, GuideChapter.DASHBOARD.name))
                     },
                 )
                 }
+                // Split screen (mod 2.5): which player this phone is, in the game's colour.
+                playerTag?.let { PlayerTagOverlay(it) }
+              }
             }
         }
     }
@@ -394,6 +413,7 @@ class MainActivity : AppCompatActivity() {
         wheelSelfAlign = settingsManager.isWheelSelfAlign
         haptics = hapticOptions()
         wheelStyle = settingsManager.wheelStyle
+        wheelSizePercent = settingsManager.wheelSizePercent
         wheelReturnPercent = settingsManager.wheelReturnPercent
         walkSprintKey = settingsManager.isWalkSprintKey
         walkStickRight = settingsManager.isWalkStickRight
@@ -545,6 +565,7 @@ class MainActivity : AppCompatActivity() {
         receiverJob = null
         motionJob?.cancel()
         motionJob = null
+        playerTag = null // the mod repeats it within 2 s once the link is back
         // Closing the sockets unblocks a receive() that is mid-wait.
         receiverSocket?.let { if (!it.isClosed) it.close() }
         motionSocket?.let { if (!it.isClosed) it.close() }
@@ -737,6 +758,11 @@ class MainActivity : AppCompatActivity() {
                 return // socket closed: the link is ending
             }
             val message = String(buf, 0, packet.length)
+            if (message.startsWith("RCPP|")) {
+                val tag = ModProtocol.parsePlayer(message)
+                withContext(Dispatchers.Main) { playerTag = tag }
+                continue
+            }
             val onFoot = ModProtocol.parseWalking(message)
             if (onFoot != null) {
                 if (onFoot != walkingNow) withContext(Dispatchers.Main) { onWalkingChanged(onFoot) }

@@ -115,7 +115,7 @@
     <string name="guide_trouble_3">O roteador deu um novo IP ao celular? Confira esta página, atualize o jogo e depois Ctrl+R.</string>
     <string name="guide_trouble_4">Mostradores travados após uma atualização do jogo? Marque as opções de novo — as configurações às vezes são redefinidas.</string>
     <string name="guide_trouble_5">Sem roteador? Ligue o roteador do celular, conecte o PC a ele e use o endereço mostrado no topo desta página.</string>
-    <string name="guide_trouble_6">Mostradores vazios em tela dividida? O jogo desliga o envio de dados enquanto o modo de vários jogadores está ativo.</string>
+    <string name="guide_trouble_6">Painel vazio em tela dividida? O jogo desliga o fluxo de dados ali. Com o mod RemoteControlPro 2.5 ou mais novo, cada celular recebe mesmo assim o painel do próprio carro.</string>
     <string name="guide_trouble_7">O celular e o PC precisam estar na mesma rede: os endereços IP começam com os mesmos três números (192.168.0.x e 192.168.31.x são redes diferentes). Em casas com vários roteadores isso é comum. Conecte os dois ao mesmo Wi-Fi ou ative o hotspot móvel do PC e conecte o celular a ele.</string>
     <string name="guide_trouble_8">O jogo mostra um cadeado de firewall ao lado de “Usar seu celular ou tablet”? Ele verifica só uma vez, quando você ativa a opção, e depois não atualiza. Desative e ative de novo para verificar outra vez; o que importa é se o celular conecta.</string>
 
@@ -144,11 +144,11 @@
     <string name="haptic_gear">Troca de marcha</string>
     <string name="haptic_gear_sub">Um toque curto a cada troca</string>
     <string name="haptic_impact">Batida</string>
-    <string name="haptic_impact_sub">Batidas, mais forte quanto maior o impacto. Mais confiável com MotionSim</string>
+    <string name="haptic_impact_sub">Batidas, mais forte quanto maior o impacto. Mais confiável com MotionSim ligado, ou com o mod 2.5+</string>
     <string name="haptic_abs">ABS</string>
     <string name="haptic_abs_sub">Pulsa enquanto o ABS atua</string>
     <string name="haptic_landing">Pouso forte</string>
-    <string name="haptic_landing_sub">Saltos, quedas e buracos grandes. Requer MotionSim</string>
+    <string name="haptic_landing_sub">Saltos, quedas e buracos grandes. Precisa de MotionSim, ou do mod 2.5+</string>
     <string name="haptic_traction">Tração / ESC</string>
     <string name="haptic_traction_sub">Pulsa enquanto o controle de tração ou o ESC atua</string>
     <string name="haptic_redline">Corte de giro</string>
@@ -182,9 +182,16 @@
     <string name="settings_mirrored">Layout espelhado</string>
     <string name="settings_mirrored_sub">Volante à direita, pedais à esquerda</string>
     <string name="settings_self_align">O volante segue o carro</string>
-    <string name="settings_self_align_sub">Solto numa derrapagem, o volante contraesterça sozinho como um de verdade — o MotionSim precisa estar ativado no jogo</string>
+    <string name="settings_self_align_sub">Solte o volante na tela numa derrapagem e ele contra-esterça sozinho como um de verdade. Precisa de MotionSim ligado no jogo, ou do mod 2.5+</string>
     <string name="settings_wheel_return">Força de retorno do volante</string>
     <string name="settings_wheel_return_sub">Com que força o volante solto é puxado de volta — como a força do force feedback de um volante de jogo</string>
+    <string name="settings_wheel_size">Tamanho do volante</string>
+    <string name="settings_wheel_size_sub">Diminua o volante na tela para o polegar não escorregar</string>
+    <string name="settings_pedals_heading">PEDAIS</string>
+    <string name="settings_layout_heading">LAYOUT</string>
+    <string name="mod_look_heading">OLHAR AO REDOR</string>
+    <string name="walk_move_heading">MOVIMENTO</string>
+    <string name="walk_look_heading">OLHAR</string>
     <string name="settings_control_type">TIPO DE CONTROLE</string>
     <string name="control_buttons">Setas</string>
     <string name="control_slider">Volante</string>
@@ -250,7 +257,7 @@
     <string name="guide_mod_without_1">Volante, acelerador e freio</string>
     <string name="guide_mod_without_2">A conexão procura o código do jogo: na primeira vez pode levar de 2 a 3 minutos</string>
     <string name="guide_mod_without_3">O conta-giros estima a faixa vermelha; o volante na tela gira sempre a mesma quantidade</string>
-    <string name="guide_mod_gauges_note">Os mostradores continuam vindo do capítulo 2 (Painel ao vivo). O mod adiciona controles, não mostradores.</string>
+    <string name="guide_mod_gauges_note">Com o mod 2.5 ou mais novo, o painel, a vibração e o medidor de drift também vêm do mod; os capítulos 2 e 3 só são necessários sem ele.</string>
 
     <!-- Mod 2.1: vehicle keys -->
     <string name="mod_key_doors">PORTAS</string>
@@ -309,6 +316,9 @@
     <string name="menu_pad_back">VOLTAR</string>
     <string name="menu_pad_close">VOLTAR A DIRIGIR</string>
     <string name="mod_what_10">Controle os menus do jogo pelo celular: setas, selecionar, voltar e abas</string>
+    <string name="mod_what_12">Tela dividida: cada celular recebe o painel do próprio carro e mostra a cor do seu jogador</string>
+    <string name="mod_what_11">Painel, vibração e medidor de drift sem configurar OutGauge ou MotionSim no jogo</string>
+    <string name="guide_stream_mod">Tem o mod RemoteControlPro (2.5 ou mais novo)? Então isto funciona sozinho, também em tela dividida, e você pode pular estes passos. Eles são para jogar sem o mod.</string>
     <string name="mod_key_walk">ANDAR</string>
     <string name="mod_show_walk">Modo a pé</string>
     <string name="mod_show_walk_sub">Sai do carro e entra de novo. A pé, o celular muda para uma tela de caminhada. Requer o mod 2.3</string>

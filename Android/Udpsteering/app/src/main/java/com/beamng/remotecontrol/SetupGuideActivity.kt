@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.beamng.remotecontrol.network.NetworkUtils
+import com.beamng.remotecontrol.ui.GuideChapter
 import com.beamng.remotecontrol.ui.SetupGuideScreen
 import com.beamng.remotecontrol.ui.theme.RemoteTheme
 
@@ -21,9 +22,12 @@ class SetupGuideActivity : AppCompatActivity() {
         // Draw edge to edge on every Android version; the screens pad themselves
         // with safeDrawingPadding (system bars + display cutout).
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        // The drive screen opens the guide at the chapter that answers its question.
+        val chapter = GuideChapter.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_CHAPTER) }
+            ?: GuideChapter.CONNECT
         setContent {
             RemoteTheme {
-                SetupGuideScreen(phoneIp = phoneIp, onBack = { finish() })
+                SetupGuideScreen(phoneIp = phoneIp, onBack = { finish() }, initialChapter = chapter)
             }
         }
     }
@@ -31,5 +35,9 @@ class SetupGuideActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         phoneIp = NetworkUtils.phoneIpv4String(this)
+    }
+
+    companion object {
+        const val EXTRA_CHAPTER = "chapter"
     }
 }

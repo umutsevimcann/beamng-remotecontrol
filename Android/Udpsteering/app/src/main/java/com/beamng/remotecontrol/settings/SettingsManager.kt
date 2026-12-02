@@ -170,6 +170,11 @@ class SettingsManager private constructor(context: Context) {
             KEY_WHEEL_RETURN, value.coerceIn(ModProtocol.WHEEL_RETURN_MIN, ModProtocol.WHEEL_RETURN_MAX),
         ).apply()
 
+    /** On-screen wheel size, percent of the largest that fits (a smaller wheel stays under the thumb). */
+    var wheelSizePercent: Int
+        get() = prefs.getInt(KEY_WHEEL_SIZE, WHEEL_SIZE_MAX).coerceIn(WHEEL_SIZE_MIN, WHEEL_SIZE_MAX)
+        set(value) = prefs.edit().putInt(KEY_WHEEL_SIZE, value.coerceIn(WHEEL_SIZE_MIN, WHEEL_SIZE_MAX)).apply()
+
     /** Which events vibrate (each its own switch; [isHapticEnabled] turns them all off). */
     var hapticGear: Boolean
         get() = prefs.getBoolean(KEY_HAPTIC_GEAR, true)
@@ -283,6 +288,9 @@ class SettingsManager private constructor(context: Context) {
         const val KEY_MIRRORED = "mirrored_layout"
         const val KEY_WHEEL_SELF_ALIGN = "wheel_self_align"
         const val KEY_WHEEL_STYLE = "wheel_style"
+        const val KEY_WHEEL_SIZE = "wheel_size_percent"
+        const val WHEEL_SIZE_MIN = 60
+        const val WHEEL_SIZE_MAX = 100
         const val KEY_SPLIT_PEDALS = "split_pedals"
         const val KEY_HANDBRAKE_HOLD = "handbrake_hold"
         const val KEY_HORN_PLACE = "horn_place"

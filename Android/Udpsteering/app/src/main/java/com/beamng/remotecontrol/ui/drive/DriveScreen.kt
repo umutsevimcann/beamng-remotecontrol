@@ -79,6 +79,8 @@ fun DriveScreen(
     mod: ModControls?,
     wheelLockDeg: Float,
     wheelStyle: WheelStyle,
+    /** 0.6..1: the on-screen wheel's size against the largest that fits. */
+    wheelScale: Float,
     wheelRest: (() -> Float)?,
     wheelRestStrength: () -> Float,
     wheelGameAngle: () -> Float?,
@@ -93,6 +95,7 @@ fun DriveScreen(
     onWheel: (Float) -> Unit,
     onWheelRelease: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenGuide: () -> Unit = {},
 ) {
     // Background runs under the display cutout; content stays clear of it.
     BoxWithConstraints(
@@ -180,7 +183,7 @@ fun DriveScreen(
                         )
                     } else {
                         SteeringWheel(
-                            size = wheelSize,
+                            size = wheelSize * wheelScale.coerceIn(0.6f, 1f),
                             draggable = !isTilt,
                             displayValue = { tiltState.value },
                             lockDeg = wheelLockDeg,
@@ -289,7 +292,7 @@ fun DriveScreen(
         }
 
         // Drawn last so they stay tappable above everything.
-        StatusChip(telemetry.connected, mod != null, u, Modifier.padding(start = u * 4, top = u * 4))
+        StatusChip(telemetry.connected, mod != null, u, Modifier.padding(start = u * 4, top = u * 4), onHelp = onOpenGuide)
         SettingsGear(u, onOpenSettings, Modifier.align(Alignment.TopEnd))
     }
 }

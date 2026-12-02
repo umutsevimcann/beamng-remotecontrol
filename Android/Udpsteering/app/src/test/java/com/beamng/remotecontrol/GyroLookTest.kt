@@ -35,11 +35,15 @@ class GyroLookTest {
     }
 
     @Test
-    fun tiltingTheTopTowardsYou_looksUp_inBothLandscapeRotations() {
-        // Rotation 90: the screen's horizontal axis is device +y; 270: device -y.
+    fun aimingTheBackOfThePhoneDown_looksDown_inBothLandscapeRotations() {
+        // The camera looks where the back of the phone points.
+        // Rotation 90: the screen's top is device +x and its horizontal axis is device +y
+        // (pointing left). A positive turn about +y swings the screen normal (+z) towards
+        // +x: the top edge moves away from you and the back of the phone aims down.
+        // Rotation 270 is the same motion about device -y.
         val r90 = GyroLook.delta(floatArrayOf(0f, 1f, 0f), upright, rot90, 0.1f, 1f)
         val r270 = GyroLook.delta(floatArrayOf(0f, -1f, 0f), upright, rot270, 0.1f, 1f)
-        assertTrue("look up is negative y, like dragging up", r90.second < 0f)
+        assertTrue("look down is positive y, like dragging down", r90.second > 0f)
         assertEquals(r90.second, r270.second, 1e-3f)
     }
 

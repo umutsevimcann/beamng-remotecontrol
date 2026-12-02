@@ -9,6 +9,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -16,6 +17,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +32,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -40,6 +44,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.beamng.remotecontrol.R
 import com.beamng.remotecontrol.settings.SettingsManager
 
 /** Which palette the app uses. [key] is what gets persisted. */
@@ -87,7 +92,7 @@ val DarkPalette = Palette(
     edge = Color(0xFF262A32), track = Color(0xFF262A32),
     inset = Color(0xFF0B0C0E), selected = Color(0xFF2A1C10),
     text = Color(0xFFF5F6F7), muted = Color(0xFF8A8F99), off = Color(0xFF30343C),
-    orange = Color(0xFFFF7A1A), onOrange = Color(0xFF1A0D02),
+    orange = Color(0xFFFF6600), onOrange = Color(0xFF1A0D02), // BNG-Orange, the colour of BeamNG's brand guidelines
     blue = Color(0xFF4AA8FF), green = Color(0xFF3DDC84), red = Color(0xFFFF4D4D), amber = Color(0xFFFFC23D),
 )
 
@@ -142,6 +147,18 @@ object ThemeState {
     var mode by mutableStateOf(ThemeMode.DARK)
     internal var loaded = false
 }
+
+/**
+ * Overpass, the typeface of BeamNG's brand guidelines (SIL Open Font License 1.1,
+ * see docs/licenses/Overpass-OFL.txt). Characters it lacks (Cyrillic, say) fall back
+ * to the system font one by one.
+ */
+private val Overpass = FontFamily(
+    Font(R.font.overpass_regular, FontWeight.Normal),
+    Font(R.font.overpass_semibold, FontWeight.SemiBold),
+    Font(R.font.overpass_bold, FontWeight.Bold),
+    Font(R.font.overpass_extrabold, FontWeight.ExtraBold),
+)
 
 private val GraphiteTypography = Typography(
     displayLarge = TextStyle(fontWeight = FontWeight.ExtraBold, fontSize = 64.sp),
@@ -241,7 +258,11 @@ private fun ThemedContent(content: @Composable () -> Unit) {
             )
         }
     }
-    MaterialTheme(colorScheme = scheme, typography = GraphiteTypography, content = content)
+    MaterialTheme(colorScheme = scheme, typography = GraphiteTypography) {
+        // Text here sits on plain boxes, not on a Material Surface, so the family is set
+        // as the default text style rather than only in the typography.
+        ProvideTextStyle(LocalTextStyle.current.merge(TextStyle(fontFamily = Overpass)), content)
+    }
 }
 
 /** The screen vignette every screen sits on. */
