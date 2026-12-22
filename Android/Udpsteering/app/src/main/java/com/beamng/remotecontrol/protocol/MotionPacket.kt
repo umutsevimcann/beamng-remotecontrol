@@ -13,6 +13,7 @@ import kotlin.math.hypot
  *
  * Used for the drift indicator: slip = angle between where the car points
  * (yawPos) and where it travels (atan2 of the horizontal world velocity).
+ * Positive = the car travels to the right of its nose.
  */
 class MotionPacket(data: ByteArray, length: Int) {
 
@@ -52,12 +53,14 @@ class MotionPacket(data: ByteArray, length: Int) {
         val speedH = hypot(velX, velY)
         if (speedH < 5.5f) return null // ~20 km/h
 
-        val travelDir = atan2(velX, velY)
-        val heading = -yawPos // protocols.lua negates yaw ("standard for motion sims")
+        // Both clockwise from north (+y). A BeamNG car is modelled facing -y, so its yaw is 0
+        // when it points south; protocols.lua sends that yaw negated, which makes it clockwise.
+        val travelDir = atan2(velX, velY).toDouble()
+        val heading = yawPos + Math.PI
         // Wrap into [-180, 180] in one bounded step. Never by repeated subtraction:
         // for a huge angle, subtracting 360 changes nothing in float precision and
         // such a loop would spin forever on the main thread.
-        val deg = Math.toDegrees(Math.IEEEremainder((travelDir - heading).toDouble(), 2 * Math.PI)).toFloat()
+        val deg = Math.toDegrees(Math.IEEEremainder(travelDir - heading, 2 * Math.PI)).toFloat()
         if (!deg.isFinite()) return null
 
         if (abs(deg) > 120f) return null // reversing, not drifting

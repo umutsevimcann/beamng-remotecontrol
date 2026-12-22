@@ -8,6 +8,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.cos
+import kotlin.math.sin
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -165,6 +167,9 @@ class GoldenProtocolTest {
 
     // ---------------- MotionSim (drift stream) ----------------
 
+    /** The yaw the game sends for a car that points north (+y). */
+    private val north = Math.PI.toFloat()
+
     private fun motionPacket(velX: Float, velY: Float, yawPos: Float): ByteArray {
         val buf = ByteBuffer.allocate(88).order(ByteOrder.LITTLE_ENDIAN)
         buf.put("BNG1".toByteArray())
@@ -176,20 +181,31 @@ class GoldenProtocolTest {
 
     @Test
     fun motion_slipAngle_30degrees() {
-        // Travelling 30° off the heading (yaw=0): velX=sin(30°)*10, velY=cos(30°)*10
-        val p = com.beamng.remotecontrol.protocol.MotionPacket(motionPacket(5f, 8.6603f, 0f), 88)
+        // Pointing north, travelling 30° to the right of it: velX=sin(30°)*10, velY=cos(30°)*10
+        val p = com.beamng.remotecontrol.protocol.MotionPacket(motionPacket(5f, 8.6603f, north), 88)
         assertTrue(p.isValid)
         assertEquals(30f, p.slipAngleDeg()!!, 0.5f)
     }
 
     @Test
+    fun motion_slipAngle_asMeasuredInTheGame() {
+        // Course and nose in degrees clockwise from north, from two handbrake slides. The game's
+        // yaw for a nose at h was 180 - h, and the packet carries it negated.
+        for ((course, nose) in listOf(71f to 71f, 28f to 8f, 5f to -26f, -108f to -108f, -57f to -24f, -26f to 7f)) {
+            val c = Math.toRadians(course.toDouble())
+            val packet = motionPacket((sin(c) * 10).toFloat(), (cos(c) * 10).toFloat(), Math.toRadians(nose - 180.0).toFloat())
+            assertEquals(course - nose, com.beamng.remotecontrol.protocol.MotionPacket(packet, 88).slipAngleDeg()!!, 0.1f)
+        }
+    }
+
+    @Test
     fun motion_slowOrReverse_noDrift() {
         // Too slow (< ~20 km/h)
-        val slow = com.beamng.remotecontrol.protocol.MotionPacket(motionPacket(1f, 1f, 0f), 88)
+        val slow = com.beamng.remotecontrol.protocol.MotionPacket(motionPacket(1f, 1f, north), 88)
         assertTrue(slow.isValid)
         assertEquals(null, slow.slipAngleDeg())
         // Reversing (travel ~180° from heading)
-        val reverse = com.beamng.remotecontrol.protocol.MotionPacket(motionPacket(0f, -10f, 0f), 88)
+        val reverse = com.beamng.remotecontrol.protocol.MotionPacket(motionPacket(0f, -10f, north), 88)
         assertEquals(null, reverse.slipAngleDeg())
     }
 
