@@ -27,6 +27,7 @@
     {"control":"button19", "action":"toggleShifterMode"},
     {"control":"button20", "action":"pause"},
     {"control":"button22", "action":"toggleWalkingMode"},
-    {"control":"button23", "action":"gameplay_interact"}
+    {"control":"button23", "action":"gameplay_interact"},
+    {"control":"button25", "action":"toggle_slow_motion"}
   ]
 }

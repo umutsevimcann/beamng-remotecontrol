@@ -40,8 +40,9 @@
 --                    and with the vehicle info
 --   mod   -> phone "RCPV|<maxRpm>|<steeringLockDeg>|<vehicleName>|<features>"   ~2 Hz while driving
 --                    features: 1 drive modes/ESC, 2 4WD, 4 nitrous (added in mod 2.1;
---                    older apps ignore the extra field)
---   mod   -> phone "RCPS|<angle>"   ~30 Hz while the phone's wheel is free (mod 2.2)
+--                    older apps ignore the extra field), 8 cruise control is holding a
+--                    speed right now (2.6). Also sent at once when it changes.
+--   mod   -> phone "RCPS|<angle>"   ~60 Hz while the phone's wheel is free (mod 2.2)
 --                    Control buttons bit 31 = "nobody holds the on-screen wheel". The
 --                    mod then lets the game's own force feedback turn the wheel, as it
 --                    would a wheel set, and reports the angle, -1 (left) .. 1 (right).
@@ -58,12 +59,12 @@
 local M = {}
 
 local logTag = 'remotecontrolpro'
-local MOD_VERSION = '2.5.0'
+local MOD_VERSION = '2.6.0'
 local PROTOCOL = 1
 local PORT = 4450
 local DEVICE_TYPE = 'bngremotectrlprov2' -- must match the inputmap file name
 local N_AXES = 5      -- steering, throttle, brake, clutch, handbrake
-local N_BUTTONS = 25  -- see BUTTON order in the Android app (ModProtocol.kt)
+local N_BUTTONS = 27  -- see BUTTON order in the Android app (ModProtocol.kt)
 local TIMEOUT_MS = 10000
 local FORGET_MS = 30 * 60 * 1000
 local INFO_PERIOD = 0.5
@@ -72,6 +73,7 @@ local BIT_SHIFT_UP, BIT_SHIFT_DOWN = 0, 1
 local BIT_DOORS_OPEN, BIT_DOORS_CLOSE = 16, 17
 local BIT_MAP = 21
 local BIT_VIEW = 24
+local BIT_CRUISE = 26
 -- Menu key field bit (n + 1) -> the game's UI navigation event (core/input/actions/menu.json).
 local MENU_NAV = {'menu', 'focus_u', 'focus_d', 'focus_l', 'focus_r', 'ok', 'back', 'tab_l', 'tab_r'}
 local WALK_PERIOD = 0.033 -- seconds between walking updates sent to the character
@@ -81,19 +83,33 @@ local min, max = math.min, math.max
 local ffi = require_optional('ffi')
 local bit = require_optional('bit')
 if ffi then
-  -- pcall: a Lua reload must not fail on "attempt to redefine".
+  -- pcall: a Lua reload must not fail on "attempt to redefine". A type keeps its first
+  -- definition until the game restarts, so a changed layout needs a new name.
+  -- No unions: the game's LuaJIT refuses them, and with one the whole block.
   pcall(ffi.cdef, [[
   #pragma pack(push, 1)
   typedef struct {
     char magic[3];
     uint8_t version;
-    float steering, throttle, brake, clutch, handbrake;
+    uint32_t steering, throttle, brake, clutch, handbrake;
     uint32_t buttons;
-  } rcp_control_t;
-  typedef struct { float lookX, lookY; } rcp_look_t;
+  } rcp_control_raw_t;
+  typedef struct { uint32_t lookX, lookY; } rcp_look_raw_t;
   typedef struct { uint32_t keys; } rcp_menu_t;
   #pragma pack(pop)
   ]])
+end
+
+-- The floats of a packet arrive as raw bits and become numbers only here. LuaJIT keeps
+-- its non-number values in the NaN space of a double: a NaN from the network, read as a
+-- float, can come out as nil, a boolean or a pointer the sender chose. So infinities and
+-- NaNs (all exponent bits set) are sorted out before Lua ever sees them as a float.
+local rawBox, floatBox = ffi and ffi.new('uint32_t[1]'), ffi and ffi.new('float[1]')
+local function toNumber(bits)
+  if bit.band(bits, 0x7f800000) == 0x7f800000 then return 0 end
+  rawBox[0] = bits
+  ffi.copy(floatBox, rawBox, 4)
+  return tonumber(floatBox[0])
 end
 
 local udpSocket = nil
@@ -109,7 +125,6 @@ local infoTimer = 0
 local vehicleInfo = {}
 
 local function clamp01(v)
-  if v ~= v then return 0 end -- NaN
   return min(1, max(0, v))
 end
 
@@ -142,13 +157,24 @@ end
 -- other function for the wheel angle every frame.
 --   held: the angle is the phone's own steering (what the game already has).
 --   free: the wheel is a mass that the torque turns; its angle is the steering.
+-- The physics is in real units: torque in Nm (the game caps it at 10, a strong road
+-- car rack), angle in radians through the car's own steering lock. So a quick rack
+-- spins back faster than a slow one, friction holds the wheel where the road no longer
+-- pulls it, and a wheel let go in mid-turn keeps the speed the hand gave it.
+-- Torque times 3: the game's default strength is 100, its own wheel presets
+-- (settings/inputmaps) use 200 to 330. Measured on 0.41 with the Bluebuck: at 3 the
+-- front wheels follow the car's direction of travel closely enough to catch a slide
+-- or hold a 50 degree drift; at 1 they lag behind and the car spins.
 local VEHICLE_WHEEL_ON = [[
 if not rcpWheel then
   -- Start from where the steering is now: the first command may already say "free".
   local start = electrics.values.steering_input or 0
   if start ~= start then start = 0 end
-  local w = {free = false, angle = start, vel = 0, t = math.huge, sent = 0,
-             inertia = 0.35, damping = 0.9, gain = 1}
+  local lock = v.data.input and tonumber(v.data.input.steeringWheelLock) or 450
+  if not (lock >= 90 and lock <= 3600) then lock = 450 end
+  -- vel in rad/s; inertia (wheel and column) in kg m2, damping in Nm s, friction in Nm
+  local w = {free = false, angle = start, vel = 0, t = math.huge, heldAt = math.huge, sent = 0,
+             lock = math.rad(lock), inertia = 0.045, damping = 0.1, friction = 0.2, gain = 1}
   rcpWheel = w
   local clock = os.clockhp or os.clock
   w.force = function(o, id, torque)
@@ -156,11 +182,14 @@ if not rcpWheel then
     local dt = math.min(math.max(t - w.t, 0), 0.05)
     w.t = t
     if not w.free or torque ~= torque then return end
-    w.vel = w.vel + dt * (-torque * w.gain - w.damping * w.vel) / w.inertia
-    local a = math.min(1, math.max(-1, w.angle + dt * w.vel))
+    local vel = w.vel + dt * (-torque * 3 * w.gain - w.damping * w.vel) / w.inertia
+    -- Dry friction only ever slows the wheel: it can stop it, not turn it round.
+    local slow = dt * w.friction / w.inertia
+    w.vel = vel > slow and vel - slow or vel < -slow and vel + slow or 0
+    local a = math.min(1, math.max(-1, w.angle + dt * w.vel / w.lock))
     if a == 1 or a == -1 then w.vel = 0 end
     w.angle = a
-    if t - w.sent > 0.033 then
+    if t - w.sent > 0.0155 then
       w.sent = t
       obj:queueGameEngineLua(string.format(
         'if remotecontrolpro_main then remotecontrolpro_main.onWheelAngle(%d, %.4f) end', obj:getId(), a))
@@ -170,8 +199,17 @@ if not rcpWheel then
     if not w.free then
       local a = electrics.values.steering_input or 0
       if a ~= a then a = 0 end
+      -- The hand's speed, averaged over about 40 ms, is what the wheel leaves it with.
+      local t = clock()
+      local dt = t - w.heldAt
+      w.heldAt = t
+      if dt > 0 and dt < 0.1 then
+        local vel = math.min(20, math.max(-20, (a - w.angle) * w.lock / dt))
+        w.vel = w.vel + (vel - w.vel) * math.min(1, dt / 0.04)
+      else
+        w.vel = 0
+      end
       w.angle = a
-      w.vel = 0
     end
     return w.angle
   end
@@ -257,29 +295,27 @@ local function plug(key, ip, port, name)
 end
 
 local function handleControl(phone, data)
-  local pkt = ffi.new('rcp_control_t')
+  local pkt = ffi.new('rcp_control_raw_t')
   ffi.copy(pkt, data, ffi.sizeof(pkt))
   if pkt.version ~= PROTOCOL then return end
 
-  local steering = pkt.steering
-  if steering ~= steering then steering = 0 end
+  phone.steer = min(1, max(-1, toNumber(pkt.steering)))
+  phone.throttle = clamp01(toNumber(pkt.throttle))
+  phone.brake = clamp01(toNumber(pkt.brake))
+  phone.handbrake = clamp01(toNumber(pkt.handbrake))
   -- The inputmap binds the steering axis centred: 0 = full left, 1 = full right.
-  phone.steer = min(1, max(-1, steering))
-  phone.throttle = clamp01(pkt.throttle)
-  phone.brake = clamp01(pkt.brake)
-  phone.handbrake = clamp01(pkt.handbrake)
-  emitAxis(phone, 0, (min(1, max(-1, steering)) + 1) * 0.5)
-  emitAxis(phone, 1, clamp01(pkt.throttle))
-  emitAxis(phone, 2, clamp01(pkt.brake))
-  emitAxis(phone, 3, clamp01(pkt.clutch))
-  emitAxis(phone, 4, clamp01(pkt.handbrake))
+  emitAxis(phone, 0, (phone.steer + 1) * 0.5)
+  emitAxis(phone, 1, phone.throttle)
+  emitAxis(phone, 2, phone.brake)
+  emitAxis(phone, 3, clamp01(toNumber(pkt.clutch)))
+  emitAxis(phone, 4, phone.handbrake)
 
   if #data >= 36 then
-    local look = ffi.new('rcp_look_t')
+    local look = ffi.new('rcp_look_raw_t')
     ffi.copy(look, data:sub(29, 36), 8)
-    local lx, ly = look.lookX, look.lookY
-    -- Summed until the next frame applies them; NaN and absurd values are dropped.
-    if lx == lx and ly == ly and math.abs(lx) < 5000 and math.abs(ly) < 5000 then
+    local lx, ly = toNumber(look.lookX), toNumber(look.lookY)
+    -- Summed until the next frame applies them; absurd values are dropped.
+    if math.abs(lx) < 5000 and math.abs(ly) < 5000 then
       phone.lookX = (phone.lookX or 0) + lx
       phone.lookY = (phone.lookY or 0) + ly
     end
@@ -325,6 +361,10 @@ local function handleControl(phone, data)
       phone.doorAction = (b == BIT_DOORS_OPEN) and 'latchesOpen' or 'latchesClose'
     end
   end
+  -- Cruise control: the game has separate actions to hold the speed and to let go, so
+  -- one key needs to know which is due. Only the car knows; onUpdate asks it.
+  local cruiseMask = bit.lshift(1, BIT_CRUISE)
+  if bit.band(buttons, cruiseMask) ~= 0 and bit.band(phone.buttons, cruiseMask) == 0 then phone.cruiseToggle = true end
   if buttons ~= phone.buttons then
     for i = 0, N_BUTTONS - 1 do
       local mask = bit.lshift(1, i)
@@ -347,7 +387,11 @@ local function receive(now)
     if data:sub(1, 4) == 'RCP?' then
       local args = split(data, '|')
       if tonumber(args[2]) == PROTOCOL then
-        local name = (args[3] and args[3] ~= '') and args[3]:sub(1, 48) or 'Phone'
+        -- The game shows the device name in messages that it compiles as a web page
+        -- template, so markup in it would run. Only plain characters get through, and
+        -- here, where the name comes in: the game itself displays it in several places.
+        local name = (args[3] or ''):sub(1, 48):gsub('[^%w %-%._()]', '_')
+        if name == '' then name = 'Phone' end
         local phone = phones[key] or plug(key, ip, port, name)
         if phone then
           if phone.idle then
@@ -384,10 +428,26 @@ local f = 0
 if controller.getController('driveModes') or controller.getController('esc') then f = f + 1 end
 if #controller.getControllersByType('4wd') > 0 then f = f + 2 end
 if #controller.getControllersByType('nitrousOxideInjection') > 0 then f = f + 4 end
+if extensions.isExtensionLoaded('cruiseControl') and extensions.cruiseControl.getConfiguration().isEnabled then f = f + 8 end
 obj:queueGameEngineLua(string.format(
   "if remotecontrolpro_main then remotecontrolpro_main.onVehicleInfo(%d, %f, %f, %d) end",
   obj:getId(), (electrics.values.maxrpm or 0), ((v.data.input and v.data.input.steeringWheelLock) or 0), f))
 ]]
+
+-- Runs in the vehicle's own Lua: holds the current speed, or lets go of it. The game
+-- itself refuses to hold anything below 30 km/h, and lets go when the brake is used.
+local VEHICLE_CRUISE_TOGGLE = [[
+local cc = extensions.use('cruiseControl')
+if cc then
+  if cc.getConfiguration().isEnabled then cc.setEnabled(false) else cc.holdCurrentSpeed() end
+end
+]] .. VEHICLE_QUERY
+
+-- A scenario can forbid an action (a taxi ride forbids cruise control). Keys handled
+-- here instead of through the inputmap have to ask.
+local function isBlocked(action)
+  return core_input_actionFilter ~= nil and core_input_actionFilter.isActionBlocked(action) == true
+end
 
 -- The player a phone drives for, straight from the game's binding table. (The
 -- onInputBindingsChanged hook can fire while createDevice is still running,
@@ -592,7 +652,15 @@ local function onVehicleInfo(vehId, maxRpm, steeringLock, features)
   local vehicle = getObjectByID(vehId)
   local name = vehicle and vehicle:getJBeamFilename() or ''
   local safeName = tostring(name):gsub('[|\r\n]', '_')
-  vehicleInfo[vehId] = string.format('RCPV|%d|%d|%s|%d', maxRpm or 0, steeringLock or 0, safeName, features or 0)
+  local info = string.format('RCPV|%d|%d|%s|%d', maxRpm or 0, steeringLock or 0, safeName, features or 0)
+  if info == vehicleInfo[vehId] then return end
+  vehicleInfo[vehId] = info
+  -- Changed: tell the phones in this car now, not at the next round.
+  if not udpSocket then return end
+  for _, phone in pairs(phones) do
+    local driven = not phone.idle and vehicleOf(phone)
+    if driven and driven:getId() == vehId then udpSocket:sendto(info, phone.ip, phone.port) end
+  end
 end
 
 local function onUpdate(dtReal)
@@ -634,9 +702,13 @@ local function onUpdate(dtReal)
       if phone.doorAction and vehicle and core_vehicleBridge then
         core_vehicleBridge.executeAction(vehicle, phone.doorAction)
       end
+      if phone.cruiseToggle and vehicle and not isBlocked('set_cc_speed') then
+        vehicle:queueLuaCommand(VEHICLE_CRUISE_TOGGLE)
+      end
     end
     phone.viewToggle = nil
     phone.doorAction = nil
+    phone.cruiseToggle = nil
     -- Look: the phone's drag turns the camera the way a mouse does, in the car too.
     if player and ((phone.lookX or 0) ~= 0 or (phone.lookY or 0) ~= 0) then
       core_camera.rotate_yaw_relative(phone.lookX or 0, player)

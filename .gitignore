@@ -51,3 +51,6 @@ BeamNG-Mod/*.zip
 
 # Brainstorm companion scratch (mockups, local only)
 .superpowers/
+
+# Python caches of the mod tests
+__pycache__/
