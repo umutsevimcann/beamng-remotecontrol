@@ -116,9 +116,9 @@ https://github.com/user-attachments/assets/77b22b10-aeb1-48f3-8e72-13b49a472fa5
 * **Steering, throttle & brake** from the phone — tilt the phone, turn an on-screen
   wheel, or use arrow keys. Steering is linear: the app cancels the game's own
   steering curve, so a small turn is a small turn.
-* **Eight dashboard designs** — Modern, Classic, Race, Minimal, Retro (LCD
-  digits), Cockpit (aircraft tapes), Drift (the car from above) and Telemetry
-  (a rolling graph) — plus light, dark and follow-the-system themes, and a
+* **Nine dashboard designs** — Modern, Classic, Race, Minimal, Retro (LCD
+  digits), Cockpit (aircraft tapes), Drift (the car from above), Telemetry
+  (a rolling graph) and Cabin (real dials in a leather dashboard) — plus light, dark and follow-the-system themes, and a
   mirrored layout for left-handers.
 * **Eight steering wheels** — Sport, GT, Formula, Classic, Drift, Truck, Yoke
   and Retro, with a **resizable on-screen wheel (60%–100%)** to fit your thumb.
