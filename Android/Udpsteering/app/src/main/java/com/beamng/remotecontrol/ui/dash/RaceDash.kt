@@ -1,155 +1,119 @@
 package com.beamng.remotecontrol.ui.dash
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import com.beamng.remotecontrol.R
-import com.beamng.remotecontrol.ui.theme.Graphite
-import com.beamng.remotecontrol.ui.theme.asSp
+import androidx.compose.ui.graphics.drawscope.translate
+import com.beamng.remotecontrol.ui.theme.DarkPalette
 import kotlin.math.roundToInt
 
-private const val LED_COUNT = 12
-private const val LEDS_START_AT = 0.60f // fraction of redline where the first LED lights
-
-private val LedGreen get() = Graphite.Green
-private val LedAmber get() = Graphite.Amber
-
-/**
- * "Race": a race-wheel display. Shift lights on top, a very large gear in the
- * centre, framed monospace boxes for the numbers a driver glances at.
+/*
+ * A racing display is a black screen under its lamps in daylight too: it takes the night
+ * palette whatever the theme, and the signal colours of its headers are its own.
  */
+
+private const val LAMPS = 15
+private const val BARS = 80
+private const val HEADER = 6f
+
+private val Lit = listOf(Color(0xFF28E070), Color(0xFFFFD02E), Color(0xFFFF3535))
+private val Speed = Color(0xFF38C6FF)
+private val Yellow = Lit[1]
+private val Red = Lit[2]
+private val Extra = Color(0xFFFF8A1F)
+private val Green = Lit[0]
+private val Silver = Color(0xFFE6E8EB)
+private val DimBar = Color(0xFF1B1D21)
+private val DimRed = Color(0xFF3A1214)
+
+/** The light a lit lamp throws around itself, drawn around the origin. */
+private val Halo = Lit.map { Brush.radialGradient(0.45f to it.copy(alpha = 0.55f), 1f to Color.Transparent, center = Offset.Zero, radius = HALO) }
+private const val HALO = 5f
+
+/** "Race": a racing wheel's display. Shift lights, a rev bar, a very large gear and boxed numbers. */
 @Composable
-fun RaceDash(state: DashState, u: Dp, modifier: Modifier = Modifier) {
-    val t = state.telemetry
-    val rpm = state.safeRpm()
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(u * 2)) {
-        ShiftLights(rpm, state.rpmScale, u, Modifier.fillMaxWidth().height(u * 5))
-        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(u * 2)) {
-            Column(Modifier.weight(1.25f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(u * 2)) {
-                DataBox(
-                    stringResource(if (state.metricUnits) R.string.speed_kmh else R.string.speed_mph),
-                    "%03d".format(state.speed().roundToInt().coerceIn(0, 999)), u * 11, Graphite.Text, u, Modifier.weight(1f),
-                )
-                DataBox(stringResource(R.string.drive_rpm), "${(rpm / 10).roundToInt() * 10}", u * 8, Graphite.Text, u, Modifier.weight(1f))
-            }
-            // The gear: the one thing read at a glance mid-corner.
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .background(Graphite.Inset, RoundedCornerShape(6.dp))
-                    .border(2.dp, Graphite.Orange, RoundedCornerShape(6.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                DashLabel(stringResource(R.string.drive_gear), u, modifier = Modifier.align(Alignment.TopCenter).padding(top = u * 1.5f))
-                Text(
-                    t.gear, color = if (Graphite.isDark) Color(0xFFFFE14D) else Graphite.Orange, fontFamily = FontFamily.Monospace,
-                    fontSize = (u * 30 * gearScale(t.gear)).asSp(), lineHeight = (u * 30).asSp(), fontWeight = FontWeight.Bold,
-                    maxLines = 1, softWrap = false,
-                )
-            }
-            Column(Modifier.weight(1.25f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(u * 2)) {
-                // Top box: the 0-100 timer, else boost, else drift — and nothing at all
-                // when none applies (the fuel/temp row then takes the full height).
-                when {
-                    state.perfTimerEnabled -> {
-                        val timer = (t.timerLiveSec ?: t.timerLastSec)?.let { "%.2f".format(it) } ?: "-.--"
-                        DataBox(stringResource(R.string.drive_timer_label), timer, u * 8, LedGreen, u, Modifier.weight(1f))
-                    }
-                    t.hasTurbo -> DataBox(stringResource(R.string.drive_boost), "%.1f".format(t.turbo), u * 8, Graphite.Amber, u, Modifier.weight(1f))
-                    t.driftMaxDeg != null -> DataBox(
-                        stringResource(R.string.drive_drift), "${kotlin.math.abs(t.driftDeg ?: 0f).roundToInt()}°",
-                        u * 8, Graphite.Amber, u, Modifier.weight(1f),
-                    )
-                }
-                Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(u * 2)) {
-                    DataBox(stringResource(R.string.drive_fuel), "${(t.fuel * 100).roundToInt()}", u * 6, Graphite.Text, u, Modifier.weight(1f).fillMaxHeight())
-                    DataBox(stringResource(R.string.drive_temp), "${t.engTemp.roundToInt()}", u * 6, Graphite.Text, u, Modifier.weight(1f).fillMaxHeight())
-                }
+fun RaceDash(state: DashState, modifier: Modifier = Modifier) = Instrument(state, modifier, RaceFace, RaceLive)
+
+private fun lampX(i: Int) = 12f + i * 116f / (LAMPS - 1)
+
+private val RaceFace: Sketch = { v, words ->
+    for (i in 0 until LAMPS) drawCircle(DarkPalette.track, 2.7f, Offset(lampX(i), 5.5f))
+    rect(3f, 12f, 134f, 85f, Color.Black)
+    for (i in 0 until BARS) bar(i, if (i / BARS.toFloat() >= v.redFraction) DimRed else DimBar)
+    v.scale.eachThousand { k, at ->
+        text("$k", 6.6f + at * 126.8f, 28f, 4.6f, if (at >= v.redFraction) Color(0xFFFF6B6B) else DarkPalette.muted)
+    }
+    header(5f, 33f, 44f, words.unitSmall, Speed)
+    header(5f, 67f, 44f, words.rpm, Yellow)
+}
+
+private val RaceLive: Sketch = { v, words ->
+    val f = v.rpmFraction
+    val red = v.redFraction
+    if (!v.overRev || v.blinkOn) {
+        for (i in 0 until LAMPS) {
+            // The last lamp comes on just before the redline.
+            if (f < red * (0.68f + 0.34f * i / LAMPS)) break
+            translate(lampX(i), 5.5f) {
+                drawCircle(Halo[i / 5], HALO, Offset.Zero)
+                drawCircle(Lit[i / 5], 2.7f, Offset.Zero)
+                drawCircle(Color.White.copy(alpha = 0.6f), 1.1f, Offset(0f, -0.5f))
             }
         }
     }
-}
-
-@Composable
-private fun DashLabel(text: String, u: Dp, modifier: Modifier) {
-    Box(modifier) { DashLabel(text, u) }
-}
-
-@Composable
-private fun DataBox(label: String, value: String, size: Dp, color: Color, u: Dp, modifier: Modifier) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(Graphite.Inset, RoundedCornerShape(6.dp))
-            .border(1.5.dp, Graphite.Edge, RoundedCornerShape(6.dp))
-            .padding(horizontal = u * 1.8f, vertical = u * 1f),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        DashLabel(label, u)
-        Text(
-            value, color = color, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
-            fontSize = size.asSp(), lineHeight = size.asSp(), maxLines = 1,
-        )
+    for (i in 0 until BARS) {
+        val p = i / BARS.toFloat()
+        if (p >= f) break
+        bar(i, if (p >= red) Red else if (p > red - 0.1f) Yellow else DarkPalette.text)
     }
-}
 
-/**
- * Twelve LEDs filling from 60% of the redline up to it: 5 green, 4 amber, 3 red.
- * At or above the redline the whole row flashes — shift now.
- */
-@Composable
-private fun ShiftLights(rpm: Float, scale: RpmScale, u: Dp, modifier: Modifier) {
-    val from = scale.redline * LEDS_START_AT
-    val fraction = ((rpm - from) / (scale.redline - from)).coerceIn(0f, 1f)
-    val lit = (fraction * LED_COUNT).roundToInt()
-    val over = rpm >= scale.redline
+    number(5f, 33f, 44f, 32f, v.speedText, 22f)
+    number(5f, 67f, 44f, 28f, v.rpmText, 15f)
+    text(v.gear, 70f, 64f, 56f * gearScale(v.gear), if (v.overRev) Red else Color.White, heavy = true, room = 40f)
 
-    val flash by rememberInfiniteTransition(label = "shift").animateFloat(
-        initialValue = 1f, targetValue = 0.15f,
-        animationSpec = infiniteRepeatable(tween(90), RepeatMode.Reverse), label = "flash",
-    )
-    Row(
-        modifier.alpha(if (over) flash else 1f),
-        horizontalArrangement = Arrangement.spacedBy(u * 1.2f, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (i in 0 until LED_COUNT) {
-            val on = i < lit
-            val color = when {
-                !on -> Graphite.Track
-                over -> Graphite.Red
-                i < 5 -> LedGreen
-                i < 9 -> LedAmber
-                else -> Graphite.Red
+    val fuel = if (v.connected) "${(v.fuel * 100).roundToInt()}" else NO_VALUE
+    val temp = if (v.connected) "${v.temp.roundToInt()}" else NO_VALUE
+    val fuelColor = if (v.lowFuel) (if (v.blinkOn) Red else DimRed) else Green
+    val tempColor = if (v.hot) (if (v.blinkOn) Red else DimRed) else Silver
+    // What is being measured gets the upper box; with nothing to show there, fuel and
+    // temperature take a full box each.
+    val drift = v.driftBest != null || v.drift != null
+    val count = (if (v.timerOn) 1 else 0) + (if (v.hasTurbo) 1 else 0) + (if (drift) 1 else 0)
+    if (count == 0) {
+        cell(91f, 33f, 44f, 32f, words.fuel, fuel, fuelColor, 22f)
+        cell(91f, 67f, 44f, 28f, words.temp, temp, tempColor, 15f)
+    } else {
+        var slot = 0
+        fun extra(name: String, value: String, color: Color) {
+            when {
+                count == 1 -> cell(91f, 33f, 44f, 32f, name, value, color, 22f)
+                count == 2 -> cell(91f + slot * 23f, 33f, 21f, 32f, name, value, color, 12.5f)
+                slot == 0 -> cell(91f, 33f, 44f, 15f, name, value, color, 9f)
+                else -> cell(91f + (slot - 1) * 23f, 50f, 21f, 15f, name, value, color, 8f)
             }
-            Box(Modifier.weight(1f).fillMaxHeight(0.62f).background(color, RoundedCornerShape(3.dp)))
+            slot++
         }
+        if (v.timerOn) extra(words.timer, v.timerNow?.let { words.twoDecimals(it) } ?: "-.--", Green)
+        if (v.hasTurbo) extra(words.boost, words.turboText(v), Yellow)
+        if (drift) extra(words.drift, v.driftText, Extra)
+        cell(91f, 67f, 21f, 28f, words.fuel, fuel, fuelColor, 12.5f)
+        cell(114f, 67f, 21f, 28f, words.temp, temp, tempColor, 12.5f)
     }
+}
+
+private fun Board.bar(i: Int, color: Color) = rect(6f + i * 128f / BARS, 14.5f, 1.2f, 9f, color)
+
+private fun Board.header(x: Float, y: Float, w: Float, name: String, color: Color) {
+    rect(x, y, w, HEADER, color)
+    text(name, x + w / 2f, y + HEADER / 2f, 4.3f, Color.Black, heavy = true, room = w - 1.6f)
+}
+
+private fun Board.number(x: Float, y: Float, w: Float, h: Float, value: String, px: Float) =
+    text(value, x + w / 2f, y + HEADER + (h - HEADER) / 2f, px, Color.White, heavy = true, room = w - 3f)
+
+private fun Board.cell(x: Float, y: Float, w: Float, h: Float, name: String, value: String, color: Color, px: Float) {
+    header(x, y, w, name, color)
+    number(x, y, w, h, value, px)
 }

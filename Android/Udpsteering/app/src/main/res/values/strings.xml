@@ -4,8 +4,8 @@
     <string name="app_name">BeamNG.drive Remote Control</string>
 
     <!-- Drive screen -->
-    <string name="drive_brake">BRAKE</string>
-    <string name="drive_gas">GAS</string>
+    <string name="drive_brake">Brake</string>
+    <string name="drive_gas">Gas</string>
     <string name="drive_gear">GEAR</string>
     <string name="drive_rpm_x1000">×1000 RPM</string>
     <string name="drive_fuel">FUEL</string>
@@ -20,12 +20,10 @@
     <string name="drive_brk">BRK</string>
     <string name="drive_clt">CLT</string>
     <string name="drive_rpm">RPM</string>
-    <string name="warn_highbeam">HI</string>
-    <string name="warn_handbrake">P</string>
-    <string name="warn_abs">ABS</string>
-    <string name="warn_tc">TC</string>
-    <string name="warn_oil">OIL</string>
-    <string name="warn_battery">BAT</string>
+    <string name="warn_highbeam">High beam</string>
+    <string name="warn_tc">Traction control</string>
+    <string name="warn_oil">Oil pressure</string>
+    <string name="warn_battery">Battery</string>
     <string name="drive_timer_value">%1$.2f s</string>
     <string name="drive_timer_best_value">best %1$.2f</string>
     <string name="drive_drift_value">%1$d°</string>
@@ -34,113 +32,110 @@
     <!-- Brand -->
 
     <!-- Welcome: connect card -->
-    <string name="menu_computer">COMPUTER</string>
     <string name="menu_not_connected">Not connected yet</string>
-    <string name="menu_first_note">The first search can take 2–3 minutes on 2.4 GHz Wi-Fi. After that it takes seconds.</string>
     <string name="menu_saved_note">Last used PC</string>
-    <string name="menu_connect">CONNECT</string>
-    <string name="menu_find">FIND PC AND CONNECT</string>
-    <string name="menu_other_ways">Other ways:</string>
+    <string name="menu_connect">Connect</string>
+    <string name="menu_find">Find PC and connect</string>
+    <string name="menu_usb">Connect via USB</string>
+    <string name="toast_usb_tether">Turn on USB tethering, not the hotspot at the top. Then come back here.</string>
     <string name="menu_qr">Scan QR</string>
     <string name="menu_code">Enter code</string>
     <string name="menu_new_pc">New PC</string>
     <string name="menu_control">Control</string>
     <string name="menu_phase_saved">Trying your PC…</string>
     <string name="menu_phase_full">Searching the network… this can take 2–3 minutes</string>
-    <string name="menu_steps_title">Ready in 3 steps</string>
-    <string name="menu_step_3">Press the button on the right</string>
+    <string name="menu_steps_title">Check these 3 things</string>
     <string name="menu_same_wifi">Phone and PC must be on the same Wi-Fi</string>
     <string name="connect_step_1">Open BeamNG.drive on your PC</string>
     <string name="connect_step_2">Options → Controls → Hardware → enable phone</string>
-
-    <!-- Welcome: extras card -->
-
-    <!-- Welcome: actions -->
 
     <!-- Auto-connect (camera-free, sweeps the game\'s code space over Wi-Fi) -->
     <string name="toast_auto_connect_failed">Couldn\'t find BeamNG.drive. In the game enable Options → Controls → Hardware → “Use your phone or tablet”, and keep the phone on the same Wi-Fi.</string>
 
     <!-- Manual connect (camera-free fallback) -->
     <string name="manual_title">Connect without scanning</string>
-    <string name="manual_hint">Easiest is the Connect button — no code needed. Otherwise take a clear photo of the game\'s QR and read it here, or paste the link / type the 5-digit code if you already have it.</string>
+    <string name="manual_hint">The Connect button on the main menu is easiest and needs no code. You can also take a clear photo of the game\'s QR and read it here, paste the link, or type the 5-digit code if you have it.</string>
     <string name="manual_field">Link or code</string>
-    <string name="manual_connect">CONNECT</string>
-    <string name="manual_cancel">CANCEL</string>
-    <string name="manual_or">— or —</string>
-    <string name="photo_button">READ QR FROM A PHOTO</string>
-    <string name="toast_no_qr_in_photo">No QR found in that photo — take a closer, sharper shot of just the QR.</string>
+    <string name="manual_connect">Connect</string>
+    <string name="manual_cancel">Cancel</string>
+    <string name="manual_or">or</string>
+    <string name="photo_button">Read QR from a photo</string>
+    <string name="toast_no_qr_in_photo">No QR found in that photo. Take a closer, sharper shot of just the QR.</string>
 
     <!-- Setup guide screen -->
-    <string name="guide_eyebrow">HOW-TO</string>
-    <string name="guide_title">Setup Guide</string>
-    <string name="guide_intro">This page shows YOUR real values. Type them into the game exactly as written — no guessing, no copying from screenshots.</string>
-    <string name="guide_ip_label">YOUR PHONE\'S IP</string>
-    <string name="guide_ip_missing">— connect the phone to Wi-Fi (or turn on its hotspot) and this page will fill it in —</string>
+    <string name="guide_title">Setup guide</string>
+    <string name="guide_intro">These are your phone\'s real values. Type them into the game exactly as written.</string>
+    <string name="guide_ip_label">Your phone\'s IP</string>
+    <string name="guide_ip_missing">Connect the phone to Wi-Fi or turn on its hotspot. The address then appears here.</string>
     <string name="guide_value_address">Address</string>
     <string name="guide_value_port">Port</string>
     <string name="guide_value_rate">Max update rate</string>
 
-    <string name="guide_connect_title">1 · CONNECT — REQUIRED</string>
+    <string name="guide_connect_title">Connect (required)</string>
     <string name="guide_connect_what">Turn your phone into the steering wheel, gas and brake for the car in the game.</string>
-    <string name="guide_connect_s1">Connect your phone to the SAME Wi-Fi as your PC — the same home network / router. This is the one thing that must be right.</string>
-    <string name="guide_connect_s2">On your PC in BeamNG.drive: open Options → Controls → Hardware, find “Use your phone or tablet” and set it to Yes. A QR code appears — you can ignore it.</string>
-    <string name="guide_connect_s3">Come back to this app and tap the big CONNECT button. The first search can take 2–3 minutes on 2.4 GHz Wi-Fi; after that it connects in seconds. No QR, no typing.</string>
-    <string name="guide_connect_s_note">Why not the QR: since v0.39 the game’s QR became too dense for most phone cameras to read. The Connect button skips the camera and finds the game over your Wi-Fi, so it works on any phone.</string>
+    <string name="guide_connect_s1">Connect your phone to the same Wi-Fi as your PC: the same home network or router. This is the one thing that must be right.</string>
+    <string name="guide_connect_s2">On your PC in BeamNG.drive, open Options → Controls → Hardware, find “Use your phone or tablet” and set it to Yes. A QR code appears. You can ignore it.</string>
+    <string name="guide_connect_s3">Come back to this app and tap Connect on the main menu. The first search can take 2–3 minutes on 2.4 GHz Wi-Fi. After that it connects in seconds. You don\'t need the QR or a code.</string>
+    <string name="guide_connect_s_note">Since v0.39 the game’s QR is too dense for most phone cameras to read. The Connect button skips the camera and finds the game over your Wi-Fi, so it works on any phone.</string>
 
     <!-- Setup guide: alternative connection methods + where the code comes from -->
-    <string name="guide_ways_title">OTHER WAYS TO CONNECT</string>
+    <string name="guide_ways_title">Other ways to connect</string>
     <string name="guide_ways_intro">The Connect button works for almost everyone. If it can’t find the game (a few Wi-Fi networks block it), try one of these:</string>
-    <string name="guide_way_scan_t">A · Scan the QR live</string>
-    <string name="guide_way_scan_b">Tap Scan QR and point your phone’s camera at the QR on your PC screen. Hold the phone steady and fairly close — it connects on its own.</string>
-    <string name="guide_way_photo_t">B · Read the QR from a photo</string>
-    <string name="guide_way_photo_b">Take a clear, close photo of the QR on your PC screen. Then tap Enter code → READ QR FROM A PHOTO and choose that photo. The app reads it and connects.</string>
-    <string name="guide_way_code_t">C · Type the 5-digit code</string>
-    <string name="guide_way_code_b">Only if you already have the code. Where to find it: point ANY QR app — your normal phone camera or Google Lens — at the game’s QR. It opens a Google Play link that ends with “#12345”. Those last 5 digits ARE your code. Type them under Enter code.</string>
+    <string name="guide_way_scan_t">Scan the QR live</string>
+    <string name="guide_way_scan_b">Tap Scan QR and point your phone’s camera at the QR on your PC screen. Hold the phone steady and fairly close. It connects on its own.</string>
+    <string name="guide_way_photo_t">Read the QR from a photo</string>
+    <string name="guide_way_photo_b">Take a clear, close photo of the QR on your PC screen. Then tap Enter code → Read QR from a photo and choose that photo. The app reads it and connects.</string>
+    <string name="guide_way_code_t">Type the 5-digit code</string>
+    <string name="guide_way_code_b">If you have the code, type it under Enter code. To find it, point any QR app (your normal phone camera or Google Lens) at the game’s QR. It opens a Google Play link that ends with “#12345”. Those last 5 digits are your code.</string>
 
-    <string name="guide_dash_title">2 · LIVE DASHBOARD — OPTIONAL</string>
-    <string name="guide_dash_what">Unlocks on the drive screen: live speed, RPM needle, gear, fuel, engine temperature, turbo boost, real warning lights (signals, high beam, handbrake, ABS, TC, oil, battery) and crash vibration.</string>
+    <string name="guide_dash_title">Live dashboard (optional)</string>
+    <string name="guide_dash_what">Adds to the drive screen: live speed, RPM needle, gear, fuel, engine temperature, turbo boost, real warning lights (signals, high beam, handbrake, ABS, TC, oil, battery) and crash vibration.</string>
     <string name="guide_dash_s1">In game (v0.39+): Options → Advanced → Protocols</string>
     <string name="guide_dash_s2">Tick “OutGauge UDP protocol” and fill in the values below</string>
-    <string name="guide_dash_s3">Reload the vehicle once (Ctrl+R) — the game reads this when the car spawns</string>
+    <string name="guide_dash_s3">Reload the vehicle once (Ctrl+R). The game reads this setting when the car spawns.</string>
 
-    <string name="guide_drift_title">3 · DRIFT METER — OPTIONAL</string>
-    <string name="guide_drift_what">Shows a live drift angle above the speedometer while you slide, plus your session record. Great with the 0-100 timer (enable it in the app\'s Settings).</string>
+    <string name="guide_drift_title">Drift meter (optional)</string>
+    <string name="guide_drift_what">Shows a live drift angle above the speedometer while you slide, plus your session record. Goes well with the 0-100 timer (turn it on in the app\'s Settings).</string>
     <string name="guide_drift_s1">In game: Options → Advanced → Protocols (same place)</string>
     <string name="guide_drift_s2">Tick “MotionSim UDP protocol” and fill in the values below</string>
     <string name="guide_drift_s3">Reload the vehicle once (Ctrl+R)</string>
 
-    <string name="guide_trouble_title">TROUBLESHOOTING</string>
+    <string name="guide_trouble_title">Troubleshooting</string>
     <string name="guide_trouble_1">Nothing arrives? Allow BeamNG.drive through the Windows Firewall.</string>
-    <string name="guide_trouble_2">Guest/hotel Wi-Fi often blocks phones from talking to PCs — use your own network or the phone\'s hotspot.</string>
+    <string name="guide_trouble_2">Guest and hotel Wi-Fi often stops phones from reaching PCs. Use your own network or the phone\'s hotspot.</string>
     <string name="guide_trouble_3">Router gave the phone a new IP? Re-check this page and update the game, then Ctrl+R.</string>
-    <string name="guide_trouble_4">Gauges frozen after a game update? Re-tick the options — settings occasionally reset.</string>
-    <string name="guide_trouble_5">No router? Turn on the phone\'s hotspot, connect the PC to it, and use the address shown at the top of this page.</string>
-    <string name="guide_trouble_6">Gauges stay empty in split screen? The game turns its dashboard stream off there. With the RemoteControlPro mod 2.5 or newer, each phone gets its own car\'s gauges anyway.</string>
-    <string name="guide_trouble_7">Phone and PC must be on the same network: their IP addresses start with the same three numbers (192.168.0.x and 192.168.31.x are different networks). A house with several routers often splits them. Connect both to the same Wi-Fi, or turn on the PC\'s Mobile hotspot and connect the phone to it.</string>
-    <string name="guide_trouble_8">The game shows a firewall lock next to \"Use your phone or tablet\"? It checks only once, when you switch the option on, and does not update afterwards. Switch it off and on again to recheck; whether the phone connects is what counts.</string>
+    <string name="guide_trouble_4">Gauges frozen after a game update? Tick the options again. The settings sometimes reset.</string>
+    <string name="guide_trouble_5">No router? Turn on the phone\'s hotspot, connect the PC to it, and use the address shown on this page.</string>
+    <string name="guide_trouble_6">Gauges stay empty in split screen? The game turns its dashboard stream off there. With the RemoteControlPro mod 2.5 or newer, each phone still gets its own car\'s gauges.</string>
+    <string name="guide_trouble_7">Phone and PC must be on the same network. You can tell by their IP addresses: the first three numbers match (192.168.0.x and 192.168.31.x are different networks). In a house with several routers they often end up on different ones. Connect both to the same Wi-Fi, or turn on the PC\'s Mobile hotspot and connect the phone to it.</string>
+    <string name="guide_trouble_8">Does the game show a firewall lock next to “Use your phone or tablet”? It checks only once, when you switch the option on, and does not update afterwards. Switch it off and on to check again. If the phone connects, you can ignore the lock.</string>
+    <string name="guide_trouble_9">Steering feels delayed, or no good Wi-Fi? Use a USB cable: connect the phone to the PC, turn on USB tethering in the phone\'s hotspot settings, then tap Connect. If the phone\'s Wi-Fi is off, the PC may use its mobile data.</string>
+    <string name="guide_trouble_10">Want USB tethering to turn on by itself? In Android\'s Developer options, set Default USB configuration to USB tethering once. On phones that have this setting, tethering then turns on with every cable, on any computer.</string>
 
     <!-- Scanner -->
-    <string name="scan_hint">Align the code shown in the game — connects automatically</string>
+    <string name="scan_hint">Line up the code shown in the game. It connects automatically.</string>
 
     <!-- Connection / status -->
     <string name="connecting_dialog_title">Connecting to BeamNG.drive</string>
     <string name="status_connected">Connected</string>
     <string name="status_no_telemetry">No dashboard data</string>
-    <string name="toast_no_connection">No connection — connect from the main menu first</string>
+    <string name="toast_no_connection">No connection. Connect from the main menu first.</string>
     <string name="toast_invalid_qr">Invalid QR code</string>
     <string name="toast_invalid_qr_format">Invalid QR code format</string>
-    <string name="toast_wifi_required">Phone and PC must be on the same Wi-Fi — or the PC on the phone\'s hotspot</string>
+    <string name="toast_wifi_required">Phone and PC must be on the same Wi-Fi, on the phone\'s hotspot, or joined by a USB cable with USB tethering on</string>
 
     <!-- Settings -->
-    <string name="settings_language">LANGUAGE</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_usb_auto">Connect by USB automatically</string>
+    <string name="settings_usb_auto_sub">With the mod: connects when a USB cable with tethering is on and this app\'s main menu is open.</string>
     <string name="percent_value">%1$d%%</string>
-    <string name="settings_theme">THEME</string>
+    <string name="settings_theme">Theme</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="theme_system">System</string>
     <string name="settings_guide_sub">Step by step, with your own values</string>
     <string name="settings_about_sub">Community fork of BeamNG\'s Remote Control app. Not affiliated with BeamNG GmbH.</string>
-    <string name="settings_haptics_when">VIBRATES ON</string>
+    <string name="settings_haptics_when">Vibrate for</string>
     <string name="haptic_gear">Gear change</string>
     <string name="haptic_gear_sub">A short tick on every shift</string>
     <string name="haptic_impact">Impact</string>
@@ -161,7 +156,7 @@
     <string name="control_gyro_sub">Tilt the phone like a steering wheel</string>
     <string name="control_slider_sub">Turn the wheel on the screen with your finger</string>
     <string name="control_buttons_sub">Hold ◀ and ▶ on the screen</string>
-    <string name="settings_dash_layout">DASH LAYOUT</string>
+    <string name="settings_dash_layout">Dash layout</string>
     <string name="dash_modern">Modern</string>
     <string name="dash_classic">Classic</string>
     <string name="dash_race">Race</string>
@@ -170,7 +165,8 @@
     <string name="dash_cockpit">Cockpit</string>
     <string name="dash_drift">Drift</string>
     <string name="dash_telemetry">Telemetry</string>
-    <string name="settings_wheel_style">STEERING WHEEL</string>
+    <string name="dash_cabin">Cabin</string>
+    <string name="settings_wheel_style">Steering wheel</string>
     <string name="wheel_sport">Sport</string>
     <string name="wheel_gt">GT</string>
     <string name="wheel_formula">Formula</string>
@@ -184,15 +180,15 @@
     <string name="settings_self_align">Wheel follows the car</string>
     <string name="settings_self_align_sub">Let go of the on-screen wheel in a slide and it counter-steers like a real one. Needs MotionSim on in the game, or mod 2.5+</string>
     <string name="settings_wheel_return">Wheel return strength</string>
-    <string name="settings_wheel_return_sub">How hard the released wheel is pulled back — the force-feedback strength of a wheel set</string>
+    <string name="settings_wheel_return_sub">How hard the released wheel is pulled back, like the force-feedback strength of a wheel set</string>
     <string name="settings_wheel_size">Wheel size</string>
     <string name="settings_wheel_size_sub">Make the on-screen wheel smaller so your thumb stays on it</string>
-    <string name="settings_pedals_heading">PEDALS</string>
-    <string name="settings_layout_heading">LAYOUT</string>
-    <string name="mod_look_heading">LOOK AROUND</string>
-    <string name="walk_move_heading">MOVEMENT</string>
-    <string name="walk_look_heading">LOOKING</string>
-    <string name="settings_control_type">CONTROL TYPE</string>
+    <string name="settings_pedals_heading">Pedals</string>
+    <string name="settings_layout_heading">Layout</string>
+    <string name="mod_look_heading">Look around</string>
+    <string name="walk_move_heading">Movement</string>
+    <string name="walk_look_heading">Looking</string>
+    <string name="settings_control_type">Control type</string>
     <string name="control_buttons">Arrow buttons</string>
     <string name="control_slider">Steering wheel</string>
     <string name="control_gyro">Tilt phone</string>
@@ -211,18 +207,18 @@
     <string name="settings_perf_timer">0-100 timer</string>
     <string name="settings_perf_timer_sub">Launch times on the dash, session best</string>
     <string name="settings_analog_pedals">Analog pedals</string>
-    <string name="settings_analog_pedals_sub">Pedal follows finger position — requires the RemoteControlPro mod</string>
+    <string name="settings_analog_pedals_sub">The pedal follows your finger\'s position. Needs the RemoteControlPro mod</string>
 
     <!-- RemoteControlPro mod -->
-    <string name="mod_key_lights">LIGHTS</string>
-    <string name="mod_key_fog">FOG</string>
-    <string name="mod_key_recover">RECOVER</string>
-    <string name="mod_key_horn">HORN</string>
-    <string name="mod_key_handbrake">HANDBRAKE</string>
+    <string name="mod_key_lights">Lights</string>
+    <string name="mod_key_fog">Fog</string>
+    <string name="mod_key_recover">Recover</string>
+    <string name="mod_key_horn">Horn</string>
+    <string name="mod_key_handbrake">Handbrake</string>
     <string name="settings_sec_mod">Mod</string>
     <string name="mod_status_title">RemoteControlPro mod</string>
-    <string name="mod_status_never">Not detected yet. The mod is optional: without it everything else works as before.</string>
-    <string name="mod_status_seen">Last connected: %1$s · mod %2$s</string>
+    <string name="mod_status_never">Not detected yet. The mod is optional. Everything else works without it.</string>
+    <string name="mod_status_seen">Last connected: %1$s, mod %2$s</string>
     <string name="mod_what_title">What the mod adds</string>
     <string name="mod_what_1">Connects in about a second, with no code and no QR</string>
     <string name="mod_what_2">Gear shift, handbrake and horn on the drive screen</string>
@@ -250,21 +246,21 @@
     <string name="guide_tab_drift">Drift meter</string>
     <string name="guide_tab_mod">Mod</string>
     <string name="guide_tab_trouble">Troubleshooting</string>
-    <string name="guide_mod_title">4 · REMOTECONTROLPRO MOD — OPTIONAL</string>
-    <string name="guide_mod_what">A small add-on for the game. The app works without it; add it and the phone can do what the game\'s own phone remote cannot.</string>
-    <string name="guide_mod_without_title">WITHOUT THE MOD</string>
-    <string name="guide_mod_with_title">IF YOU ADD THE MOD</string>
+    <string name="guide_mod_title">RemoteControlPro mod (optional)</string>
+    <string name="guide_mod_what">A small add-on for the game. The app works without it. With the mod, the phone can do things the game\'s own phone remote cannot.</string>
+    <string name="guide_mod_without_title">Without the mod</string>
+    <string name="guide_mod_with_title">With the mod</string>
     <string name="guide_mod_without_1">Steering, gas and brake</string>
     <string name="guide_mod_without_2">Connecting searches for the game\'s code: the first time can take 2–3 minutes</string>
     <string name="guide_mod_without_3">The rev counter guesses the redline; the on-screen wheel always turns the same amount</string>
-    <string name="guide_mod_gauges_note">With mod 2.5 or newer the gauges, vibration and drift meter also come from the mod, so chapters 2 and 3 are only needed without it.</string>
+    <string name="guide_mod_gauges_note">With mod 2.5 or newer the gauges, vibration and drift meter also come from the mod, so you only need the “Live dashboard” and “Drift meter” chapters without it.</string>
 
     <!-- Mod 2.1: vehicle keys -->
-    <string name="mod_key_doors">DOORS</string>
+    <string name="mod_key_doors">Doors</string>
     <string name="mod_what_6">Drive mode / ESC, 4WD, low range, diff lock, nitrous and doors</string>
     <string name="mod_what_7">Force-feedback steering: let go of the on-screen wheel and the car turns it, as on a wheel set</string>
     <string name="mod_what_8">Camera, automatic/manual gearbox, reset, pause, map and interact keys, and looking around by dragging the gauges</string>
-    <string name="guide_mod_without_4">Let go of the on-screen wheel and it returns by estimate, not by the car\'s real forces</string>
+    <string name="guide_mod_without_4">When you let go of the on-screen wheel, its return is only an estimate of the car\'s real forces</string>
     <string name="mod_vehicle_title">Vehicle keys (second page)</string>
     <string name="mod_vehicle_note">Tap the ⋯ key at the end of the key row to reach these. A key only appears on cars that have that system. Needs mod 2.1 or newer.</string>
     <string name="mod_show_drive_mode">Drive mode / ESC</string>
@@ -302,24 +298,22 @@
     <string name="settings_horn_key">Key under the wheel</string>
     <string name="settings_horn_hub">Wheel centre</string>
     <string name="settings_horn_both">Both</string>
-    <string name="mod_key_map">MAP</string>
+    <string name="mod_key_map">Map</string>
     <string name="mod_show_map">Map</string>
     <string name="mod_show_map_sub">Opens and closes the big map. Needs mod 2.3</string>
-    <string name="mod_key_menu">MENU</string>
+    <string name="mod_key_menu">Menu</string>
     <string name="mod_show_menu">Menu control</string>
     <string name="mod_show_menu_sub">Opens the game\'s menu and turns the phone into a menu pad: arrows, select, back and tabs. Needs mod 2.4</string>
-    <string name="menu_pad_title">Game menu · RemoteControlPro mod</string>
-    <string name="menu_pad_menu">MENU</string>
-    <string name="menu_pad_tab_left">◀ TAB</string>
-    <string name="menu_pad_tab_right">TAB ▶</string>
-    <string name="menu_pad_ok">SELECT</string>
-    <string name="menu_pad_back">BACK</string>
-    <string name="menu_pad_close">BACK TO DRIVING</string>
+    <string name="menu_pad_menu">Menu</string>
+    <string name="menu_pad_tab">Tab</string>
+    <string name="menu_pad_ok">Select</string>
+    <string name="menu_pad_back">Back</string>
+    <string name="menu_pad_close">Back to driving</string>
     <string name="mod_what_10">Steer the game\'s menus from the phone: arrows, select, back and tabs</string>
     <string name="mod_what_12">Split screen: each phone gets its own car\'s gauges and shows its player\'s colour</string>
     <string name="mod_what_11">Gauges, vibration and drift meter without setting up OutGauge or MotionSim in the game</string>
     <string name="guide_stream_mod">Have the RemoteControlPro mod (2.5 or newer)? Then this works by itself, also in split screen, and you can skip these steps. They are for playing without the mod.</string>
-    <string name="mod_key_walk">WALK</string>
+    <string name="mod_key_walk">Walk</string>
     <string name="mod_show_walk">Walking mode</string>
     <string name="mod_show_walk_sub">Gets out of the car and back in. On foot the phone switches to a walking screen. Needs mod 2.3</string>
     <string name="mod_what_9">On foot the phone becomes a walking screen: a stick to walk, drag on the right to look, keys to jump, crouch and get back in</string>
@@ -335,15 +329,15 @@
     <string name="walk_sprint_key_option">Separate key</string>
     <string name="walk_look">Look speed</string>
     <string name="walk_look_sub">How far a drag on the right turns the camera</string>
-    <string name="walk_key_jump">JUMP</string>
-    <string name="walk_key_crouch">CROUCH</string>
-    <string name="walk_key_sprint">SPRINT</string>
-    <string name="walk_key_enter">GET IN</string>
+    <string name="walk_key_jump">Jump</string>
+    <string name="walk_key_crouch">Crouch</string>
+    <string name="walk_key_sprint">Sprint</string>
+    <string name="walk_key_enter">Get in</string>
     <string name="walk_hint_move">Touch here to walk</string>
     <string name="walk_hint_look">Drag here to look around</string>
     <string name="settings_sec_walk">Walking</string>
     <string name="walk_mod_note">Needs the RemoteControlPro mod, version 2.3 or newer. The game\'s own phone remote cannot walk.</string>
-    <string name="walk_mod_badge">Walking · RemoteControlPro mod</string>
+    <string name="walk_mod_badge">Walking (RemoteControlPro mod)</string>
     <string name="walk_crouch">Crouch</string>
     <string name="walk_crouch_sub">How the crouch key works</string>
     <string name="walk_crouch_hold">Hold</string>
@@ -354,21 +348,55 @@
     <string name="walk_gyro_sub">Turn the phone to look around; dragging still works</string>
     <string name="walk_gyro_speed">Turning speed</string>
     <string name="walk_gyro_speed_sub">How far turning the phone turns the camera</string>
-    <string name="walk_keys_title">KEYS ON THE WALKING SCREEN</string>
+    <string name="walk_keys_title">Keys on the walking screen</string>
     <string name="walk_show_interact">Interact</string>
     <string name="walk_show_interact_sub">Start missions, jobs and taxi rides you walk up to</string>
     <string name="walk_show_view">Zoom</string>
     <string name="walk_show_view_sub">Narrows the view to see far, like binoculars; press again to go back</string>
-    <string name="walk_key_interact">USE</string>
-    <string name="walk_key_view">ZOOM</string>
-    <string name="mod_key_interact">USE</string>
+    <string name="walk_key_interact">Use</string>
+    <string name="walk_key_view">Zoom</string>
+    <string name="mod_key_interact">Use</string>
     <string name="mod_show_interact">Interact</string>
     <string name="mod_show_interact_sub">Starts the mission or job you are next to. Needs mod 2.3</string>
     <string name="mod_look_drag">Look around in the car</string>
     <string name="mod_look_drag_sub">Drag the gauges to turn the camera; the game centres it again. Needs mod 2.3</string>
-    <string name="mod_key_camera">CAMERA</string>
+    <string name="mod_key_camera">Camera</string>
     <string name="mod_key_gearbox">A / M</string>
-    <string name="mod_key_reset">RESET</string>
-    <string name="mod_key_pause">PAUSE</string>
+    <string name="mod_key_reset">Reset</string>
+    <string name="mod_key_pause">Pause</string>
+    <string name="mod_key_slow_mo">Slow mo</string>
+    <string name="mod_key_cruise">Cruise</string>
+    <string name="drive_clutch">Clutch</string>
+    <string name="drive_gforce">G-FORCE</string>
+    <string name="banner_reconnecting">Connection lost. Reconnecting…</string>
+    <string name="banner_disconnect">Disconnect</string>
+    <string name="settings_presets_heading">Quick presets</string>
+    <string name="preset_daily">Daily</string>
+    <string name="preset_daily_sub">Modern dash, Sport wheel</string>
+    <string name="preset_drift">Drift</string>
+    <string name="preset_drift_sub">Drift dash, hold handbrake, FFB 130%</string>
+    <string name="preset_race">Race</string>
+    <string name="preset_race_sub">Race dash, Formula wheel, 0-100 &amp; G-force</string>
+    <string name="preset_offroad">Off-road</string>
+    <string name="preset_offroad_sub">Classic dash, Truck wheel, 4WD keys</string>
+    <string name="settings_steering_smoothing">Steering smoothing</string>
+    <string name="settings_steering_smoothing_sub">Higher values damp small shakes in tilt steering</string>
+    <string name="settings_gforce">G-force meter</string>
+    <string name="settings_gforce_sub">Shows a live lateral and braking G-force ball (needs MotionSim or mod 2.5)</string>
+    <string name="mod_show_clutch">Clutch</string>
+    <string name="mod_show_clutch_sub">Adds a hold-to-press clutch key under the wheel for manual gearboxes</string>
+    <string name="mod_show_slow_mo">Slow motion</string>
+    <string name="mod_show_slow_mo_sub">Turns slow motion on and off. Needs mod 2.6</string>
+    <string name="mod_show_cruise">Cruise control</string>
+    <string name="mod_show_cruise_sub">Holds or releases your current speed. Needs mod 2.6</string>
+    <string name="settings_shift_style">Shifter</string>
+    <string name="shift_paddles">Paddles</string>
+    <string name="shift_carbon">Carbon paddles</string>
+    <string name="shift_keys">Keys</string>
+    <string name="mod_key_order_title">Game key order</string>
+    <string name="mod_key_order_sub">Move your favourite game keys to the top so they stay on the first page</string>
+    <string name="mod_key_order_reset">Reset order</string>
+    <string name="walk_gyro_smoothing">Gyro aim smoothing</string>
+    <string name="walk_gyro_smoothing_sub">Reduces hand tremor when aiming by turning the phone</string>
 
 </resources>

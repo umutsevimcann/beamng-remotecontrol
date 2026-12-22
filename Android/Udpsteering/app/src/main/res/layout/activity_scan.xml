@@ -2,7 +2,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0D0E12">
+    android:background="#151820">
 
     <androidx.camera.view.PreviewView
         android:id="@+id/previewView"
@@ -16,8 +16,9 @@
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="48dp"
         android:padding="12dp"
-        android:background="#AA000000"
-        android:textColor="#F5F6F7"
+        android:background="@drawable/scan_hint"
+        android:fontFamily="@font/overpass_bold"
+        android:textColor="#EBEBEB"
         android:textSize="14sp" />
 
     <!-- Connecting overlay, hidden until a QR is read -->
@@ -25,7 +26,7 @@
         android:id="@+id/connectingOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#E60D0E12"
+        android:background="#E6151820"
         android:gravity="center"
         android:orientation="vertical"
         android:visibility="gone">
@@ -40,7 +41,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:textColor="#F5F6F7"
+            android:fontFamily="@font/overpass_bold"
+        android:textColor="#EBEBEB"
             android:textSize="16sp" />
     </LinearLayout>
 </FrameLayout>

@@ -34,4 +34,13 @@ class TelemetryUiState {
     // Drift (MotionSim stream; null = not drifting / stream not enabled)
     var driftDeg by mutableStateOf<Float?>(null)
     var driftMaxDeg by mutableStateOf<Float?>(null)
+
+    // G-Force (MotionSim body acceleration in G; lateral X, longitudinal Y)
+    var gLat by mutableFloatStateOf(0f)
+    var gLong by mutableFloatStateOf(0f)
+    var gPeak by mutableFloatStateOf(0f)
+    var hasMotion by mutableStateOf(false)
+
+    /** The game's cruise control is holding a speed (mod 2.6+). */
+    var cruiseOn by mutableStateOf(false)
 }

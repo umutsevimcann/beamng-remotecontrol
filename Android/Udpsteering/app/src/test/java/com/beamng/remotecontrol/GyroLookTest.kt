@@ -1,6 +1,7 @@
 package com.beamng.remotecontrol
 
 import com.beamng.remotecontrol.input.GyroLook
+import com.beamng.remotecontrol.input.GyroLookSmoother
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -52,5 +53,19 @@ class GyroLookTest {
         assertEquals(0f to 0f, GyroLook.delta(floatArrayOf(0f, 0f, 1f), floatArrayOf(0f, 0f, 0f), rot90, 0.1f, 1f))
         assertEquals(0f to 0f, GyroLook.delta(floatArrayOf(Float.NaN, 0f, 1f), upright, rot90, 0.1f, 1f))
         assertEquals(0f to 0f, GyroLook.delta(floatArrayOf(0f, 0f, 1f), upright, rot90, -1f, 1f))
+    }
+
+    @Test
+    fun gyroSmoother_dampsJitterAndSuppressesSubPixelTremor() {
+        val smoother = GyroLookSmoother()
+        // Tiny tremor below deadband is suppressed.
+        assertEquals(0f to 0f, smoother.filter(0.1f, -0.1f, 0.5f))
+        // Step input is damped when smoothing > 0, raw when smoothing == 0.
+        smoother.reset()
+        val damped = smoother.filter(10f, 0f, 0.5f)
+        assertEquals(5f, damped.first, 1e-3f)
+        smoother.reset()
+        val raw = smoother.filter(10f, 0f, 0f)
+        assertEquals(10f, raw.first, 1e-3f)
     }
 }

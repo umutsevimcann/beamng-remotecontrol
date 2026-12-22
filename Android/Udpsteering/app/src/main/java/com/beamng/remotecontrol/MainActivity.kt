@@ -44,6 +44,7 @@ import com.beamng.remotecontrol.network.UdpDiscovery
 import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.feedback.HapticEngine
 import com.beamng.remotecontrol.input.GyroLook
+import com.beamng.remotecontrol.input.GyroLookSmoother
 import com.beamng.remotecontrol.protocol.MotionPacket
 import com.beamng.remotecontrol.protocol.SelfAlign
 import com.beamng.remotecontrol.protocol.Ports
@@ -55,12 +56,15 @@ import com.beamng.remotecontrol.ui.AppLanguage
 import com.beamng.remotecontrol.ui.dash.DashLayout
 import com.beamng.remotecontrol.ui.dash.RpmScale
 import com.beamng.remotecontrol.ui.dash.RpmScaleTracker
+import com.beamng.remotecontrol.ui.drive.ConnectionBanner
 import com.beamng.remotecontrol.ui.drive.MenuPad
 import com.beamng.remotecontrol.ui.drive.PlayerTagOverlay
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import com.beamng.remotecontrol.ui.drive.WalkScreen
+import com.beamng.remotecontrol.ui.drive.PedalStyle
+import com.beamng.remotecontrol.ui.drive.ShiftStyle
 import com.beamng.remotecontrol.ui.drive.WheelStyle
 import com.beamng.remotecontrol.ui.GuideChapter
 import com.beamng.remotecontrol.ui.drive.DriveScreen
@@ -78,6 +82,7 @@ import java.net.SocketTimeoutException
 import kotlin.coroutines.coroutineContext
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
@@ -88,6 +93,7 @@ class MainActivity : AppCompatActivity() {
     private var dashboardOnly by mutableStateOf(false)
     private var metricUnits by mutableStateOf(true)
     private var perfTimer by mutableStateOf(false)
+    private var showGForce by mutableStateOf(false)
     private var analogPedals by mutableStateOf(false)
     private var dashLayout by mutableStateOf(DashLayout.MODERN)
     private var mirrored by mutableStateOf(false)
@@ -111,6 +117,11 @@ class MainActivity : AppCompatActivity() {
     private var modShowPause by mutableStateOf(true)
     private var modShowMap by mutableStateOf(true)
     private var modShowWalk by mutableStateOf(true)
+    private var modShowClutch by mutableStateOf(false)
+    private var modShowSlowMo by mutableStateOf(true)
+    private var modShowCruise by mutableStateOf(true)
+    private var modHasExtraKeys = false // the linked mod is 2.6+
+    private var gameKeyOrder by mutableStateOf(SettingsManager.DEFAULT_GAME_KEY_ORDER)
     private var modHasMapKey = false // the linked mod is 2.3+
     private var splitPedals by mutableStateOf(false)
     private var handbrakeHold by mutableStateOf(false)
@@ -122,11 +133,19 @@ class MainActivity : AppCompatActivity() {
     private var wheelLockDeg by mutableFloatStateOf(WHEEL_LOCK_DEG)
     private var wheelSelfAlign by mutableStateOf(true)
     private var wheelStyle by mutableStateOf(WheelStyle.SPORT)
+    private var pedalStyle by mutableStateOf(PedalStyle.SPORT)
+    private var shiftStyle by mutableStateOf(ShiftStyle.LEVER)
     private var wheelSizePercent by mutableIntStateOf(SettingsManager.WHEEL_SIZE_MAX)
     private var modRpmScale: RpmScale? = null // UI thread only
     // Written on the UI thread, read by the sender coroutine.
     @Volatile private var handbrakeValue = 0f
+    @Volatile private var clutchValue = 0f
     @Volatile private var modButtons = 0
+    // Real disconnect detection: shown as a small top banner after ~6 s without replies.
+    private var linkLostBanner by mutableStateOf(false)
+    @Volatile private var lastModReplyMs = 0L
+    /** Without the mod: when the PC last sent anything. 0 = never, then its silence means nothing. */
+    @Volatile private var lastGameReplyMs = 0L
     // Menu pad (mod 2.4+): the phone steers the game's menus.
     @Volatile private var menuButtons = 0
     private var menuPad by mutableStateOf(false)
@@ -156,6 +175,8 @@ class MainActivity : AppCompatActivity() {
     private var walkInvertLook = false
     private var walkGyroAim = false
     private var walkGyroSpeed = 1f
+    private var walkGyroSmoothing = 0.35f
+    private val gyroSmoother = GyroLookSmoother()
     // Aim by turning the phone on foot: gravity says which way is up.
     private val gravityNow = FloatArray(3)
     private var lastGyroNs = 0L
@@ -197,7 +218,6 @@ class MainActivity : AppCompatActivity() {
     // Drift indicator (MotionSim protocol, optional second stream)
     private var motionJob: Job? = null
     @Volatile private var motionSocket: DatagramSocket? = null
-    private var lastMotionMs = 0L
 
     // The app language this instance was built with (see AppLanguage.apply).
     private var builtLanguage = ""
@@ -211,6 +231,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        (application as RemoteControlApplication).usbAutoHold = true
         builtLanguage = AppLanguage.requestedTags()
 
         hideSystemUI()
@@ -231,6 +252,7 @@ class MainActivity : AppCompatActivity() {
         modHasGameKeys = modInfo?.hasGameKeys == true
         modHasMapKey = modInfo?.hasMapKey == true
         modHasMenuKeys = modInfo?.hasMenuKeys == true
+        modHasExtraKeys = modInfo?.hasExtraKeys == true
         // A latched handbrake survives the language rebuild (onResume drops it
         // again if the key was hidden or switched to hold meanwhile).
         if (modLinked && savedInstanceState?.getBoolean(STATE_HANDBRAKE_ON) == true) {
@@ -242,7 +264,7 @@ class MainActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         setContent {
-            RemoteTheme {
+            RemoteTheme(forceDark = dashLayout == DashLayout.CABIN) {
               Box(Modifier.fillMaxSize()) {
                 if (modLinked && menuPad) {
                     MenuPad(
@@ -288,6 +310,7 @@ class MainActivity : AppCompatActivity() {
                     controlType = controlType,
                     dashboardOnly = dashboardOnly,
                     perfTimerEnabled = perfTimer,
+                    showGForce = showGForce,
                     analogPedals = analogPedals,
                     splitPedals = splitPedals,
                     layout = dashLayout,
@@ -312,6 +335,10 @@ class MainActivity : AppCompatActivity() {
                             showWalk = modShowWalk && modHasMapKey,
                             showInteract = modShowInteract && modHasMapKey,
                             showMenu = modShowMenu && modHasMenuKeys,
+                            showSlowMo = modShowSlowMo && modHasExtraKeys,
+                            showCruise = modShowCruise && modHasExtraKeys,
+                            showClutch = modShowClutch,
+                            gameKeyOrder = gameKeyOrder,
                             onMenuPad = { openMenuPad() },
                             handbrakeHold = handbrakeHold,
                             hornOnHub = modShowHorn && hornPlace != SettingsManager.HORN_KEY,
@@ -324,12 +351,15 @@ class MainActivity : AppCompatActivity() {
                                 handbrakeOn = on
                                 handbrakeValue = if (on) 1f else 0f
                             },
+                            onClutch = { value -> clutchValue = value },
                         )
                     } else {
                         null
                     },
                     wheelLockDeg = wheelLockDeg,
                     wheelStyle = wheelStyle,
+                    pedalStyle = pedalStyle,
+                    shiftStyle = shiftStyle,
                     wheelScale = wheelSizePercent / 100f,
                     // Null = plain centring. The slip angle is cleared when MotionSim goes
                     // quiet, so without that stream this is the centre as well.
@@ -345,6 +375,7 @@ class MainActivity : AppCompatActivity() {
                     wheelGameAngle = {
                         if (SystemClock.elapsedRealtime() - gameWheelAngleMs < GAME_WHEEL_FRESH_MS) gameWheelAngle else null
                     },
+                    wheelGameTurnsIt = { modHasWheelFeedback && wheelFeedbackWanted },
                     onLookDrag = if (lookDrag && modHasMapKey) {
                         { dx, dy -> addLook(dx * LOOK_UNITS_PER_DP * walkLookSpeed, dy * LOOK_UNITS_PER_DP * walkLookSpeed) }
                     } else {
@@ -369,6 +400,12 @@ class MainActivity : AppCompatActivity() {
                     onWheelRelease = {
                         (steeringInputHandler as? SliderInputHandler)?.release()
                     },
+                    onNextDash = {
+                        val all = DashLayout.entries
+                        val next = all[(dashLayout.ordinal + 1) % all.size]
+                        dashLayout = next
+                        settingsManager.dashLayout = next
+                    },
                     onOpenSettings = {
                         startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
                     },
@@ -379,6 +416,8 @@ class MainActivity : AppCompatActivity() {
                 }
                 // Split screen (mod 2.5): which player this phone is, in the game's colour.
                 playerTag?.let { PlayerTagOverlay(it) }
+                // Non-intrusive banner when the game/mod stops replying for several seconds.
+                if (linkLostBanner) ConnectionBanner(onDisconnect = { finish() })
               }
             }
         }
@@ -407,12 +446,15 @@ class MainActivity : AppCompatActivity() {
         dashboardOnly = settingsManager.isDashboardOnly
         controlType = settingsManager.controlType
         perfTimer = settingsManager.isPerfTimerEnabled
+        showGForce = settingsManager.showGForce
         analogPedals = settingsManager.isAnalogPedals
         dashLayout = settingsManager.dashLayout
         mirrored = settingsManager.isMirrored
         wheelSelfAlign = settingsManager.isWheelSelfAlign
         haptics = hapticOptions()
         wheelStyle = settingsManager.wheelStyle
+        pedalStyle = settingsManager.pedalStyle
+        shiftStyle = settingsManager.shiftStyle
         wheelSizePercent = settingsManager.wheelSizePercent
         wheelReturnPercent = settingsManager.wheelReturnPercent
         walkSprintKey = settingsManager.isWalkSprintKey
@@ -425,6 +467,8 @@ class MainActivity : AppCompatActivity() {
         walkInvertLook = settingsManager.isWalkInvertLook
         walkGyroAim = settingsManager.isWalkGyroAim
         walkGyroSpeed = settingsManager.walkGyroSpeed
+        walkGyroSmoothing = settingsManager.walkGyroSmoothing
+        gyroSmoother.reset()
         setGyroAim(walkGyroAim && modLinked)
         walkLookSpeed = settingsManager.walkLookSpeed
         wheelFeedbackWanted = wheelSelfAlign && controlType == SettingsManager.CONTROL_SLIDER
@@ -447,6 +491,13 @@ class MainActivity : AppCompatActivity() {
         modShowMap = settingsManager.modShowMap
         modShowWalk = settingsManager.modShowWalk
         modShowMenu = settingsManager.modShowMenu
+        modShowClutch = settingsManager.modShowClutch
+        modShowSlowMo = settingsManager.modShowSlowMo
+        modShowCruise = settingsManager.modShowCruise
+        gameKeyOrder = settingsManager.gameKeyOrder
+        if (!modShowClutch) clutchValue = 0f
+        linkLostBanner = false
+        lastModReplyMs = 0L
         splitPedals = settingsManager.isSplitPedals
         hornPlace = settingsManager.hornPlace
         // Switched to hold while the handbrake was latched on: let it off.
@@ -475,6 +526,7 @@ class MainActivity : AppCompatActivity() {
         // finally block then transmits the neutral state.
         thrpushed = 0f
         brpushed = 0f
+        clutchValue = 0f
         modButtons = 0
         stopUdpTasks()
         steeringInputHandler?.stop()
@@ -581,7 +633,8 @@ class MainActivity : AppCompatActivity() {
             DatagramSocket().use { socket ->
                 // Same Wi-Fi pinning as discovery: otherwise, with mobile data on
                 // and a LAN without internet, control packets leave via cellular.
-                NetworkUtils.bindToNetwork(NetworkUtils.wifiNetwork(this), socket)
+                // A PC on the USB cable is reached unpinned.
+                NetworkUtils.bindForHost(this, host, socket)
                 val sendpacket = Sendpacket()
                 // Reconnect heartbeat: the game deletes idle devices after 10s
                 // (e.g. app backgrounded). Re-sending the discovery hello makes
@@ -590,9 +643,21 @@ class MainActivity : AppCompatActivity() {
                     ?.let { UdpDiscovery.buildHello(it) }
                 var tick = 0
                 var failing = false
+                var failingSinceMs = 0L
+                val linkStartMs = SystemClock.elapsedRealtime()
+                var ticks = 0
                 try {
                 while (true) {
                     delay(sendingTimeout) // also our cancellation point
+
+                    // Sending into the void succeeds with UDP, so a closed game shows only
+                    // in what stops coming back: it answers every hello (see tick below).
+                    if (hello != null && !failing && ticks++ % 50 == 0) {
+                        val heardMs = lastGameReplyMs
+                        val silent = heardMs > 0L &&
+                            SystemClock.elapsedRealtime() - maxOf(heardMs, linkStartMs) >= GAME_SILENT_MS
+                        if (silent != linkLostBanner) withContext(Dispatchers.Main) { linkLostBanner = silent }
+                    }
 
                     // A send can fail transiently (Wi-Fi roam, band steering, AP
                     // blip). Never let that end the loop — the dashboard would keep
@@ -618,12 +683,18 @@ class MainActivity : AppCompatActivity() {
                         socket.send(DatagramPacket(buffer, buffer.size, host, Ports.GAME))
                         if (failing) {
                             failing = false
+                            failingSinceMs = 0L
+                            withContext(Dispatchers.Main) { linkLostBanner = false }
                             Log.i(TAG, "UDP send recovered")
                         }
                     } catch (e: IOException) {
+                        val nowMs = SystemClock.elapsedRealtime()
                         if (!failing) {
                             failing = true
+                            failingSinceMs = nowMs
                             Log.w(TAG, "UDP send failed, retrying", e)
+                        } else if (nowMs - failingSinceMs >= LINK_LOST_MS) {
+                            withContext(Dispatchers.Main) { linkLostBanner = true }
                         }
                         // Re-send the hello first on recovery: the game may have
                         // dropped us (10s idle timeout) while the link was down.
@@ -663,16 +734,26 @@ class MainActivity : AppCompatActivity() {
     private suspend fun runModLink(host: InetAddress) {
         try {
             DatagramSocket().use { socket ->
-                NetworkUtils.bindToNetwork(NetworkUtils.wifiNetwork(this), socket)
+                NetworkUtils.bindForHost(this, host, socket)
                 socket.soTimeout = 500
                 val hello = ModProtocol.hello(UdpDiscovery.deviceName(), wheelReturnPercent)
                 coroutineScope {
                     val reader = launch { readModReplies(socket) }
+                    val linkStartMs = SystemClock.elapsedRealtime()
+                    lastModReplyMs = 0L
                     var tick = 0
                     var failing = false
                     try {
                         while (true) {
                             delay(sendingTimeout) // also our cancellation point
+                            if (tick % 50 == 0) {
+                                val nowMs = SystemClock.elapsedRealtime()
+                                val refMs = if (lastModReplyMs > 0L) lastModReplyMs else linkStartMs
+                                val stale = nowMs - refMs >= LINK_LOST_MS
+                                if (stale != linkLostBanner) {
+                                    withContext(Dispatchers.Main) { linkLostBanner = stale }
+                                }
+                            }
                             try {
                                 if (tick++ % HEARTBEAT_EVERY_TICKS == 0) {
                                     socket.send(DatagramPacket(hello, hello.size, host, Ports.MOD))
@@ -702,7 +783,7 @@ class MainActivity : AppCompatActivity() {
                                 }
                                 ModProtocol.control(
                                     steering = steering, throttle = thrpushed, brake = brpushed,
-                                    clutch = 0f, handbrake = handbrakeValue,
+                                    clutch = clutchValue, handbrake = handbrakeValue,
                                     buttons = if (modHasWheelFeedback && wheelFeedbackWanted && !wheelHeld) {
                                         modButtons or ModProtocol.FLAG_WHEEL_FREE
                                     } else {
@@ -758,6 +839,10 @@ class MainActivity : AppCompatActivity() {
                 return // socket closed: the link is ending
             }
             val message = String(buf, 0, packet.length)
+            if (message.startsWith("RCP")) {
+                lastModReplyMs = SystemClock.elapsedRealtime()
+                if (linkLostBanner) withContext(Dispatchers.Main) { linkLostBanner = false }
+            }
             if (message.startsWith("RCPP|")) {
                 val tag = ModProtocol.parsePlayer(message)
                 withContext(Dispatchers.Main) { playerTag = tag }
@@ -801,7 +886,8 @@ class MainActivity : AppCompatActivity() {
                     if (dt > 0.1f) return
                     @Suppress("DEPRECATION")
                     val rotation = windowManager.defaultDisplay.rotation
-                    val (x, y) = GyroLook.delta(event.values, gravityNow, rotation, dt, walkGyroSpeed)
+                    val (rawX, rawY) = GyroLook.delta(event.values, gravityNow, rotation, dt, walkGyroSpeed)
+                    val (x, y) = gyroSmoother.filter(rawX, rawY, walkGyroSmoothing)
                     addLook(x, y)
                 }
             }
@@ -833,6 +919,7 @@ class MainActivity : AppCompatActivity() {
     private fun openMenuPad() {
         thrpushed = 0f
         brpushed = 0f
+        clutchValue = 0f
         modButtons = 0
         menuPad = true
         lifecycleScope.launch {
@@ -867,6 +954,7 @@ class MainActivity : AppCompatActivity() {
         }
         wheelLockDeg = info.steeringLockDeg ?: WHEEL_LOCK_DEG
         modFeatures = info.features
+        telemetry.cruiseOn = info.cruiseOn
     }
 
     /**
@@ -888,12 +976,14 @@ class MainActivity : AppCompatActivity() {
             // clear when the game closes / Wi-Fi drops, instead of latching green
             // over frozen gauges. Heartbeat replies also land on this port, so a
             // receive timeout alone isn't a reliable silence signal.
-            var lastTelemetryMs = 0L
-            var live = false
+            // Starts as "live" so that gauges left over from before a pause are cleared too.
+            var lastTelemetryMs = System.currentTimeMillis()
+            var live = true
             while (coroutineContext.isActive) {
                 try {
                     val dp = DatagramPacket(buf, buf.size)
                     s.receive(dp)
+                    if (dp.address == hostAddress) lastGameReplyMs = SystemClock.elapsedRealtime()
 
                     if (dp.length >= Receivepacket.MIN_PACKET_LENGTH) {
                         val p = Receivepacket(buf, dp.length)
@@ -937,8 +1027,12 @@ class MainActivity : AppCompatActivity() {
             motionSocket = s
             s.reuseAddress = true
             s.bind(InetSocketAddress(Ports.MOTION))
-            s.soTimeout = 2000
+            s.soTimeout = 1000
 
+            // Same staleness rule as the gauges, kept here: when the whole game goes quiet,
+            // no gauge packet comes to notice it either.
+            var lastPacketMs = System.currentTimeMillis()
+            var live = true
             val buf = ByteArray(160)
             while (coroutineContext.isActive) {
                 try {
@@ -946,6 +1040,8 @@ class MainActivity : AppCompatActivity() {
                     s.receive(dp)
                     val p = MotionPacket(buf, dp.length)
                     if (p.isValid) {
+                        lastPacketMs = System.currentTimeMillis()
+                        live = true
                         withContext(Dispatchers.Main) { onMotion(p) }
                     }
                 } catch (e: SocketTimeoutException) {
@@ -953,6 +1049,13 @@ class MainActivity : AppCompatActivity() {
                 } catch (e: IOException) {
                     if (coroutineContext.isActive) Log.e(TAG, "Motion receive error: " + e.message)
                     break
+                }
+                if (live && System.currentTimeMillis() - lastPacketMs > TELEMETRY_STALE_MS) {
+                    live = false
+                    withContext(Dispatchers.Main) {
+                        telemetry.driftDeg = null
+                        telemetry.hasMotion = false
+                    }
                 }
             }
         } catch (e: IOException) {
@@ -965,7 +1068,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun onMotion(p: MotionPacket) {
         if (isFinishing || isDestroyed) return
-        lastMotionMs = System.currentTimeMillis()
+        telemetry.hasMotion = true
+        telemetry.gLat = p.gLat
+        telemetry.gLong = p.gLong
+        telemetry.gPeak = maxOf(telemetry.gPeak, hypot(p.gLat, p.gLong).coerceAtMost(MotionPacket.MAX_G))
         val slip = p.slipAngleDeg()
         telemetry.driftDeg = slip
         haptics?.let { play(hapticEngine.onMotion(SystemClock.elapsedRealtime(), p.accX, p.accY, p.accZ, it)) }
@@ -995,13 +1101,6 @@ class MainActivity : AppCompatActivity() {
         telemetry.clutchEcho = p.clutch
 
         if (perfTimer) updatePerfTimer(3.6f * p.speed)
-
-        // Hide the drift badge when the MotionSim stream goes quiet.
-        if (telemetry.driftDeg != null &&
-            System.currentTimeMillis() - lastMotionMs > 2000
-        ) {
-            telemetry.driftDeg = null
-        }
 
         val lightsarray = p.activeLightsArr
         for (i in 0 until 11) {
@@ -1054,7 +1153,10 @@ class MainActivity : AppCompatActivity() {
         private const val MENU_TAP_MS = 120L // long enough for several packets
         // Look drag sent per dp of finger travel at speed 1: a 200 dp swipe turns about 80°.
         private const val LOOK_UNITS_PER_DP = 5f
-        private const val GAME_WHEEL_FRESH_MS = 250L // the mod reports the free wheel ~30 times a second
+        private const val GAME_WHEEL_FRESH_MS = 250L // the mod reports the free wheel ~60 times a second
         private const val TELEMETRY_STALE_MS = 2000L
+        private const val LINK_LOST_MS = 6000L
+        /** Three unanswered hellos in a row (one every ~3 s): a single lost packet is not a lost link. */
+        private const val GAME_SILENT_MS = 10_000L
     }
 }

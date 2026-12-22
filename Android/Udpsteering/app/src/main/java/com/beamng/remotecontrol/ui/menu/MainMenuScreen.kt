@@ -1,257 +1,203 @@
 package com.beamng.remotecontrol.ui.menu
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.beamng.remotecontrol.R
 import com.beamng.remotecontrol.network.UdpDiscovery.SweepPhase
-import com.beamng.remotecontrol.ui.dash.DashArea
+import com.beamng.remotecontrol.settings.SettingsManager
+import com.beamng.remotecontrol.ui.ButtonLook
+import com.beamng.remotecontrol.ui.ControlPicture
+import com.beamng.remotecontrol.ui.FitText
+import com.beamng.remotecontrol.ui.GameButton
+import com.beamng.remotecontrol.ui.GameIcon
+import com.beamng.remotecontrol.ui.GameScreen
+import com.beamng.remotecontrol.ui.GameTile
+import com.beamng.remotecontrol.ui.OnPhoto
+import com.beamng.remotecontrol.ui.ScreenTitle
+import com.beamng.remotecontrol.ui.TilePhoto
 import com.beamng.remotecontrol.ui.dash.DashLayout
+import com.beamng.remotecontrol.ui.dash.DashPreview
 import com.beamng.remotecontrol.ui.dash.sampleDashState
+import com.beamng.remotecontrol.ui.drive.WheelStyle
+import com.beamng.remotecontrol.ui.photoShadow
 import com.beamng.remotecontrol.ui.theme.Graphite
-import com.beamng.remotecontrol.ui.theme.Panel
-import com.beamng.remotecontrol.ui.theme.asSp
-import com.beamng.remotecontrol.ui.theme.screenBackground
 
-/** A search in progress, shown inside the computer card. [progress] is 0..1 of the current pass. */
+/** A search in progress, shown on the computer's tile. [progress] is 0..1 of the current pass. */
 data class SearchUi(val phase: SweepPhase, val progress: Float)
 
 /**
- * The landscape main menu: one primary action (connect), the chosen dash layout
- * previewed on the left, everything else small. [savedPcIp] null = first run.
+ * The main menu, laid out like the game's: three large tiles (the computer, the gauges, the
+ * controls), small ones below, plain buttons in the corner. [savedPcIp] null = first run.
+ * [usbCable] = a computer is on the USB cable: offer to connect over it.
  */
 @Composable
 fun MainMenuScreen(
     savedPcIp: String?,
     savedPcName: String?,
     layout: DashLayout,
-    controlTypeLabel: String,
+    controlType: Int,
+    wheel: WheelStyle,
     search: SearchUi?,
+    usbCable: Boolean,
     onConnect: () -> Unit,
+    onConnectUsb: () -> Unit,
     onNewPc: () -> Unit,
     onCancel: () -> Unit,
     onScanQr: () -> Unit,
     onEnterCode: () -> Unit,
-    onLayout: (DashLayout) -> Unit,
-    onControlType: () -> Unit,
+    onDashboard: () -> Unit,
+    onControls: () -> Unit,
     onSetupGuide: () -> Unit,
     onSettings: () -> Unit,
-) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(screenBackground()).safeDrawingPadding()) {
-        val u = maxHeight / 100
-        Column(Modifier.fillMaxSize().padding(horizontal = u * 6, vertical = u * 5)) {
-            // ---- title bar ----
-            Row(Modifier.fillMaxWidth().height(u * 9), verticalAlignment = Alignment.CenterVertically) {
-                Text("BeamNG ", color = Graphite.Text, fontSize = (u * 5.4f).asSp(), fontWeight = FontWeight.Bold)
-                Text("Remote", color = Graphite.Orange, fontSize = (u * 5.4f).asSp(), fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                Text(
-                    "⚙", color = Graphite.Muted, fontSize = (u * 6).asSp(),
-                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onSettings).padding(u * 1.5f),
+) = GameScreen(quiet = false) { u ->
+    val gap = Arrangement.spacedBy(u * 2.2f)
+    ScreenTitle("BeamNG Remote", u)
+    Spacer(Modifier.height(u * 2.6f))
+    Row(Modifier.fillMaxWidth().weight(1.72f), horizontalArrangement = gap) {
+        ComputerTile(savedPcIp, savedPcName, search, usbCable, onConnect, onConnectUsb, onCancel, u, Modifier.weight(4.4f).fillMaxHeight())
+        if (search?.phase == SweepPhase.FULL_SEARCH) {
+            // The long search is the moment these steps matter: it only ends if they are done.
+            StepsTile(u, Modifier.weight(6f).fillMaxHeight())
+        } else {
+            PictureTile(stringResource(R.string.settings_sec_dashboard), stringResource(layout.nameRes), u, onDashboard) {
+                DashPreview(layout, remember { sampleDashState() }, u * 1.2f, u * 1.4f, Modifier.matchParentSize().background(Graphite.Inset))
+            }
+            val steering = when (controlType) {
+                SettingsManager.CONTROL_BUTTONS -> R.string.control_buttons
+                SettingsManager.CONTROL_SLIDER -> R.string.control_slider
+                else -> R.string.control_gyro
+            }
+            PictureTile(stringResource(R.string.menu_control), stringResource(steering), u, onControls) {
+                ControlPicture(controlType, wheel, Graphite.Text, Modifier.padding(u * 1.6f).fillMaxHeight().aspectRatio(1f).align(Alignment.Center))
+            }
+        }
+    }
+    Spacer(Modifier.height(u * 2.2f))
+    Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = gap) {
+        if (search == null) {
+            SmallTile(R.drawable.photo_scan, GameIcon.QR, stringResource(R.string.menu_qr), u, onScanQr)
+            SmallTile(R.drawable.photo_code, GameIcon.CODE, stringResource(R.string.menu_code), u, onEnterCode)
+            if (savedPcIp != null) SmallTile(R.drawable.photo_search, GameIcon.COMPUTER, stringResource(R.string.menu_new_pc), u, onNewPc)
+        } else {
+            Spacer(Modifier.weight(3f)) // other ways to connect would only disturb the search
+        }
+        Column(Modifier.weight(1.35f).fillMaxHeight(), verticalArrangement = gap) {
+            GameButton(stringResource(R.string.guide_title), u, Modifier.fillMaxWidth().weight(1f), icon = GameIcon.GUIDE, onClick = onSetupGuide)
+            GameButton(stringResource(R.string.settings_heading), u, Modifier.fillMaxWidth().weight(1f), icon = GameIcon.SETTINGS, onClick = onSettings)
+        }
+    }
+}
+
+@Composable
+private fun ComputerTile(
+    savedPcIp: String?, savedPcName: String?, search: SearchUi?, usbCable: Boolean,
+    onConnect: () -> Unit, onConnectUsb: () -> Unit, onCancel: () -> Unit, u: Dp, modifier: Modifier,
+) = GameTile(u, modifier) {
+    TilePhoto(R.drawable.photo_sunset, 0.9f)
+    val shadow = photoShadow(u)
+    Column(Modifier.fillMaxSize().padding(horizontal = u * 3, vertical = u * 2.4f)) {
+        FitText(
+            savedPcName ?: savedPcIp ?: stringResource(R.string.menu_not_connected), u * 5.4f, OnPhoto,
+            maxLines = if (usbCable) 1 else 2, heading = true, shadow = shadow,
+        )
+        val note = when {
+            search?.phase == SweepPhase.SAVED_PC -> R.string.menu_phase_saved
+            search?.phase == SweepPhase.FULL_SEARCH -> R.string.menu_phase_full
+            savedPcIp == null -> R.string.menu_same_wifi
+            else -> R.string.menu_saved_note
+        }
+        // With the cable in, both buttons need the height and Wi-Fi is beside the point.
+        if (search != null || savedPcIp != null || !usbCable) {
+            FitText(stringResource(note), u * 3.7f, OnPhoto, weight = FontWeight.SemiBold, shadow = shadow)
+        }
+        Spacer(Modifier.weight(1f))
+        if (search == null) {
+            GameButton(
+                stringResource(if (savedPcIp == null) R.string.menu_find else R.string.menu_connect), u,
+                Modifier.fillMaxWidth().height(u * (if (usbCable) 12.4f else 14f)), ButtonLook.MAIN, GameIcon.LINK, big = true, onClick = onConnect,
+            )
+            if (usbCable) {
+                Spacer(Modifier.height(u * 1.4f))
+                GameButton(
+                    stringResource(R.string.menu_usb), u, Modifier.fillMaxWidth().height(u * 11.4f),
+                    ButtonLook.SECOND, GameIcon.USB, onClick = onConnectUsb,
                 )
             }
-            Spacer(Modifier.height(u * 3))
-
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(u * 5)) {
-                // ---- left: layout preview, or the three setup steps on first run ----
-                Column(Modifier.weight(1.25f).fillMaxHeight()) {
-                    Panel(Modifier.fillMaxWidth().weight(1f)) {
-                        if (savedPcIp == null) {
-                            FirstRunSteps(u)
-                        } else {
-                            BoxWithConstraints(Modifier.fillMaxSize().padding(u * 3)) {
-                                // The dash area is ~82u tall on the drive screen; scale to fit here.
-                                DashArea(layout, sampleDashState(), maxHeight / 82, Modifier.fillMaxSize())
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(u * 2.5f))
-                    if (savedPcIp == null) {
-                        Text(
-                            stringResource(R.string.menu_same_wifi), color = Graphite.Muted, fontSize = (u * 3).asSp(),
-                            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().height(u * 6),
-                        )
-                    } else {
-                        LayoutSelector(layout, onLayout, u, Modifier.fillMaxWidth().height(u * 6))
-                    }
-                }
-
-                // ---- right: the computer card and the small stuff ----
-                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(u * 2.5f)) {
-                    ComputerCard(savedPcIp, savedPcName, search, onConnect, onCancel, u)
-                    if (search == null) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.menu_other_ways), color = Graphite.Muted, fontSize = (u * 3).asSp())
-                            LinkText(stringResource(R.string.menu_qr), u, onScanQr)
-                            LinkText(stringResource(R.string.menu_code), u, onEnterCode)
-                            if (savedPcIp != null) LinkText(stringResource(R.string.menu_new_pc), u, onNewPc)
-                        }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    MenuRow(stringResource(R.string.menu_control), controlTypeLabel, u, onControlType)
-                    MenuRow(stringResource(R.string.guide_title), "", u, onSetupGuide)
-                }
-            }
+        } else {
+            SearchBar(search.progress, u)
+            Spacer(Modifier.height(u * 2))
+            GameButton(stringResource(R.string.manual_cancel), u, Modifier.fillMaxWidth().height(u * 12.4f), ButtonLook.SECOND, onClick = onCancel)
         }
     }
 }
 
 @Composable
-private fun ComputerCard(savedPcIp: String?, savedPcName: String?, search: SearchUi?, onConnect: () -> Unit, onCancel: () -> Unit, u: Dp) {
-    Panel(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(u * 4)) {
-            Text(
-                stringResource(R.string.menu_computer), color = Graphite.Muted, fontSize = (u * 2.6f).asSp(),
-                letterSpacing = (u * 0.5f).asSp(), fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(u * 1.2f))
-            Text(
-                savedPcName ?: savedPcIp ?: stringResource(R.string.menu_not_connected),
-                color = Graphite.Text, fontSize = (u * 4.6f).asSp(), fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(u * 0.8f))
-            val note = when {
-                search?.phase == SweepPhase.SAVED_PC -> stringResource(R.string.menu_phase_saved)
-                search?.phase == SweepPhase.FULL_SEARCH -> stringResource(R.string.menu_phase_full)
-                savedPcIp == null -> stringResource(R.string.menu_first_note)
-                savedPcName != null -> stringResource(R.string.menu_saved_note) + " · " + savedPcIp
-                else -> stringResource(R.string.menu_saved_note)
-            }
-            Text(note, color = Graphite.Muted, fontSize = (u * 2.9f).asSp(), lineHeight = (u * 4).asSp())
-            Spacer(Modifier.height(u * 3))
+private fun SearchBar(progress: Float, u: Dp) {
+    val shape = RoundedCornerShape(50)
+    Box(Modifier.fillMaxWidth().height(u * 2).clip(shape).background(Color(0xB30F0F0F))) {
+        val done = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
+        Box(Modifier.fillMaxWidth(done).fillMaxHeight().background(Color(0xFFFF6600), shape))
+    }
+}
 
-            if (search == null) {
-                PrimaryButton(stringResource(if (savedPcIp == null) R.string.menu_find else R.string.menu_connect), u, onConnect)
-            } else {
-                Row(Modifier.fillMaxWidth().height(u * 12), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).height(u * 1.8f).background(Graphite.Track, RoundedCornerShape(50))) {
-                        val f = if (search.progress.isFinite()) search.progress.coerceIn(0f, 1f) else 0f
-                        Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(Graphite.Orange, RoundedCornerShape(50)))
-                    }
-                    Spacer(Modifier.width(u * 3))
-                    Text(
-                        stringResource(R.string.manual_cancel), color = Graphite.Text, fontSize = (u * 3.2f).asSp(),
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(u * 2))
-                            .background(Graphite.Track)
-                            .clickable(onClick = onCancel)
-                            .padding(horizontal = u * 3.5f, vertical = u * 2.4f),
-                    )
-                }
+@Composable
+private fun StepsTile(u: Dp, modifier: Modifier) = GameTile(u, modifier) {
+    Column(Modifier.fillMaxSize().padding(horizontal = u * 3.4f, vertical = u * 2.8f), verticalArrangement = Arrangement.SpaceEvenly) {
+        FitText(stringResource(R.string.menu_steps_title), u * 5.4f, OnPhoto, maxLines = 1, heading = true)
+        val steps = listOf(R.string.connect_step_1, R.string.connect_step_2, R.string.menu_same_wifi)
+        steps.forEachIndexed { i, step ->
+            Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically) {
+                FitText("${i + 1}", u * 6, Color(0xFFFF6600), Modifier.width(u * 6.5f), maxLines = 1, heading = true)
+                FitText(stringResource(step), u * 4.1f, OnPhoto, Modifier.weight(1f), weight = FontWeight.SemiBold)
             }
         }
     }
 }
 
+/** A large tile that shows a choice as a picture, with its kind and name beneath. */
 @Composable
-private fun PrimaryButton(label: String, u: Dp, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(u * 12)
-            .clip(RoundedCornerShape(u * 2.6f))
-            .background(Brush.verticalGradient(listOf(Color(0xFFFF8A33), Graphite.Orange)))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, color = Graphite.OnOrange, fontSize = (u * 3.8f).asSp(), fontWeight = FontWeight.ExtraBold, letterSpacing = (u * 0.3f).asSp())
-    }
-}
-
-@Composable
-private fun LinkText(text: String, u: Dp, onClick: () -> Unit) {
-    Text(
-        text, color = Graphite.Text, fontSize = (u * 3).asSp(), fontWeight = FontWeight.SemiBold,
-        modifier = Modifier
-            .padding(start = u * 2)
-            .clip(RoundedCornerShape(u * 1.5f))
-            .background(Graphite.Track)
-            .clickable(onClick = onClick)
-            .padding(horizontal = u * 2.2f, vertical = u * 1.4f),
-    )
-}
-
-@Composable
-private fun MenuRow(title: String, value: String, u: Dp, onClick: () -> Unit) {
-    Panel(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = u * 3.5f, vertical = u * 2.8f),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(title, color = Graphite.Text, fontSize = (u * 3.3f).asSp(), fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.weight(1f))
-            Text("$value  ›".trim(), color = Graphite.Muted, fontSize = (u * 3.1f).asSp())
-        }
-    }
-}
-
-@Composable
-private fun LayoutSelector(selected: DashLayout, onLayout: (DashLayout) -> Unit, u: Dp, modifier: Modifier) {
-    // Eight names do not fit across every phone: the row scrolls sideways.
-    Row(
-        modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (layout in DashLayout.entries) {
-            val isSelected = layout == selected
-            Column(
-                Modifier.clip(RoundedCornerShape(u * 1.5f)).clickable { onLayout(layout) }.padding(horizontal = u * 2.5f, vertical = u * 0.8f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    stringResource(layout.nameRes),
-                    color = if (isSelected) Graphite.Text else Graphite.Muted,
-                    fontSize = (u * 3.1f).asSp(), fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                )
-                Spacer(Modifier.height(u * 0.6f))
-                Box(Modifier.width(u * 6).height(u * 0.5f).background(if (isSelected) Graphite.Orange else Color.Transparent))
+private fun RowScope.PictureTile(kind: String, name: String, u: Dp, onClick: () -> Unit, picture: @Composable BoxScope.() -> Unit) =
+    GameTile(u, Modifier.weight(3f).fillMaxHeight(), onClick) {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth().weight(1f).padding(start = u * 1.2f, top = u * 1.2f, end = u * 1.2f).clip(RoundedCornerShape(u * 1.4f)).background(Graphite.Inset), content = picture)
+            Column(Modifier.fillMaxWidth().padding(horizontal = u * 2.6f, vertical = u * 1.4f)) {
+                FitText(kind, u * 3.7f, Color(0xFFDFE4EE), maxLines = 1, weight = FontWeight.SemiBold)
+                FitText(name, u * 5.2f, OnPhoto, maxLines = 1, heading = true)
             }
         }
     }
-}
 
 @Composable
-private fun FirstRunSteps(u: Dp) {
-    Column(
-        Modifier.fillMaxSize().padding(u * 5),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(stringResource(R.string.menu_steps_title), color = Graphite.Text, fontSize = (u * 5.2f).asSp(), fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(u * 4))
-        val steps = listOf(R.string.connect_step_1, R.string.connect_step_2, R.string.menu_step_3)
-        steps.forEachIndexed { i, res ->
-            Row(Modifier.padding(vertical = u * 1.3f), verticalAlignment = Alignment.Top) {
-                Text("${i + 1}", color = Graphite.Orange, fontSize = (u * 3.6f).asSp(), fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(u * 5))
-                Text(stringResource(res), color = Graphite.Text, fontSize = (u * 3.3f).asSp(), lineHeight = (u * 4.6f).asSp())
-            }
+private fun RowScope.SmallTile(@DrawableRes photo: Int, icon: GameIcon, label: String, u: Dp, onClick: () -> Unit) =
+    GameTile(u, Modifier.weight(1f).fillMaxHeight(), onClick) {
+        TilePhoto(photo, 0.6f)
+        Column(Modifier.fillMaxSize().padding(horizontal = u * 2.6f, vertical = u * 1.8f), verticalArrangement = Arrangement.Bottom) {
+            GameIcon(icon, Color(0xD9FFFFFF), u * 7.4f)
+            Spacer(Modifier.height(u * 0.6f))
+            FitText(label, u * 4.5f, OnPhoto, heading = true, shadow = photoShadow(u))
         }
     }
-}

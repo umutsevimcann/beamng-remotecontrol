@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <string name="app_name">BeamNG.drive — пульт керування</string>
+    <string name="app_name">BeamNG.drive: пульт керування</string>
 
     <!-- Drive screen -->
-    <string name="drive_brake">ГАЛЬМО</string>
-    <string name="drive_gas">ГАЗ</string>
+    <string name="drive_brake">Гальмо</string>
+    <string name="drive_gas">Газ</string>
     <string name="drive_gear">ПЕРЕДАЧА</string>
     <string name="drive_rpm_x1000">×1000 ОБ/ХВ</string>
     <string name="drive_fuel">ПАЛЬНЕ</string>
@@ -20,12 +20,10 @@
     <string name="drive_brk">ГАЛЬМ</string>
     <string name="drive_clt">ЗЧЕП</string>
     <string name="drive_rpm">ОБ/ХВ</string>
-    <string name="warn_highbeam">ДАЛЬН</string>
-    <string name="warn_handbrake">P</string>
-    <string name="warn_abs">ABS</string>
-    <string name="warn_tc">TC</string>
-    <string name="warn_oil">ОЛИВА</string>
-    <string name="warn_battery">АКБ</string>
+    <string name="warn_highbeam">Дальнє світло</string>
+    <string name="warn_tc">Протибуксувальна система</string>
+    <string name="warn_oil">Тиск оливи</string>
+    <string name="warn_battery">Акумулятор</string>
     <string name="drive_timer_value">%1$.2f с</string>
     <string name="drive_timer_best_value">найкраще %1$.2f</string>
     <string name="drive_drift_value">%1$d°</string>
@@ -34,113 +32,110 @@
     <!-- Brand -->
 
     <!-- Welcome: connect card -->
-    <string name="menu_computer">КОМП’ЮТЕР</string>
     <string name="menu_not_connected">Ще не підключено</string>
-    <string name="menu_first_note">Перший пошук у мережі Wi-Fi 2,4 ГГц може тривати 2–3 хвилини. Далі — кілька секунд.</string>
     <string name="menu_saved_note">Останній використаний ПК</string>
-    <string name="menu_connect">ПІДКЛЮЧИТИ</string>
-    <string name="menu_find">ЗНАЙТИ ПК І ПІДКЛЮЧИТИ</string>
-    <string name="menu_other_ways">Інші способи:</string>
+    <string name="menu_connect">Підключити</string>
+    <string name="menu_find">Знайти ПК і підключити</string>
+    <string name="menu_usb">Підключити через USB</string>
+    <string name="toast_usb_tether">Увімкніть USB-модем, а не точку доступу вгорі. Потім поверніться сюди.</string>
     <string name="menu_qr">Сканувати QR</string>
     <string name="menu_code">Ввести код</string>
     <string name="menu_new_pc">Новий ПК</string>
     <string name="menu_control">Керування</string>
     <string name="menu_phase_saved">Пробуємо ваш ПК…</string>
     <string name="menu_phase_full">Пошук у мережі… це може тривати 2–3 хвилини</string>
-    <string name="menu_steps_title">Готово за 3 кроки</string>
-    <string name="menu_step_3">Натисніть кнопку праворуч</string>
+    <string name="menu_steps_title">Перевірте 3 речі</string>
     <string name="menu_same_wifi">Телефон і ПК мають бути в одній мережі Wi-Fi</string>
     <string name="connect_step_1">Запустіть BeamNG.drive на ПК</string>
     <string name="connect_step_2">Опції → Керування → Пристрої → увімкніть телефон</string>
-
-    <!-- Welcome: extras card -->
-
-    <!-- Welcome: actions -->
 
     <!-- Auto-connect (camera-free, sweeps the game\'s code space over Wi-Fi) -->
     <string name="toast_auto_connect_failed">BeamNG.drive не знайдено. У грі увімкніть Опції → Керування → Пристрої → використання телефона або планшета і тримайте телефон у тій самій мережі Wi-Fi.</string>
 
     <!-- Manual connect (camera-free fallback) -->
     <string name="manual_title">Підключення без сканування</string>
-    <string name="manual_hint">Найпростіше — кнопка «Підключити», код не потрібен. Інакше зробіть чітке фото QR-коду з гри й відкрийте його тут, або вставте посилання чи введіть 5-значний код, якщо він у вас є.</string>
+    <string name="manual_hint">Найпростіше натиснути «Підключити» в головному меню, код не потрібен. Ще можна зробити чітке фото QR-коду з гри й відкрити його тут, вставити посилання або ввести 5-значний код, якщо він у вас є.</string>
     <string name="manual_field">Посилання або код</string>
-    <string name="manual_connect">ПІДКЛЮЧИТИ</string>
-    <string name="manual_cancel">СКАСУВАТИ</string>
-    <string name="manual_or">— або —</string>
-    <string name="photo_button">ПРОЧИТАТИ QR З ФОТО</string>
-    <string name="toast_no_qr_in_photo">На фото немає QR-коду — зніміть ближче й чіткіше, лише сам QR.</string>
+    <string name="manual_connect">Підключити</string>
+    <string name="manual_cancel">Скасувати</string>
+    <string name="manual_or">або</string>
+    <string name="photo_button">Прочитати QR з фото</string>
+    <string name="toast_no_qr_in_photo">На фото немає QR-коду. Зніміть ближче й чіткіше, лише сам QR.</string>
 
     <!-- Setup guide screen -->
-    <string name="guide_eyebrow">ІНСТРУКЦІЯ</string>
     <string name="guide_title">Посібник з налаштування</string>
-    <string name="guide_intro">Ця сторінка показує ВАШІ справжні значення. Вводьте їх у гру точно як написано — без здогадок і знімків екрана.</string>
-    <string name="guide_ip_label">IP-АДРЕСА ТЕЛЕФОНА</string>
-    <string name="guide_ip_missing">— підключіть телефон до Wi-Fi (або увімкніть точку доступу), і адреса з’явиться тут —</string>
+    <string name="guide_intro">Це справжні значення вашого телефона. Введіть їх у гру точно так, як написано.</string>
+    <string name="guide_ip_label">IP-адреса телефона</string>
+    <string name="guide_ip_missing">Підключіть телефон до Wi-Fi або увімкніть на ньому точку доступу. Адреса з’явиться тут.</string>
     <string name="guide_value_address">Адреса</string>
     <string name="guide_value_port">Порт</string>
     <string name="guide_value_rate">Макс. частота оновлення</string>
 
-    <string name="guide_connect_title">1 · ПІДКЛЮЧЕННЯ — ОБОВ’ЯЗКОВО</string>
-    <string name="guide_connect_what">Перетворіть телефон на кермо, газ і гальмо для машини у грі.</string>
-    <string name="guide_connect_s1">Підключіть телефон до ТІЄЇ САМОЇ мережі Wi-Fi, що й ПК — та сама домашня мережа / роутер. Це єдине, що має бути правильно.</string>
-    <string name="guide_connect_s2">На ПК у BeamNG.drive: відкрийте Опції → Керування → Пристрої, знайдіть опцію використання телефона або планшета й увімкніть її. З’явиться QR-код — його можна ігнорувати.</string>
-    <string name="guide_connect_s3">Поверніться до застосунку й натисніть велику кнопку «ПІДКЛЮЧИТИ». Перший пошук у мережі Wi-Fi 2,4 ГГц може тривати 2–3 хвилини; далі підключення займає секунди. Без QR, без введення.</string>
-    <string name="guide_connect_s_note">Чому не QR: починаючи з v0.39 QR-код гри став надто щільним для більшості камер. Кнопка «Підключити» обходиться без камери й знаходить гру через Wi-Fi, тому працює на будь-якому телефоні.</string>
+    <string name="guide_connect_title">Підключення (обов’язково)</string>
+    <string name="guide_connect_what">Телефон стане кермом, газом і гальмом для машини у грі.</string>
+    <string name="guide_connect_s1">Підключіть телефон до тієї самої мережі Wi-Fi, що й ПК: та сама домашня мережа, той самий роутер. Це єдине, що має бути правильно.</string>
+    <string name="guide_connect_s2">На ПК у BeamNG.drive відкрийте Опції → Керування → Пристрої, знайдіть опцію використання телефона або планшета й поставте «Так». З’явиться QR-код. Його можна ігнорувати.</string>
+    <string name="guide_connect_s3">Поверніться до цього застосунку й натисніть «Підключити» в головному меню. Перший пошук у мережі Wi-Fi 2,4 ГГц може тривати 2–3 хвилини. Далі підключення займає секунди. Ні QR, ні код не потрібні.</string>
+    <string name="guide_connect_s_note">Починаючи з v0.39 QR-код гри надто щільний для більшості камер телефонів. Кнопка «Підключити» обходиться без камери й знаходить гру через Wi-Fi, тому працює на будь-якому телефоні.</string>
 
     <!-- Setup guide: alternative connection methods + where the code comes from -->
-    <string name="guide_ways_title">ІНШІ СПОСОБИ ПІДКЛЮЧЕННЯ</string>
+    <string name="guide_ways_title">Інші способи підключення</string>
     <string name="guide_ways_intro">Кнопка «Підключити» працює майже в усіх. Якщо гра не знаходиться (деякі мережі Wi-Fi це блокують), спробуйте один зі способів:</string>
-    <string name="guide_way_scan_t">A · Сканувати QR камерою</string>
-    <string name="guide_way_scan_b">Натисніть «Сканувати QR» і наведіть камеру телефона на QR-код на екрані ПК. Тримайте телефон рівно й досить близько — підключення відбудеться саме.</string>
-    <string name="guide_way_photo_t">B · Прочитати QR з фото</string>
-    <string name="guide_way_photo_b">Зробіть чітке фото QR-коду на екрані ПК зблизька. Потім натисніть «Ввести код» → «ПРОЧИТАТИ QR З ФОТО» й оберіть це фото. Застосунок прочитає його й підключиться.</string>
-    <string name="guide_way_code_t">C · Ввести 5-значний код</string>
-    <string name="guide_way_code_b">Лише якщо код у вас уже є. Де його взяти: наведіть БУДЬ-ЯКИЙ застосунок для QR — звичайну камеру або Google Lens — на QR-код гри. Відкриється посилання Google Play, яке закінчується на «#12345». Ці останні 5 цифр і Є ваш код. Введіть їх через «Ввести код».</string>
+    <string name="guide_way_scan_t">Сканувати QR камерою</string>
+    <string name="guide_way_scan_b">Натисніть «Сканувати QR» і наведіть камеру телефона на QR-код на екрані ПК. Тримайте телефон рівно й досить близько. Підключення відбудеться саме.</string>
+    <string name="guide_way_photo_t">Прочитати QR з фото</string>
+    <string name="guide_way_photo_b">Зробіть чітке фото QR-коду на екрані ПК зблизька. Потім натисніть «Ввести код» → «Прочитати QR з фото» й оберіть це фото. Застосунок прочитає його й підключиться.</string>
+    <string name="guide_way_code_t">Ввести 5-значний код</string>
+    <string name="guide_way_code_b">Якщо код у вас є, введіть його через «Ввести код». Щоб його дізнатися, наведіть будь-який застосунок для QR (звичайну камеру телефона або Google Lens) на QR-код гри. Відкриється посилання Google Play, яке закінчується на «#12345». Ці останні 5 цифр і є ваш код.</string>
 
-    <string name="guide_dash_title">2 · ЖИВА ПАНЕЛЬ ПРИЛАДІВ — ЗА БАЖАННЯМ</string>
-    <string name="guide_dash_what">Відкриває на екрані водіння: швидкість, оберти, передачу, пальне, температуру двигуна, наддув, справжні контрольні лампи (поворотники, дальнє світло, ручник, ABS, TC, олива, АКБ) і вібрацію при ударі.</string>
+    <string name="guide_dash_title">Прилади (за бажанням)</string>
+    <string name="guide_dash_what">Додає на екран водіння: поточну швидкість, оберти, передачу, пальне, температуру двигуна, наддув, справжні контрольні лампи (поворотники, дальнє світло, ручник, ABS, TC, олива, АКБ) і вібрацію при ударі.</string>
     <string name="guide_dash_s1">У грі (v0.39+): Опції → Розширені → Protocols</string>
     <string name="guide_dash_s2">Позначте «Підтримка зовнішніх спідометрів» (OutGauge) і введіть значення нижче</string>
-    <string name="guide_dash_s3">Перезавантажте машину один раз (Ctrl+R) — гра читає налаштування під час появи машини</string>
+    <string name="guide_dash_s3">Перезавантажте машину один раз (Ctrl+R). Гра читає це налаштування під час появи машини.</string>
 
-    <string name="guide_drift_title">3 · ВИМІРЮВАЧ ДРИФТУ — ЗА БАЖАННЯМ</string>
-    <string name="guide_drift_what">Показує кут заносу над спідометром під час ковзання та рекорд за сесію. Чудово поєднується з таймером 0–100 (вмикається в налаштуваннях застосунку).</string>
+    <string name="guide_drift_title">Дрифт-метр (за бажанням)</string>
+    <string name="guide_drift_what">Показує в реальному часі кут заносу над спідометром, поки машина ковзає, і ваш рекорд за сесію. Добре поєднується з таймером 0–100 (вмикається в налаштуваннях застосунку).</string>
     <string name="guide_drift_s1">У грі: Опції → Розширені → Protocols (там само)</string>
     <string name="guide_drift_s2">Позначте «MotionSim увімкнено» і введіть значення нижче</string>
     <string name="guide_drift_s3">Перезавантажте машину один раз (Ctrl+R)</string>
 
-    <string name="guide_trouble_title">ВИРІШЕННЯ ПРОБЛЕМ</string>
+    <string name="guide_trouble_title">Вирішення проблем</string>
     <string name="guide_trouble_1">Нічого не надходить? Дозвольте BeamNG.drive у брандмауері Windows.</string>
-    <string name="guide_trouble_2">Гостьовий Wi-Fi і мережі готелів часто не дають телефону спілкуватися з ПК — використовуйте власну мережу або точку доступу телефона.</string>
+    <string name="guide_trouble_2">Гостьові мережі та Wi-Fi в готелях часто не дають телефону зв’язатися з ПК. Використовуйте власну мережу або точку доступу телефона.</string>
     <string name="guide_trouble_3">Роутер видав телефону нову IP-адресу? Перевірте цю сторінку, оновіть адресу у грі, потім Ctrl+R.</string>
-    <string name="guide_trouble_4">Прилади завмерли після оновлення гри? Позначте опції знову — налаштування іноді скидаються.</string>
-    <string name="guide_trouble_5">Немає роутера? Увімкніть точку доступу на телефоні, підключіть до неї ПК і використовуйте адресу, показану вгорі сторінки.</string>
+    <string name="guide_trouble_4">Прилади завмерли після оновлення гри? Позначте опції знову. Налаштування іноді скидаються.</string>
+    <string name="guide_trouble_5">Немає роутера? Увімкніть точку доступу на телефоні, підключіть до неї ПК і використовуйте адресу, показану на цій сторінці.</string>
     <string name="guide_trouble_6">Прилади порожні в режимі розділеного екрана? Гра там вимикає потік даних. З модом RemoteControlPro 2.5 або новішим кожен телефон усе одно отримує прилади своєї машини.</string>
-    <string name="guide_trouble_7">Телефон і ПК мають бути в одній мережі: їхні IP-адреси починаються з тих самих трьох чисел (192.168.0.x і 192.168.31.x — різні мережі). У будинках із кількома роутерами так буває часто. Підключіть обидва до одного Wi-Fi або ввімкніть мобільну точку доступу ПК і підключіть до неї телефон.</string>
-    <string name="guide_trouble_8">Гра показує замок брандмауера поруч із «Використовувати телефон або планшет»? Вона перевіряє лише один раз, коли ви вмикаєте опцію, і потім не оновлюється. Вимкніть і ввімкніть знову, щоб перевірити; головне, чи підключається телефон.</string>
+    <string name="guide_trouble_7">Телефон і ПК мають бути в одній мережі. Це видно з IP-адрес: перші три числа збігаються (192.168.0.x і 192.168.31.x належать до різних мереж). У будинку з кількома роутерами вони часто опиняються в різних мережах. Підключіть обидва до одного Wi-Fi або ввімкніть мобільну точку доступу ПК і підключіть до неї телефон.</string>
+    <string name="guide_trouble_8">Гра показує замок брандмауера поруч із «Використовувати телефон або планшет»? Вона перевіряє лише один раз, коли ви вмикаєте опцію, і потім не оновлює результат. Вимкніть її та ввімкніть знову, щоб перевірити ще раз. Якщо телефон підключається, на замок можна не зважати.</string>
+    <string name="guide_trouble_9">Кермо реагує із затримкою або Wi-Fi поганий? Скористайтеся USB-кабелем: підключіть телефон до ПК, увімкніть USB-модем у налаштуваннях точки доступу телефона й натисніть «Підключити». Якщо Wi-Fi на телефоні вимкнено, ПК може витрачати мобільний трафік.</string>
+    <string name="guide_trouble_10">Хочете, щоб USB-модем вмикався сам? У параметрах розробника Android один раз виберіть USB-модем у пункті «Стандартна конфігурація USB». На телефонах із цим параметром він вмикатиметься сам з будь-яким кабелем і на будь-якому комп\'ютері.</string>
 
     <!-- Scanner -->
-    <string name="scan_hint">Наведіть на код із гри — підключення відбудеться автоматично</string>
+    <string name="scan_hint">Наведіть на код із гри. Підключення відбудеться автоматично.</string>
 
     <!-- Connection / status -->
     <string name="connecting_dialog_title">Підключення до BeamNG.drive</string>
     <string name="status_connected">Підключено</string>
     <string name="status_no_telemetry">Немає даних приладів</string>
-    <string name="toast_no_connection">Немає підключення — спершу підключіться з головного меню</string>
+    <string name="toast_no_connection">Немає підключення. Спершу підключіться з головного меню.</string>
     <string name="toast_invalid_qr">Неправильний QR-код</string>
     <string name="toast_invalid_qr_format">Неправильний формат QR-коду</string>
-    <string name="toast_wifi_required">Телефон і ПК мають бути в одній мережі Wi-Fi — або ПК підключено до точки доступу телефона</string>
+    <string name="toast_wifi_required">Телефон і ПК мають бути в одній мережі Wi-Fi, у точці доступу телефона або з\'єднані USB-кабелем з увімкненим USB-модемом</string>
 
     <!-- Settings -->
-    <string name="settings_language">МОВА</string>
+    <string name="settings_language">Мова</string>
+    <string name="settings_usb_auto">Підключатися через USB автоматично</string>
+    <string name="settings_usb_auto_sub">З модом: підключається сам, коли під\'єднано USB-кабель, увімкнено USB-модем і відкрито головне меню.</string>
     <string name="percent_value">%1$d %%</string>
-    <string name="settings_theme">ТЕМА</string>
+    <string name="settings_theme">Тема</string>
     <string name="theme_dark">Темна</string>
     <string name="theme_light">Світла</string>
     <string name="theme_system">Системна</string>
     <string name="settings_guide_sub">Крок за кроком, з вашими значеннями</string>
     <string name="settings_about_sub">Версія від спільноти на основі застосунку Remote Control від BeamNG. Не пов’язана з BeamNG GmbH.</string>
-    <string name="settings_haptics_when">КОЛИ ВІБРУЄ</string>
+    <string name="settings_haptics_when">Коли вібрує</string>
     <string name="haptic_gear">Зміна передачі</string>
     <string name="haptic_gear_sub">Короткий клац при кожному перемиканні</string>
     <string name="haptic_impact">Удар</string>
@@ -161,7 +156,7 @@
     <string name="control_gyro_sub">Нахиляйте телефон як кермо</string>
     <string name="control_slider_sub">Крутіть кермо на екрані пальцем</string>
     <string name="control_buttons_sub">Утримуйте ◀ і ▶ на екрані</string>
-    <string name="settings_dash_layout">ВИГЛЯД ПАНЕЛІ</string>
+    <string name="settings_dash_layout">Вигляд панелі</string>
     <string name="dash_modern">Модерн</string>
     <string name="dash_classic">Класика</string>
     <string name="dash_race">Гонка</string>
@@ -170,7 +165,8 @@
     <string name="dash_cockpit">Кокпіт</string>
     <string name="dash_drift">Дрифт</string>
     <string name="dash_telemetry">Телеметрія</string>
-    <string name="settings_wheel_style">КЕРМО</string>
+    <string name="dash_cabin">Салон</string>
+    <string name="settings_wheel_style">Кермо</string>
     <string name="wheel_sport">Спорт</string>
     <string name="wheel_gt">GT</string>
     <string name="wheel_formula">Формула</string>
@@ -184,15 +180,15 @@
     <string name="settings_self_align">Кермо слідує за авто</string>
     <string name="settings_self_align_sub">Відпустіть кермо на екрані в заносі, і воно саме контрить, як справжнє. Потрібен MotionSim у грі або мод 2.5+</string>
     <string name="settings_wheel_return">Сила повернення керма</string>
-    <string name="settings_wheel_return_sub">Наскільки сильно відпущене кермо тягне назад — як сила зворотного зв’язку в ігровому кермі</string>
+    <string name="settings_wheel_return_sub">Наскільки сильно відпущене кермо тягне назад, як сила зворотного зв’язку в ігровому кермі</string>
     <string name="settings_wheel_size">Розмір керма</string>
     <string name="settings_wheel_size_sub">Зменште кермо на екрані, щоб палець не зісковзував</string>
-    <string name="settings_pedals_heading">ПЕДАЛІ</string>
-    <string name="settings_layout_heading">РОЗТАШУВАННЯ</string>
-    <string name="mod_look_heading">ОГЛЯД НАВКОЛО</string>
-    <string name="walk_move_heading">РУХ</string>
-    <string name="walk_look_heading">ОГЛЯД</string>
-    <string name="settings_control_type">ТИП КЕРУВАННЯ</string>
+    <string name="settings_pedals_heading">Педалі</string>
+    <string name="settings_layout_heading">Розташування</string>
+    <string name="mod_look_heading">Огляд навколо</string>
+    <string name="walk_move_heading">Рух</string>
+    <string name="walk_look_heading">Огляд</string>
+    <string name="settings_control_type">Тип керування</string>
     <string name="control_buttons">Стрілки</string>
     <string name="control_slider">Кермо</string>
     <string name="control_gyro">Нахил телефона</string>
@@ -211,18 +207,18 @@
     <string name="settings_perf_timer">Таймер 0–100</string>
     <string name="settings_perf_timer_sub">Час розгону на панелі, найкращий результат за сесію</string>
     <string name="settings_analog_pedals">Аналогові педалі</string>
-    <string name="settings_analog_pedals_sub">Педаль слідує за пальцем — потрібен мод RemoteControlPro</string>
+    <string name="settings_analog_pedals_sub">Педаль слідує за положенням пальця. Потрібен мод RemoteControlPro</string>
 
     <!-- RemoteControlPro mod -->
-    <string name="mod_key_lights">ФАРИ</string>
+    <string name="mod_key_lights">Фари</string>
     <string name="mod_key_fog">ПТФ</string>
-    <string name="mod_key_recover">ПОВЕРН.</string>
-    <string name="mod_key_horn">СИГНАЛ</string>
-    <string name="mod_key_handbrake">РУЧНИК</string>
+    <string name="mod_key_recover">Поверн.</string>
+    <string name="mod_key_horn">Сигнал</string>
+    <string name="mod_key_handbrake">Ручник</string>
     <string name="settings_sec_mod">Мод</string>
     <string name="mod_status_title">Мод RemoteControlPro</string>
-    <string name="mod_status_never">Поки не виявлено. Мод необов\'язковий: без нього все інше працює як раніше.</string>
-    <string name="mod_status_seen">Останнє підключення: %1$s · мод %2$s</string>
+    <string name="mod_status_never">Поки не виявлено. Мод необов\'язковий. Усе інше працює і без нього.</string>
+    <string name="mod_status_seen">Останнє підключення: %1$s, мод %2$s</string>
     <string name="mod_what_title">Що додає мод</string>
     <string name="mod_what_1">Підключення приблизно за секунду, без коду та QR</string>
     <string name="mod_what_2">Перемикання передач, ручник і сигнал на екрані керування</string>
@@ -238,7 +234,7 @@
     <string name="mod_show_shift">Передачі</string>
     <string name="mod_show_shift_sub">− і + біля педалей</string>
     <string name="mod_show_handbrake">Ручник</string>
-    <string name="mod_show_handbrake_sub">Над педалями: торкніться, щоб затягнути, ще раз — щоб відпустити</string>
+    <string name="mod_show_handbrake_sub">Над педалями: торкніться, щоб затягнути, і ще раз, щоб відпустити</string>
     <string name="mod_show_horn">Сигнал</string>
     <string name="mod_show_horn_sub">Під кермом</string>
     <string name="mod_show_lights">Світло й повороти</string>
@@ -250,21 +246,21 @@
     <string name="guide_tab_drift">Дрифт-метр</string>
     <string name="guide_tab_mod">Мод</string>
     <string name="guide_tab_trouble">Вирішення проблем</string>
-    <string name="guide_mod_title">4 · МОД REMOTECONTROLPRO — ЗА БАЖАННЯМ</string>
-    <string name="guide_mod_what">Невелике доповнення до гри. Застосунок працює і без нього; з модом телефон уміє те, чого не вміє вбудований у гру пульт.</string>
-    <string name="guide_mod_without_title">БЕЗ МОДА</string>
-    <string name="guide_mod_with_title">ЯКЩО ДОДАТИ МОД</string>
+    <string name="guide_mod_title">Мод RemoteControlPro (за бажанням)</string>
+    <string name="guide_mod_what">Невелике доповнення до гри. Застосунок працює і без нього. З модом телефон уміє те, чого не вміє вбудований у гру пульт для телефона.</string>
+    <string name="guide_mod_without_title">Без мода</string>
+    <string name="guide_mod_with_title">З модом</string>
     <string name="guide_mod_without_1">Кермо, газ і гальмо</string>
     <string name="guide_mod_without_2">Під час підключення шукається код гри: першого разу це може тривати 2–3 хвилини</string>
     <string name="guide_mod_without_3">Тахометр вгадує червону зону; кермо на екрані завжди повертається однаково</string>
-    <string name="guide_mod_gauges_note">З модом 2.5 або новішим прилади, вібрація і дрифт-метр теж ідуть від мода; розділи 2 і 3 потрібні лише без нього.</string>
+    <string name="guide_mod_gauges_note">З модом 2.5 або новішим прилади, вібрація і дрифт-метр теж ідуть від мода. Розділи «Прилади» і «Дрифт-метр» потрібні лише без нього.</string>
 
     <!-- Mod 2.1: vehicle keys -->
-    <string name="mod_key_doors">ДВЕРІ</string>
+    <string name="mod_key_doors">Двері</string>
     <string name="mod_what_6">Режим їзди / ESC, повний привід, понижена передача, блокування диференціала, закис азоту та двері</string>
-    <string name="mod_what_7">Кермо зі зворотним зв’язком: відпустіть кермо — і авто саме крутить його, як на ігровому кермі</string>
+    <string name="mod_what_7">Кермо зі зворотним зв’язком: відпустіть кермо, і авто саме крутить його, як на ігровому кермі</string>
     <string name="mod_what_8">Кнопки камери, автомат/ручна коробка, скидання, пауза, карта та взаємодія; огляд проведенням по приладах</string>
-    <string name="guide_mod_without_4">Відпущене кермо повертається за оцінкою, а не за реальними силами авто</string>
+    <string name="guide_mod_without_4">Коли ви відпускаєте кермо на екрані, його повернення лише приблизно передає реальні сили авто</string>
     <string name="mod_vehicle_title">Кнопки автомобіля (друга сторінка)</string>
     <string name="mod_vehicle_note">Відкриваються кнопкою ⋯ у кінці ряду. Кнопка з\'являється лише на авто, де є ця система. Потрібен мод 2.1 або новіший.</string>
     <string name="mod_show_drive_mode">Режим їзди / ESC</string>
@@ -294,39 +290,37 @@
     <string name="settings_pedals_together">Поруч</string>
     <string name="settings_pedals_split">Гальмо ліворуч, газ праворуч</string>
     <string name="settings_handbrake_style">Кнопка ручника</string>
-    <string name="settings_handbrake_style_sub">З фіксацією — увімкнено, доки не натиснете знову; утримання — тягне, лише поки палець на кнопці, для дрифту</string>
-    <string name="settings_handbrake_latch">Натиснув — увімк., натиснув — вимк.</string>
+    <string name="settings_handbrake_style_sub">З фіксацією: увімкнено, доки не натиснете знову. Утримання: тягне, лише поки палець на кнопці, для дрифту</string>
+    <string name="settings_handbrake_latch">Натискання вмик. і вимик.</string>
     <string name="settings_handbrake_hold">Утримувати</string>
     <string name="settings_horn_place">Сигнал</string>
     <string name="settings_horn_place_sub">Де сигнал: кнопка під кермом, центр керма або обидва</string>
     <string name="settings_horn_key">Кнопка під кермом</string>
     <string name="settings_horn_hub">Центр керма</string>
     <string name="settings_horn_both">Обидва</string>
-    <string name="mod_key_map">КАРТА</string>
+    <string name="mod_key_map">Карта</string>
     <string name="mod_show_map">Карта</string>
     <string name="mod_show_map_sub">Відкриває й закриває велику карту. Потрібен мод 2.3</string>
-    <string name="mod_key_menu">МЕНЮ</string>
+    <string name="mod_key_menu">Меню</string>
     <string name="mod_show_menu">Керування меню</string>
     <string name="mod_show_menu_sub">Відкриває меню гри й перетворює телефон на пульт меню: стрілки, вибір, назад і вкладки. Потрібен мод 2.4</string>
-    <string name="menu_pad_title">Меню гри · мод RemoteControlPro</string>
-    <string name="menu_pad_menu">МЕНЮ</string>
-    <string name="menu_pad_tab_left">◀ ВКЛ.</string>
-    <string name="menu_pad_tab_right">ВКЛ. ▶</string>
-    <string name="menu_pad_ok">ВИБРАТИ</string>
-    <string name="menu_pad_back">НАЗАД</string>
-    <string name="menu_pad_close">ДО ВОДІННЯ</string>
+    <string name="menu_pad_menu">Меню</string>
+    <string name="menu_pad_tab">Вкладка</string>
+    <string name="menu_pad_ok">Вибрати</string>
+    <string name="menu_pad_back">Назад</string>
+    <string name="menu_pad_close">До водіння</string>
     <string name="mod_what_10">Керуйте меню гри з телефона: стрілки, вибір, назад і вкладки</string>
     <string name="mod_what_12">Розділений екран: кожен телефон отримує прилади своєї машини і показує колір свого гравця</string>
     <string name="mod_what_11">Прилади, вібрація і дрифт-метр без налаштування OutGauge чи MotionSim у грі</string>
     <string name="guide_stream_mod">У вас є мод RemoteControlPro (2.5 або новіший)? Тоді це працює саме, і в режимі розділеного екрана теж, а ці кроки можна пропустити. Вони потрібні для гри без мода.</string>
-    <string name="mod_key_walk">ПІШКИ</string>
+    <string name="mod_key_walk">Пішки</string>
     <string name="mod_show_walk">Режим ходьби</string>
     <string name="mod_show_walk_sub">Вийти з авто й сісти назад. Пішки телефон перемикається на екран ходьби. Потрібен мод 2.3</string>
     <string name="mod_what_9">Пішки телефон стає екраном ходьби: стік для ходьби, проведіть праворуч, щоб роззирнутися, кнопки стрибка, присіду й посадки</string>
     <string name="walk_title">Екран ходьби</string>
-    <string name="walk_note">З’являється сам, коли ви виходите з авто: стік ліворуч — ходьба, проведіть праворуч — огляд.</string>
+    <string name="walk_note">З’являється сам, коли ви виходите з авто: стік ліворуч для ходьби, а провівши пальцем праворуч, ви роззираєтеся.</string>
     <string name="walk_stick">Стік ходьби</string>
-    <string name="walk_stick_sub">Яким пальцем іти; зона огляду й кнопки — з іншого боку</string>
+    <string name="walk_stick_sub">Яким пальцем іти; зона огляду й кнопки будуть з іншого боку</string>
     <string name="walk_stick_left">Ліворуч</string>
     <string name="walk_stick_right">Праворуч (для шульг)</string>
     <string name="walk_sprint">Біг</string>
@@ -335,40 +329,75 @@
     <string name="walk_sprint_key_option">Окрема кнопка</string>
     <string name="walk_look">Швидкість огляду</string>
     <string name="walk_look_sub">Наскільки повертає камеру рух пальця праворуч</string>
-    <string name="walk_key_jump">СТРИБОК</string>
-    <string name="walk_key_crouch">ПРИСІСТИ</string>
-    <string name="walk_key_sprint">БІГ</string>
-    <string name="walk_key_enter">СІСТИ</string>
+    <string name="walk_key_jump">Стрибок</string>
+    <string name="walk_key_crouch">Присісти</string>
+    <string name="walk_key_sprint">Біг</string>
+    <string name="walk_key_enter">Сісти</string>
     <string name="walk_hint_move">Торкніться, щоб іти</string>
     <string name="walk_hint_look">Проведіть, щоб роззирнутися</string>
     <string name="settings_sec_walk">Ходьба</string>
     <string name="walk_mod_note">Потрібен мод RemoteControlPro версії 2.3 або новіший. Вбудований пульт гри ходити не вміє.</string>
-    <string name="walk_mod_badge">Ходьба · мод RemoteControlPro</string>
+    <string name="walk_mod_badge">Ходьба (мод RemoteControlPro)</string>
     <string name="walk_crouch">Присід</string>
     <string name="walk_crouch_sub">Як працює кнопка присіду</string>
     <string name="walk_crouch_hold">Утримувати</string>
-    <string name="walk_crouch_toggle">Натиснув — присів, натиснув — встав</string>
+    <string name="walk_crouch_toggle">Натискання вмик. і вимик.</string>
     <string name="walk_invert">Інвертувати огляд</string>
-    <string name="walk_invert_sub">Проведіть угору — дивиться вниз, як штурвал</string>
+    <string name="walk_invert_sub">Проводите вгору, і камера дивиться вниз, як зі штурвалом літака</string>
     <string name="walk_gyro">Наведення поворотом телефона</string>
     <string name="walk_gyro_sub">Повертайте телефон, щоб роззиратися; проведення теж працює</string>
     <string name="walk_gyro_speed">Швидкість повороту</string>
     <string name="walk_gyro_speed_sub">Наскільки поворот телефона повертає камеру</string>
-    <string name="walk_keys_title">КНОПКИ НА ЕКРАНІ ХОДЬБИ</string>
+    <string name="walk_keys_title">Кнопки на екрані ходьби</string>
     <string name="walk_show_interact">Взаємодія</string>
     <string name="walk_show_interact_sub">Запускає місії, завдання й таксі, до яких ви підійшли</string>
     <string name="walk_show_view">Наближення</string>
     <string name="walk_show_view_sub">Звужує огляд, щоб бачити вдалину, як бінокль; натисніть ще раз, щоб повернути</string>
-    <string name="walk_key_interact">ДІЯ</string>
-    <string name="walk_key_view">ЗУМ</string>
-    <string name="mod_key_interact">ДІЯ</string>
+    <string name="walk_key_interact">Дія</string>
+    <string name="walk_key_view">Зум</string>
+    <string name="mod_key_interact">Дія</string>
     <string name="mod_show_interact">Взаємодія</string>
     <string name="mod_show_interact_sub">Запускає місію чи завдання поруч із вами. Потрібен мод 2.3</string>
     <string name="mod_look_drag">Огляд з авто</string>
     <string name="mod_look_drag_sub">Проведіть по приладах, щоб повернути камеру; гра сама поверне її. Потрібен мод 2.3</string>
-    <string name="mod_key_camera">КАМЕРА</string>
+    <string name="mod_key_camera">Камера</string>
     <string name="mod_key_gearbox">A / M</string>
-    <string name="mod_key_reset">СКИНУТИ</string>
-    <string name="mod_key_pause">ПАУЗА</string>
+    <string name="mod_key_reset">Скинути</string>
+    <string name="mod_key_pause">Пауза</string>
+
+    <string name="mod_key_slow_mo">Уповільн.</string>
+    <string name="mod_key_cruise">Круїз</string>
+    <string name="drive_clutch">Зчеплення</string>
+    <string name="drive_gforce">G-СИЛИ</string>
+    <string name="banner_reconnecting">З’єднання втрачено. Повторне підключення…</string>
+    <string name="banner_disconnect">Відключитися</string>
+    <string name="settings_presets_heading">Швидкі профілі</string>
+    <string name="preset_daily">На щодень</string>
+    <string name="preset_daily_sub">Панель «Модерн», кермо «Спорт»</string>
+    <string name="preset_drift">Дрифт</string>
+    <string name="preset_drift_sub">Панель «Дрифт», ручник з утриманням, FFB 130%</string>
+    <string name="preset_race">Гонка</string>
+    <string name="preset_race_sub">Панель «Гонка», кермо «Формула», 0-100 і G-сили</string>
+    <string name="preset_offroad">Бездоріжжя</string>
+    <string name="preset_offroad_sub">Панель «Класика», кермо «Вантажівка», кнопки 4WD</string>
+    <string name="settings_steering_smoothing">Згладжування кермування</string>
+    <string name="settings_steering_smoothing_sub">Що вище значення, то менше дрібне тремтіння при кермуванні нахилом</string>
+    <string name="settings_gforce">Індикатор G-сил</string>
+    <string name="settings_gforce_sub">Показує в реальному часі кульку бічних і гальмівних G-сил (потрібен MotionSim або мод 2.5)</string>
+    <string name="mod_show_clutch">Зчеплення</string>
+    <string name="mod_show_clutch_sub">Додає під кермом кнопку зчеплення для механічної коробки: вичавлено, поки ви її тримаєте</string>
+    <string name="mod_show_slow_mo">Уповільнення часу</string>
+    <string name="mod_show_slow_mo_sub">Вмикає та вимикає уповільнення часу. Потрібен мод 2.6</string>
+    <string name="mod_show_cruise">Круїз-контроль</string>
+    <string name="mod_show_cruise_sub">Утримує поточну швидкість або перестає її тримати. Потрібен мод 2.6</string>
+    <string name="settings_shift_style">Перемикач передач</string>
+    <string name="shift_paddles">Пелюстки</string>
+    <string name="shift_carbon">Карбон</string>
+    <string name="shift_keys">Кнопки</string>
+    <string name="mod_key_order_title">Порядок ігрових кнопок</string>
+    <string name="mod_key_order_sub">Підніміть улюблені ігрові кнопки вгору, щоб вони залишалися на першій сторінці</string>
+    <string name="mod_key_order_reset">Скинути порядок</string>
+    <string name="walk_gyro_smoothing">Згладжування наведення гіроскопом</string>
+    <string name="walk_gyro_smoothing_sub">Зменшує тремтіння рук при наведенні поворотом телефона</string>
 
 </resources>

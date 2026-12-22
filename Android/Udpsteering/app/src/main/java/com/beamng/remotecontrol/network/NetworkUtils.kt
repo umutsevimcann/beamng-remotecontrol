@@ -11,12 +11,102 @@ import java.io.IOException
 import java.net.DatagramSocket
 import java.net.Inet4Address
 import java.net.InetAddress
+import java.net.InterfaceAddress
 import java.net.NetworkInterface
 import java.net.SocketException
 import java.util.Locale
 
 /** Small helpers shared by the welcome screen and the QR/connect flow. */
 object NetworkUtils {
+
+    /**
+     * One network the game PC may be on. [network] is what sockets get pinned to
+     * (null = unpinned, the kernel routes by subnet). [fast] = takes the quick
+     * broadcast sweep (see UdpDiscovery.sweep).
+     */
+    data class GameLan(
+        val address: InetAddress,
+        val broadcast: InetAddress,
+        val network: Network?,
+        val usb: Boolean,
+        val fast: Boolean,
+    )
+
+    /**
+     * The networks to look for the game on, best first: the USB cable (USB
+     * tethering) when it is up, then Wi-Fi or the phone's hotspot. Both are
+     * returned because the cable may lead to a different computer.
+     */
+    fun gameLans(context: Context): List<GameLan> {
+        val lans = ArrayList<GameLan>(2)
+        usbLan()?.let { lans += it }
+        val local = localInetAddress(wifiIpv4String(context))
+        val broadcast = local?.let { broadcastAddress(it) }
+        if (local != null && broadcast != null) {
+            // Network is null on hotspot (no Wi-Fi client network): sockets stay
+            // unpinned and route by subnet, which is the hotspot interface.
+            lans += GameLan(local, broadcast, wifiNetwork(context), usb = false, fast = isWifi5Ghz(context))
+        }
+        return lans
+    }
+
+    /** The USB cable's network, or null when USB tethering is off. */
+    fun usbLan(): GameLan? {
+        val usb = usbInterfaceAddress() ?: return null
+        return broadcastOf(usb)?.let { GameLan(usb.address, it, network = null, usb = true, fast = true) }
+    }
+
+    /**
+     * Pins [socket] for talking to [host]: to Wi-Fi as before, except when [host]
+     * is at the other end of the USB cable. Pinned to Wi-Fi, those packets would
+     * never reach the cable.
+     */
+    fun bindForHost(context: Context, host: InetAddress, socket: DatagramSocket) {
+        val usb = usbInterfaceAddress()
+        if (usb != null && inSubnet(host, usb.address, usb.networkPrefixLength.toInt())) return
+        bindToNetwork(wifiNetwork(context), socket)
+    }
+
+    /** IPv4 of the USB tethering interface, or null when tethering is off. */
+    private fun usbInterfaceAddress(): InterfaceAddress? {
+        try {
+            for (iface in NetworkInterface.getNetworkInterfaces() ?: return null) {
+                if (!isUsbTether(iface.name) || !iface.isUp) continue
+                iface.interfaceAddresses.firstOrNull { it.address is Inet4Address }?.let { return it }
+            }
+        } catch (e: SocketException) {
+            Log.w("NetworkUtils", "Could not list interfaces", e)
+        }
+        return null
+    }
+
+    private fun broadcastOf(address: InterfaceAddress): InetAddress? =
+        address.broadcast ?: directedBroadcast(address.address, address.networkPrefixLength.toInt())
+
+    /** USB tethering interfaces: rndis0, ncm0 or usb0 depending on vendor and Android version. */
+    internal fun isUsbTether(name: String): Boolean {
+        val lower = name.lowercase(Locale.US)
+        return USB_IFACE_PREFIXES.any { lower.startsWith(it) }
+    }
+
+    /** Last address of the subnet, for interfaces that do not report their broadcast address. */
+    internal fun directedBroadcast(address: InetAddress, prefix: Int): InetAddress? {
+        val bytes = address.address
+        if (bytes.size != 4 || prefix !in 1..30) return null
+        for (bit in prefix until 32) bytes[bit / 8] = (bytes[bit / 8].toInt() or (0x80 shr (bit % 8))).toByte()
+        return InetAddress.getByAddress(bytes)
+    }
+
+    /** Are both IPv4 addresses in the same /[prefix] network? */
+    internal fun inSubnet(a: InetAddress, b: InetAddress, prefix: Int): Boolean {
+        val x = a.address
+        val y = b.address
+        if (x.size != 4 || y.size != 4 || prefix !in 1..32) return false
+        return (0 until prefix).all { bit ->
+            val mask = 0x80 shr (bit % 8)
+            (x[bit / 8].toInt() and mask) == (y[bit / 8].toInt() and mask)
+        }
+    }
 
     /**
      * The device's active Wi-Fi [Network], or null if none.
@@ -71,12 +161,28 @@ object NetworkUtils {
     }
 
     /**
-     * The phone's IPv4 on the LAN the game is on: the Wi-Fi client address, or —
-     * when the phone itself is the hotspot the PC joined — the hotspot address
-     * (WifiManager reports 0 in that case). Null if neither exists.
+     * The address to type into the game's settings, for a PC at [host] (null = not
+     * connected yet). With the USB network up the phone has two addresses and only one
+     * reaches the PC: the one on the PC's side, or both, labelled, when that is unknown.
+     * Without a Wi-Fi client address it is the phone's hotspot (WifiManager reports 0
+     * then). Null if there is no address at all.
      */
-    fun phoneIpv4String(context: Context): String? =
-        wifiIpv4String(context) ?: localInetAddress()?.hostAddress
+    fun phoneIpv4String(context: Context, host: InetAddress?): String? {
+        val usb = usbInterfaceAddress()
+        return phoneAddressFor(
+            usb = usb?.address?.hostAddress,
+            wifi = wifiIpv4String(context) ?: localInetAddress()?.hostAddress,
+            hostOnUsb = if (host == null || usb == null) null else inSubnet(host, usb.address, usb.networkPrefixLength.toInt()),
+        )
+    }
+
+    /** [hostOnUsb]: is the PC at the other end of the cable; null = not known. */
+    internal fun phoneAddressFor(usb: String?, wifi: String?, hostOnUsb: Boolean?): String? = when {
+        usb == null || wifi == null -> usb ?: wifi
+        hostOnUsb == null -> "$wifi (Wi-Fi)\n$usb (USB)"
+        hostOnUsb -> usb
+        else -> wifi
+    }
 
     /**
      * IPv4 of the Wi-Fi client or hotspot interface (one that has a broadcast
@@ -105,6 +211,7 @@ object NetworkUtils {
     }
 
     private val LAN_IFACE_PREFIXES = listOf("wlan", "swlan", "ap", "softap", "eth")
+    private val USB_IFACE_PREFIXES = listOf("rndis", "ncm", "usb")
 
     /**
      * True only when the phone is a Wi-Fi client on the 5/6 GHz band. Auto-connect

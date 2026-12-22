@@ -3,6 +3,7 @@ package com.beamng.remotecontrol.ui.drive
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,13 +35,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import com.beamng.remotecontrol.R
 import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.settings.SettingsManager
+import com.beamng.remotecontrol.ui.GearButton
 import com.beamng.remotecontrol.ui.TelemetryUiState
+import com.beamng.remotecontrol.ui.dash.CabinLeather
 import com.beamng.remotecontrol.ui.dash.DashArea
 import com.beamng.remotecontrol.ui.dash.DashLayout
 import com.beamng.remotecontrol.ui.dash.DashState
@@ -72,6 +77,7 @@ fun DriveScreen(
     controlType: Int,
     dashboardOnly: Boolean,
     perfTimerEnabled: Boolean,
+    showGForce: Boolean = false,
     analogPedals: Boolean,
     splitPedals: Boolean,
     layout: DashLayout,
@@ -79,11 +85,15 @@ fun DriveScreen(
     mod: ModControls?,
     wheelLockDeg: Float,
     wheelStyle: WheelStyle,
+    pedalStyle: PedalStyle,
+    shiftStyle: ShiftStyle,
     /** 0.6..1: the on-screen wheel's size against the largest that fits. */
     wheelScale: Float,
     wheelRest: (() -> Float)?,
     wheelRestStrength: () -> Float,
     wheelGameAngle: () -> Float?,
+    /** The game is about to send, or sends, the angles of a released wheel. */
+    wheelGameTurnsIt: () -> Boolean = { false },
     onWheelHeld: (Boolean) -> Unit,
     /** Non-null: dragging the gauges turns the camera (mod 2.3+), in dp. */
     onLookDrag: ((Float, Float) -> Unit)?,
@@ -94,12 +104,20 @@ fun DriveScreen(
     onSteerRight: (Boolean) -> Unit,
     onWheel: (Float) -> Unit,
     onWheelRelease: () -> Unit,
+    onNextDash: (() -> Unit)? = null,
     onOpenSettings: () -> Unit,
     onOpenGuide: () -> Unit = {},
 ) {
+    // Keep the physical driving layout left-to-right even in RTL locales (Arabic),
+    // so steering and brake/gas positions remain predictable; mirrored handles left-handedness.
+    val cabin = layout == DashLayout.CABIN
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, LocalPhysicalKeys provides cabin) {
+    if (cabin) CabinLeather(Modifier.fillMaxSize())
     // Background runs under the display cutout; content stays clear of it.
     BoxWithConstraints(
-        Modifier.fillMaxSize().background(screenBackground()).windowInsetsPadding(WindowInsets.displayCutout),
+        Modifier.fillMaxSize()
+            .then(if (cabin) Modifier else Modifier.background(screenBackground()))
+            .windowInsetsPadding(WindowInsets.displayCutout),
     ) {
         val w = maxWidth
         val h = maxHeight
@@ -138,12 +156,24 @@ fun DriveScreen(
                         look(drag.x / density, drag.y / density)
                     }
                 }
-                DashArea(
-                    layout,
-                    DashState(telemetry, metricUnits, perfTimerEnabled, telemetry.rpmScale),
-                    u,
-                    Modifier.fillMaxWidth().weight(1f).then(lookModifier),
-                )
+                val dashTapModifier = if (onNextDash == null) Modifier else Modifier.pointerInput(onNextDash) {
+                    detectTapGestures(onDoubleTap = { onNextDash() })
+                }
+                Row(
+                    Modifier.fillMaxWidth().weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(u * 2f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DashArea(
+                        layout,
+                        DashState(telemetry, metricUnits, perfTimerEnabled, telemetry.rpmScale),
+                        u,
+                        Modifier.weight(1f).fillMaxHeight().then(lookModifier).then(dashTapModifier),
+                    )
+                    if (showGForce && telemetry.hasMotion) {
+                        GForceMeter(telemetry.gLat, telemetry.gLong, telemetry.gPeak, u) { telemetry.gPeak = 0f }
+                    }
+                }
                 if (!dashboardOnly && mod != null && (mod.showLights || mod.showVehicle || mod.showGame)) {
                     ModKeyRow(mod, telemetry, keyPage, { keyPage = it }, u, Modifier.fillMaxWidth().height(u * 11))
                 }
@@ -160,7 +190,7 @@ fun DriveScreen(
             }
         } else {
             val steerSide: @Composable RowScope.() -> Unit = {
-                val wheelKeys = mod != null && (mod.showHorn || mod.showHandbrake)
+                val wheelKeys = mod != null && mod.wheelKeyCount > 0
                 val wheelSize = minOf(h * (if (wheelKeys) 0.62f else 0.74f), cu * 60)
                 Column(
                     Modifier.fillMaxHeight().padding(top = u * 8, bottom = u * 2),
@@ -191,6 +221,7 @@ fun DriveScreen(
                             restValue = wheelRest,
                             restStrength = wheelRestStrength,
                             gameAngle = wheelGameAngle,
+                            gameTurnsIt = wheelGameTurnsIt,
                             onHeld = onWheelHeld,
                             onHub = if (mod != null && mod.hornOnHub) {
                                 { pressed -> mod.onButton(ModProtocol.BUTTON_HORN, pressed) }
@@ -209,8 +240,7 @@ fun DriveScreen(
                     }
                     if (mod != null && wheelKeys) {
                         Spacer(Modifier.height(u * 2.5f))
-                        val both = mod.showHorn && mod.showHandbrake
-                        ModWheelKeys(mod, u, Modifier.width(if (both) wheelSize * 1.08f else wheelSize * 0.6f).height(u * 12))
+                        ModWheelKeys(mod, u, Modifier.width(if (mod.wheelKeyCount >= 2) wheelSize * 1.12f else wheelSize * 0.6f).height(u * 12))
                     }
                 }
             }
@@ -222,37 +252,29 @@ fun DriveScreen(
                     horizontalArrangement = Arrangement.spacedBy(cu * 3),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(u * 2)) {
-                        if (mod != null && mod.showShift) {
-                            ShiftKey(up = true, mod, u, Modifier.width(cu * 21).height(u * 17))
-                            ShiftKey(up = false, mod, u, Modifier.width(cu * 21).height(u * 17))
-                        }
+                        if (mod != null && mod.showShift) Shifter(shiftStyle, mod, telemetry.gear, u, Modifier.width(cu * 21).height(u * 36))
                         Pedal(
                             stringResource(R.string.drive_brake), Graphite.Red, cu * 21, u * 46,
-                            plateFraction = 0.52f, analog = analogPedals, u = cu, onValue = onBrake,
+                            PedalPlate.BRAKE, pedalStyle, analog = analogPedals, u = cu, onValue = onBrake,
                         )
                     }
                     Pedal(
                         stringResource(R.string.drive_gas), Graphite.Orange, cu * 16, u * 72,
-                        plateFraction = 0.78f, analog = analogPedals, u = cu, onValue = onThrottle,
+                        PedalPlate.GAS, pedalStyle, analog = analogPedals, u = cu, onValue = onThrottle,
                     )
                 }
             }
             // Split pedals (tilt only, the phone steers itself): one thumb per pedal,
-            // the brake with the shift paddles above it, the gas with horn and handbrake.
+            // the brake with the shift paddles above it, the gas with horn, handbrake & clutch.
             val brakeSide: @Composable RowScope.() -> Unit = {
                 Column(
                     Modifier.align(Alignment.Bottom).padding(bottom = u * 2),
                     verticalArrangement = Arrangement.spacedBy(u * 2),
                 ) {
-                    if (mod != null && mod.showShift) {
-                        // A little shorter than beside the wheel: mirrored, this column sits right
-                        // under the settings gear, and the top paddle must stay clear of it.
-                        ShiftKey(up = true, mod, u, Modifier.width(cu * 24).height(u * 15))
-                        ShiftKey(up = false, mod, u, Modifier.width(cu * 24).height(u * 15))
-                    }
+                    if (mod != null && mod.showShift) Shifter(shiftStyle, mod, telemetry.gear, u, Modifier.width(cu * 24).height(u * 32))
                     Pedal(
                         stringResource(R.string.drive_brake), Graphite.Red, cu * 24, u * 46,
-                        plateFraction = 0.52f, analog = analogPedals, u = cu, onValue = onBrake,
+                        PedalPlate.BRAKE, pedalStyle, analog = analogPedals, u = cu, onValue = onBrake,
                     )
                 }
             }
@@ -262,15 +284,17 @@ fun DriveScreen(
                     verticalArrangement = Arrangement.spacedBy(u * 2),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    val keys = mod != null && (mod.showHorn || mod.showHandbrake)
-                    if (mod != null && keys) {
-                        ModWheelKeys(mod, u, Modifier.width(cu * 24).height(u * 12))
+                    val keys = mod?.wheelKeyCount ?: 0
+                    // Three keys side by side are too narrow for a thumb here: the clutch gets its own row.
+                    val rows = if (keys >= 3) 2 else 1
+                    if (mod != null && keys > 0) {
+                        ModWheelKeys(mod, u, Modifier.width(cu * 24).height(u * (12 * rows + 2 * (rows - 1))), clutchBelow = rows == 2)
                     }
                     // With keys above it the gas is shorter, so the keys start well below
                     // the settings gear in the corner and a thumb cannot catch both.
                     Pedal(
-                        stringResource(R.string.drive_gas), Graphite.Orange, cu * 24, if (keys) u * 58 else u * 72,
-                        plateFraction = 0.78f, analog = analogPedals, u = cu, onValue = onThrottle,
+                        stringResource(R.string.drive_gas), Graphite.Orange, cu * 24, if (keys == 0) u * 72 else if (rows == 2) u * 46 else u * 58,
+                        if (rows == 2) PedalPlate.BRAKE else PedalPlate.GAS_WIDE, pedalStyle, analog = analogPedals, u = cu, onValue = onThrottle,
                     )
                 }
             }
@@ -295,15 +319,9 @@ fun DriveScreen(
         StatusChip(telemetry.connected, mod != null, u, Modifier.padding(start = u * 4, top = u * 4), onHelp = onOpenGuide)
         SettingsGear(u, onOpenSettings, Modifier.align(Alignment.TopEnd))
     }
+    }
 }
 
 @Composable
-internal fun SettingsGear(u: Dp, onClick: () -> Unit, modifier: Modifier) {
-    Text(
-        "⚙", color = Graphite.Muted, fontSize = (u * 6).asSp(),
-        modifier = modifier
-            .padding(end = u * 3, top = u * 1)
-            .clickable(onClick = onClick)
-            .padding(u * 1.5f),
-    )
-}
+internal fun SettingsGear(u: Dp, onClick: () -> Unit, modifier: Modifier) =
+    GearButton(u * 11, onClick, modifier.padding(end = u * 1.5f, top = u * 0.8f))

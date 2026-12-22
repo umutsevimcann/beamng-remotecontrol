@@ -27,25 +27,44 @@ enum class AppLanguage(val tag: String, val nativeName: String, val flag: String
     POLISH("pl", "Polski", "\uD83C\uDDF5\uD83C\uDDF1"),
     FRENCH("fr", "Français", "\uD83C\uDDEB\uD83C\uDDF7"),
     PORTUGUESE("pt", "Português (BR)", "\uD83C\uDDE7\uD83C\uDDF7"),
-    SPANISH("es", "Español", "\uD83C\uDDEA\uD83C\uDDF8");
+    SPANISH("es", "Español", "\uD83C\uDDEA\uD83C\uDDF8"),
+    CHINESE_SIMPLIFIED("zh-CN", "简体中文", "\uD83C\uDDE8\uD83C\uDDF3"),
+    CHINESE_TRADITIONAL("zh-TW", "繁體中文", "\uD83C\uDDF9\uD83C\uDDFC"),
+    JAPANESE("ja", "日本語", "\uD83C\uDDEF\uD83C\uDDF5"),
+    KOREAN("ko", "한국어", "\uD83C\uDDF0\uD83C\uDDF7"),
+    ITALIAN("it", "Italiano", "\uD83C\uDDEE\uD83C\uDDF9"),
+    DUTCH("nl", "Nederlands", "\uD83C\uDDF3\uD83C\uDDF1"),
+    CZECH("cs", "Čeština", "\uD83C\uDDE8\uD83C\uDDFF"),
+    HUNGARIAN("hu", "Magyar", "\uD83C\uDDED\uD83C\uDDFA"),
+    INDONESIAN("id", "Bahasa Indonesia", "\uD83C\uDDEE\uD83C\uDDE9"),
+    VIETNAMESE("vi", "Tiếng Việt", "\uD83C\uDDFB\uD83C\uDDF3"),
+    ARABIC("ar", "العربية", "\uD83C\uDDF8\uD83C\uDDE6");
 
     companion object {
         /** Effective language: explicit per-app choice, else system, else English. */
         fun current(): AppLanguage {
             val applied = AppCompatDelegate.getApplicationLocales()
-            val tag = if (!applied.isEmpty) {
-                applied[0]?.language
-            } else {
-                Locale.getDefault().language
+            val locale = if (!applied.isEmpty) applied[0] else Locale.getDefault()
+            if (locale == null) return ENGLISH
+            val full = locale.toLanguageTag()
+            // Exact BCP-47 tag first (distinguishes zh-CN from zh-TW), then base language.
+            entries.firstOrNull { it.tag.equals(full, ignoreCase = true) }?.let { return it }
+            if (locale.language.equals("zh", ignoreCase = true)) {
+                return if (locale.country.equals("TW", ignoreCase = true) ||
+                    locale.country.equals("HK", ignoreCase = true) ||
+                    locale.script.equals("Hant", ignoreCase = true)
+                ) CHINESE_TRADITIONAL else CHINESE_SIMPLIFIED
             }
-            return entries.firstOrNull { it.tag == tag } ?: ENGLISH
+            if (locale.language.equals("in", ignoreCase = true)) return INDONESIAN
+            return entries.firstOrNull { it.tag.equals(locale.language, ignoreCase = true) } ?: ENGLISH
         }
 
         /**
          * Applies and persists the choice. Every activity declares
          * configChanges="locale|layoutDirection", so nothing is recreated: the
          * configuration changes in place and Compose re-reads its strings (a
-         * recreate showed as the screen blinking off and on).
+         * recreate showed as the screen blinking off and on). Below Android 13 the views
+         * have to be told by the activity: see SettingsActivity.onConfigurationChanged.
          *
          * That in-place change only holds for the screen the user is looking at.
          * Below Android 13 AppCompat writes the new locale straight into the

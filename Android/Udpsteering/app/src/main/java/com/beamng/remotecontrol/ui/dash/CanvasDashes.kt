@@ -1,16 +1,12 @@
 package com.beamng.remotecontrol.ui.dash
 
 import android.graphics.Paint
-import android.graphics.Typeface
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -18,511 +14,624 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.res.stringResource
-import com.beamng.remotecontrol.R
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import com.beamng.remotecontrol.ui.theme.Graphite
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
-import kotlin.math.min
+import kotlin.math.floor
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 
 /*
- * Four layouts drawn as one canvas each, so every element is placed in fractions
- * of the area it gets, whatever its shape. Each is its own idea of a dashboard:
- * Retro (an eighties LCD), Cockpit (aircraft tapes), Drift (the car from above)
- * and Telemetry (a rolling graph).
+ * Four layouts, each its own idea of a dashboard: Retro (an eighties display), Cockpit
+ * (aircraft tapes), Drift (the car from above) and Telemetry (a rolling graph).
  */
-
-private const val LOW_FUEL = 0.15f
-private const val HOT_ENGINE_C = 110f
-private const val BLINK_MS = 110L
-
-/** The typefaces and the one Paint a layout writes with; made once per composition. */
-private class Ink {
-    val paint = Paint().apply { isAntiAlias = true }
-    val regular: Typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-    val bold: Typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-    val light: Typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-    val label: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-}
-
-/** Text centred vertically on [y]; [x] is the left, centre or right edge according to [align]. */
-private fun DrawScope.write(
-    ink: Ink, text: String, x: Float, y: Float, px: Float, color: Color,
-    face: Typeface = ink.regular, align: Paint.Align = Paint.Align.CENTER, spacing: Float = 0f,
-) {
-    val p = ink.paint
-    p.typeface = face
-    p.textSize = px
-    p.color = color.toArgb()
-    p.textAlign = align
-    p.letterSpacing = spacing
-    drawContext.canvas.nativeCanvas.drawText(text, x, y - (p.descent() + p.ascent()) / 2f, p)
-}
-
-/** A small spaced-out caption. */
-private fun DrawScope.caption(ink: Ink, text: String, x: Float, y: Float, px: Float, align: Paint.Align = Paint.Align.CENTER) =
-    write(ink, text, x, y, px, Graphite.Muted, ink.label, align, 0.12f)
-
-private fun DrawScope.ring(color: Color, c: Offset, r: Float, from: Float, sweep: Float, width: Float, cap: StrokeCap = StrokeCap.Butt) {
-    if (sweep <= 0f) return
-    drawArc(color, from, sweep, false, Offset(c.x - r, c.y - r), Size(r * 2f, r * 2f), style = Stroke(width, cap = cap))
-}
-
-private fun polar(c: Offset, r: Float, degrees: Float): Offset {
-    val a = Math.toRadians(degrees.toDouble())
-    return Offset(c.x + cos(a).toFloat() * r, c.y + sin(a).toFloat() * r)
-}
-
-private fun DrawScope.box(x: Float, y: Float, w: Float, h: Float, r: Float, fill: Color?, edge: Color? = null, edgeWidth: Float = 2f) {
-    if (w <= 0f || h <= 0f) return
-    if (fill != null) drawRoundRect(fill, Offset(x, y), Size(w, h), CornerRadius(r))
-    if (edge != null) drawRoundRect(edge, Offset(x, y), Size(w, h), CornerRadius(r), style = Stroke(edgeWidth))
-}
-
-/** What the four layouts read, already sanitised: nothing here is NaN or out of range. */
-private class Reading(state: DashState, val rpm: Float, val blinkOn: Boolean) {
-    private val t = state.telemetry
-    val scale = state.rpmScale
-    val speed = state.speed().let { if (it.isFinite()) it.coerceIn(0f, 999f) else 0f }
-    val gear: String = t.gear
-    val fuel = if (t.fuel.isFinite()) t.fuel.coerceIn(0f, 1f) else 0f
-    val temp = if (t.engTemp.isFinite()) t.engTemp.coerceIn(-50f, 300f) else 0f
-    val turbo = if (t.turbo.isFinite()) t.turbo.coerceIn(-1f, 9f) else 0f
-    val hasTurbo = t.hasTurbo
-    val throttle = if (t.throttleEcho.isFinite()) t.throttleEcho.coerceIn(0f, 1f) else 0f
-    val brake = if (t.brakeEcho.isFinite()) t.brakeEcho.coerceIn(0f, 1f) else 0f
-    /** Slip angle with its sign: positive = the car travels to the right of its nose. */
-    val driftSigned: Float? = t.driftDeg?.takeIf { it.isFinite() }
-    val drift: Float? = driftSigned?.let { abs(it) }
-    /** Seconds of the 0-100 run to show: the live run, else the last one, else the best. */
-    val timer: Float? = if (state.perfTimerEnabled) (t.timerLiveSec ?: t.timerLastSec ?: t.timerBestSec)?.takeIf { it.isFinite() } else null
-    val overRev = rpm >= scale.redline
-    // Before the first packet fuel reads 0: that is "no data", not an empty tank.
-    val lowFuel = t.connected && fuel < LOW_FUEL
-    val hot = temp > HOT_ENGINE_C
-    val rpmFraction = (rpm / scale.max).coerceIn(0f, 1f)
-    val redFraction = (scale.redline / scale.max).coerceIn(0f, 1f)
-    /** 0..1 across the temperature gauge, 50 °C to 130 °C. */
-    val tempFraction = ((temp - 50f) / 80f).coerceIn(0f, 1f)
-    val rpmText = "${(rpm / 10f).roundToInt() * 10}"
-    val speedText = "${speed.roundToInt()}"
-}
-
-/** Strings a canvas layout needs, read while still in composition. */
-private class Words(
-    val unit: String, val gear: String, val rpm: String, val rpmX1000: String, val fuel: String,
-    val temp: String, val boost: String, val drift: String, val timer: String, val gas: String, val brake: String,
-)
-
-@Composable
-private fun words(state: DashState) = Words(
-    unit = stringResource(if (state.metricUnits) R.string.speed_kmh else R.string.speed_mph),
-    gear = stringResource(R.string.drive_gear), rpm = stringResource(R.string.drive_rpm),
-    rpmX1000 = stringResource(R.string.drive_rpm_x1000), fuel = stringResource(R.string.drive_fuel),
-    temp = stringResource(R.string.drive_temp), boost = stringResource(R.string.drive_boost),
-    drift = stringResource(R.string.drive_drift), timer = stringResource(R.string.drive_timer_label),
-    gas = stringResource(R.string.drive_gas), brake = stringResource(R.string.drive_brake),
-)
-
-/** Everything the four layouts have in common: the smoothed needle, the blink clock, the pen. */
-@Composable
-private fun DashCanvas(state: DashState, modifier: Modifier, draw: DrawScope.(Reading, Words, Ink) -> Unit) {
-    val rpm by animateFloatAsState(state.safeRpm(), spring(stiffness = Spring.StiffnessMediumLow), label = "rpm")
-    val blinkOn by produceState(true) {
-        while (true) {
-            delay(BLINK_MS)
-            value = !value
-        }
-    }
-    val ink = remember { Ink() }
-    val w = words(state)
-    Canvas(modifier) { draw(Reading(state, rpm, blinkOn), w, ink) }
-}
-
-/** The one optional readout: the drift angle while sliding, else the 0-100 run, else boost. */
-private fun extraReadout(v: Reading, words: Words): Triple<String, String, Color>? = when {
-    v.drift != null -> Triple(words.drift, "${v.drift.roundToInt()}°", Graphite.Amber)
-    v.timer != null -> Triple(words.timer, "%.2f".format(v.timer), Graphite.Green)
-    v.hasTurbo -> Triple(words.boost, "%.1f".format(v.turbo), Graphite.Amber)
-    else -> null
-}
 
 // ==================== Retro ====================
 
-/** Seven-segment patterns for 0-9, bits a b c d e f g from the top bit down. */
-private val SEGMENTS = intArrayOf(0b1111110, 0b0110000, 0b1101101, 0b1111001, 0b0110011, 0b1011011, 0b1011111, 0b1110000, 0b1111111, 0b1111011)
+/** A lit glass panel: its colours are those of its phosphor, by night and by day. */
+private val Glass = Color(0xFF030807)
+private val Teal = Color(0xFF5CF7D2)
+private val AmberGlow = Color(0xFFFFB347)
+private val RedGlow = Color(0xFFFF5340)
 
-/** One LCD digit; unlit segments stay faintly visible, as on a real display. Null = blank. */
-private fun DrawScope.sevenSegment(digit: Int?, x: Float, y: Float, w: Float, h: Float, color: Color) {
-    val t = w * 0.17f
-    val bits = digit?.let { SEGMENTS[it.coerceIn(0, 9)] } ?: 0
-    val half = h / 2f
-    fun segment(index: Int, sx: Float, sy: Float, sw: Float, sh: Float) {
-        val on = (bits shr (6 - index)) and 1 == 1
-        drawRoundRect(if (on) color else color.copy(alpha = 0.07f), Offset(sx, sy), Size(sw, sh), CornerRadius(t * 0.4f))
-    }
-    segment(0, x + t, y, w - 2 * t, t)
-    segment(1, x + w - t, y + t * 0.6f, t, half - t * 1.1f)
-    segment(2, x + w - t, y + half + t * 0.5f, t, half - t * 1.1f)
-    segment(3, x + t, y + h - t, w - 2 * t, t)
-    segment(4, x, y + half + t * 0.5f, t, half - t * 1.1f)
-    segment(5, x, y + t * 0.6f, t, half - t * 1.1f)
-    segment(6, x + t, y + half - t / 2f, w - 2 * t, t)
+private const val UNLIT = 0.11f
+private const val REV_BARS = 48
+private const val DIGIT_W = 18f
+private const val DIGIT_H = 30f
+private const val SMALL_W = 9f
+private const val SMALL_H = 22f
+
+/** Seven-segment patterns, bits a b c d e f g from the top bar on. Letters as a display of that time writes them. */
+private fun segmentsOf(c: Char): Int? = when (c) {
+    '0' -> 0b1111110
+    '1' -> 0b0110000
+    '2' -> 0b1101101
+    '3' -> 0b1111001
+    '4' -> 0b0110011
+    '5', 'S' -> 0b1011011
+    '6' -> 0b1011111
+    '7' -> 0b1110000
+    '8' -> 0b1111111
+    '9' -> 0b1111011
+    'N' -> 0b0010101
+    'R' -> 0b0000101
+    'P' -> 0b1100111
+    'D' -> 0b0111101
+    'A' -> 0b1110111
+    ' ' -> 0
+    else -> null
 }
 
-/** [value] right-aligned at [right] in [digits] LCD digits, leading zeros blank. */
-private fun DrawScope.sevenSegmentNumber(value: Int, digits: Int, right: Float, y: Float, dw: Float, dh: Float, color: Color) {
-    var rest = value.coerceAtLeast(0)
-    for (i in 0 until digits) {
-        val x = right - dw - i * dw * 1.24f
-        sevenSegment(if (i == 0 || rest > 0) rest % 10 else null, x, y, dw, dh, color)
+/** The lit and the unlit segments of one digit, as outlines at the origin. */
+private class Glyph(val lit: Path, val unlit: Path)
+
+/** Digits of [w] x [h] units, each built when it is first shown. */
+private class DigitSet(private val w: Float, private val h: Float) {
+    private val glyphs = HashMap<Int, Glyph>()
+
+    fun glyph(bits: Int) = glyphs.getOrPut(bits) {
+        Glyph(outline { bits shr (6 - it) and 1 == 1 }, outline { bits shr (6 - it) and 1 == 0 })
+    }
+
+    private inline fun outline(wanted: (Int) -> Boolean): Path {
+        val path = Path()
+        for (i in 0..6) if (wanted(i)) path.addSegment(i)
+        return path
+    }
+
+    private fun Path.addSegment(i: Int) {
+        val t = w * 0.17f
+        val e = t / 2f
+        val gap = t * 0.12f
+        val m = h / 2f
+        when (i) {
+            0 -> flat(e, e, gap)
+            1 -> upright(w - e, e, m, e, gap)
+            2 -> upright(w - e, m, h - e, e, gap)
+            3 -> flat(h - e, e, gap)
+            4 -> upright(e, m, h - e, e, gap)
+            5 -> upright(e, e, m, e, gap)
+            else -> flat(m, e, gap)
+        }
+    }
+
+    private fun Path.flat(y: Float, e: Float, gap: Float) = shape(
+        gap + e, y, 2 * e + gap, y - e, w - 2 * e - gap, y - e, w - gap - e, y, w - 2 * e - gap, y + e, 2 * e + gap, y + e,
+    )
+
+    private fun Path.upright(x: Float, a: Float, b: Float, e: Float, gap: Float) = shape(
+        x, a + gap + e, x + e, a + 2 * e + gap, x + e, b - 2 * e - gap, x, b - gap - e, x - e, b - 2 * e - gap, x - e, a + 2 * e + gap,
+    )
+
+    /** Adds a closed outline of x, y pairs, leaning to the right like the digits of a real display. */
+    private fun Path.shape(vararg points: Float) {
+        for (i in points.indices step 2) {
+            val x = points[i] + (h - points[i + 1]) * 0.09f
+            if (i == 0) moveTo(x, points[1]) else lineTo(x, points[i + 1])
+        }
+        close()
+    }
+}
+
+private val LargeDigits = DigitSet(DIGIT_W, DIGIT_H)
+private val SmallDigits = DigitSet(SMALL_W, SMALL_H)
+
+private val WideGlow = Stroke(3.2f, join = StrokeJoin.Round)
+private val TightGlow = Stroke(1.4f, join = StrokeJoin.Round)
+
+private fun Board.segments(bits: Int, digits: DigitSet, x: Float, y: Float, color: Color) = translate(x, y) {
+    val glyph = digits.glyph(bits)
+    drawPath(glyph.unlit, color, alpha = 0.07f)
+    if (bits != 0) {
+        drawPath(glyph.lit, color, alpha = 0.10f, style = WideGlow)
+        drawPath(glyph.lit, color, alpha = 0.20f, style = TightGlow)
+        drawPath(glyph.lit, color)
+    }
+}
+
+/** A lit block with a little light around it. */
+private fun Board.glowing(x: Float, y: Float, w: Float, h: Float, color: Color) {
+    rect(x - 0.9f, y - 0.9f, w + 1.8f, h + 1.8f, color.copy(alpha = 0.10f))
+    rect(x - 0.4f, y - 0.4f, w + 0.8f, h + 0.8f, color.copy(alpha = 0.18f))
+    rect(x, y, w, h, color)
+}
+
+/** One dark line in every unit of height, the grid of the glass. */
+private val Scanlines = Brush.verticalGradient(
+    0f to Color.Black.copy(alpha = 0.22f), 0.28f to Color.Black.copy(alpha = 0.22f), 0.28f to Color.Transparent, 1f to Color.Transparent,
+    startY = 0f, endY = 1f, tileMode = TileMode.Repeated,
+)
+
+private class Tank(val x: Float, val color: Color)
+
+private val FuelTank = Tank(8f, Teal)
+private val HeatTank = Tank(76f, AmberGlow)
+private const val BLOCKS = 14
+private const val TANK_W = 40f
+
+/** "Retro": an eighties digital dash. A climbing bar-graph tachometer and seven-segment digits. */
+@Composable
+fun RetroDash(state: DashState, modifier: Modifier = Modifier) = Instrument(state, modifier, RetroFace, RetroLive)
+
+private fun revBarX(p: Float) = 7f + p * 126f - 0.9f
+private fun revBarH(p: Float) = 8f + 26f * p.pow(1.7f)
+
+private val RetroFace: Sketch = { v, words ->
+    drawRoundRect(Glass, Offset(1f, 1f), Size(138f, 98f), CornerRadius(4f))
+    for (i in 0 until REV_BARS) {
+        val p = (i + 0.5f) / REV_BARS
+        val h = revBarH(p)
+        rect(revBarX(p), 38f - h, 1.8f, h, (if (p >= v.redFraction) RedGlow else Teal).copy(alpha = UNLIT))
+    }
+    v.scale.eachThousand { k, at -> text("$k", 7f + at * 126f, 43.5f, 4.8f, if (at >= v.redFraction) RedGlow else Teal) }
+    text(words.rpmX1000, 7f, 7.5f, 4f, Teal.copy(alpha = 0.7f), align = Paint.Align.LEFT, room = 60f)
+
+    val unit = minOf(width(words.unitSmall, 5.6f), 20f)
+    text(words.unitSmall, 80f, 77f, 5.6f, Teal, align = Paint.Align.LEFT, room = 20f)
+    // A long word for the gear goes one line up, where it has the unit's room as well.
+    val beside = 111f - (80f + unit + 3f)
+    val lifted = width(words.gear, 5f) > beside * 1.2f
+    text(words.gear, 111f, if (lifted) 69.5f else 77f, 5f, AmberGlow, align = Paint.Align.RIGHT, room = if (lifted) 30f else beside)
+
+    for ((tank, name) in listOf(FuelTank to words.fuel, HeatTank to words.temp)) {
+        for (i in 0 until BLOCKS) block(tank, i, tank.color.copy(alpha = UNLIT))
+        text(name, tank.x + TANK_W + 2f, 90.5f, 4.6f, tank.color, align = Paint.Align.LEFT, room = if (tank === FuelTank) 23f else 17f)
+    }
+}
+
+private val RetroLive: Sketch = { v, _ ->
+    if (!v.overRev || v.blinkOn) {
+        for (i in 0 until REV_BARS) {
+            val p = (i + 0.5f) / REV_BARS
+            if (p > v.rpmFraction) break
+            val h = revBarH(p)
+            glowing(revBarX(p), 38f - h, 1.8f, h, if (p >= v.redFraction) RedGlow else Teal)
+        }
+    }
+    var rest = v.speed.roundToInt()
+    for (i in 2 downTo 0) {
+        val bits = if (i == 2 || rest > 0) segmentsOf('0' + rest % 10) ?: 0 else 0
+        segments(bits, LargeDigits, 10f + i * 23f, 50f, Teal)
         rest /= 10
     }
-}
-
-/** Ten blocks, lit from the left. */
-private fun DrawScope.blockBar(x: Float, y: Float, w: Float, h: Float, fraction: Float, color: Color) {
-    val n = 10
-    val bw = w / n
-    for (i in 0 until n) {
-        val on = (i + 0.5f) / n <= fraction.coerceIn(0f, 1f) || (i == 0 && fraction > 0f)
-        drawRect(if (on) color else color.copy(alpha = 0.10f), Offset(x + i * bw + bw * 0.12f, y), Size(bw * 0.76f, h))
-    }
-}
-
-/** "Retro": an eighties digital dash — a climbing bar-graph tachometer and LCD digits. */
-@Composable
-fun RetroDash(state: DashState, modifier: Modifier = Modifier) = DashCanvas(state, modifier) { v, words, ink ->
-    val w = size.width
-    val h = size.height
-    val main = Graphite.Green
-    // Tachometer: bars that get taller towards the redline.
-    val bars = 40
-    val x0 = w * 0.04f
-    val barW = (w * 0.92f) / bars
-    val floor = h * 0.38f
-    val tallest = h * 0.31f
-    for (i in 0 until bars) {
-        val p = (i + 0.5f) / bars
-        val height = tallest * (0.22f + 0.78f * Math.pow(p.toDouble(), 1.5).toFloat())
-        val lit = p <= v.rpmFraction
-        val base = when {
-            p >= v.redFraction -> Graphite.Red
-            p >= v.redFraction - 0.12f -> Graphite.Amber
-            else -> main
-        }
-        val shown = if (lit && !(v.overRev && !v.blinkOn)) base else base.copy(alpha = 0.12f)
-        drawRect(shown, Offset(x0 + i * barW + barW * 0.14f, floor - height), Size(barW * 0.72f, height))
-    }
-    val thousands = (v.scale.max / 1000f).toInt()
-    for (k in 0..thousands) {
-        if (thousands > 10 && k % 2 != 0) continue
-        write(ink, "$k", x0 + w * 0.92f * (k * 1000f / v.scale.max), h * 0.435f, h * 0.04f, if (k * 1000f >= v.scale.redline) Graphite.Red else Graphite.Muted)
-    }
-    caption(ink, words.rpmX1000, w * 0.96f, h * 0.05f, h * 0.03f, Paint.Align.RIGHT)
-
-    // Speed in LCD digits, the gear in its own window.
-    val dh = min(h * 0.34f, w * 0.20f)
-    val dw = dh * 0.52f
-    val digitsRight = w * 0.58f
-    sevenSegmentNumber(v.speed.roundToInt(), 3, digitsRight, h * 0.51f, dw, dh, main)
-    caption(ink, words.unit, digitsRight + w * 0.02f, h * 0.51f + dh - h * 0.02f, h * 0.034f, Paint.Align.LEFT)
-    val gx = w * 0.72f
-    val gw = w * 0.22f
-    box(gx, h * 0.49f, gw, dh + h * 0.04f, h * 0.015f, null, Graphite.Amber.copy(alpha = 0.5f), h * 0.005f)
-    caption(ink, words.gear, gx + gw / 2f, h * 0.49f - h * 0.035f, h * 0.03f)
-    val gearDigit = v.gear.toIntOrNull()
-    val gearColor = if (v.overRev) Graphite.Red else Graphite.Amber
-    if (gearDigit != null && gearDigit in 0..9) {
-        sevenSegment(gearDigit, gx + gw / 2f - dw * 0.42f, h * 0.51f + dh * 0.08f, dw * 0.84f, dh * 0.84f, gearColor)
+    val gear = v.gear
+    val gearColor = if (v.overRev) RedGlow else AmberGlow
+    if (gear.length !in 1..2 || gear.any { segmentsOf(it) == null }) {
+        text(gear, 123f, 65f, 22f * gearScale(gear), gearColor, heavy = true, room = 22f)
+    } else if (gear.length == 1) {
+        segments(segmentsOf(gear[0]) ?: 0, LargeDigits, 114f, 50f, gearColor)
     } else {
-        write(ink, v.gear, gx + gw / 2f, h * 0.51f + dh / 2f, dh * 0.70f * gearScale(v.gear), gearColor, ink.bold)
+        for (i in 0..1) segments(segmentsOf(gear[i]) ?: 0, SmallDigits, 113f + i * 11.5f, 58f, gearColor)
     }
+    level(FuelTank, v.fuel, v.lowFuel, v.blinkOn)
+    level(HeatTank, v.tempFraction, v.hot, v.blinkOn)
 
-    // Fuel and temperature as block bars along the bottom.
-    val by = h * 0.92f
-    val bh = h * 0.04f
-    caption(ink, words.fuel, w * 0.04f, by - h * 0.035f, h * 0.028f, Paint.Align.LEFT)
-    blockBar(w * 0.04f, by, w * 0.40f, bh, v.fuel, if (v.lowFuel) (if (v.blinkOn) Graphite.Red else Graphite.Track) else main)
-    caption(ink, words.temp, w * 0.96f, by - h * 0.035f, h * 0.028f, Paint.Align.RIGHT)
-    blockBar(w * 0.56f, by, w * 0.40f, bh, v.tempFraction, if (v.hot) (if (v.blinkOn) Graphite.Red else Graphite.Track) else Graphite.Amber)
+    // Below three pixels a line the grid would only shimmer.
+    if (k >= 3f) drawRoundRect(Scanlines, Offset(1f, 1f), Size(138f, 98f), CornerRadius(4f))
+}
+
+private const val BLOCK_STEP = TANK_W / BLOCKS
+
+private fun Board.block(tank: Tank, i: Int, color: Color) = rect(tank.x + i * BLOCK_STEP, 88f, BLOCK_STEP - 0.8f, 5f, color)
+
+private fun Board.level(tank: Tank, fraction: Float, alarm: Boolean, blinkOn: Boolean) {
+    if (alarm && !blinkOn) return
+    for (i in 0 until BLOCKS) {
+        // An empty tank still has one block to blink with.
+        if (i / BLOCKS.toFloat() >= fraction && !(alarm && i == 0)) break
+        glowing(tank.x + i * BLOCK_STEP, 88f, BLOCK_STEP - 0.8f, 5f, if (alarm) RedGlow else tank.color)
+    }
 }
 
 // ==================== Cockpit ====================
 
-/**
- * A vertical instrument tape: the scale slides behind a fixed window that shows
- * the current value. [unitsVisible] is how much of the scale fits in the tape.
- */
-private fun DrawScope.tape(
-    ink: Ink, x: Float, y: Float, w: Float, h: Float, value: Float, unitsVisible: Float,
-    tickEvery: Float, labelEvery: Int, redFrom: Float?, pointerText: String, labelsOnRight: Boolean,
-) {
-    box(x, y, w, h, w * 0.08f, Graphite.Inset, Graphite.Edge, w * 0.02f)
-    val mid = y + h / 2f
-    val perUnit = h / unitsVisible
-    clipRect(x, y, x + w, y + h) {
-        val first = (((value - unitsVisible / 2f) / tickEvery).toInt() - 1).coerceAtLeast(0)
-        val last = ((value + unitsVisible / 2f) / tickEvery).toInt() + 1
-        for (i in first..last) {
-            val at = i * tickEvery
-            val ty = mid + (value - at) * perUnit
-            val major = i % labelEvery == 0
-            val color = if (redFrom != null && at >= redFrom) Graphite.Red else Graphite.Text
-            val edge = if (labelsOnRight) x else x + w
-            val inward = if (labelsOnRight) 1f else -1f
-            drawLine(color, Offset(edge, ty), Offset(edge + inward * w * (if (major) 0.26f else 0.14f), ty), w * 0.02f)
-            if (major) {
-                write(
-                    ink, "${at.roundToInt()}", edge + inward * w * 0.34f, ty, w * 0.20f, color,
-                    align = if (labelsOnRight) Paint.Align.LEFT else Paint.Align.RIGHT,
-                )
-            }
-        }
-    }
-    val ph = h * 0.13f
-    box(x - w * 0.04f, mid - ph / 2f, w * 1.08f, ph, w * 0.08f, Graphite.PanelTop, Graphite.Orange, w * 0.03f)
-    write(ink, pointerText, x + w / 2f, mid, ph * 0.62f, Graphite.Text, ink.bold)
+private const val TAPE_W = 25f
+private const val TAPE_TOP = 12f
+private const val TAPE_H = 80f
+private const val TAPE_MID = 52f
+private const val SPEED_TAPE = 4f
+private const val REV_TAPE = 111f
+
+private val EngineSpots = listOf(floatArrayOf(52f, 88f), floatArrayOf(49f, 70f, 91f))
+
+/** The cyan captions of a glass cockpit; on a pale ground they need the darker blue. */
+private val captionBlue get() = if (Graphite.isDark) Color(0xFF35D6FF) else Graphite.Blue
+private val windowFill get() = if (Graphite.isDark) Color.Black else Color.White
+
+/** The notched frame around a tape's present value, for the speed tape; the rev tape has its mirror image. */
+private fun windowFrame(notch: Float, inner: Float, outer: Float) = Path().apply {
+    moveTo(notch, TAPE_MID)
+    lineTo(inner, TAPE_MID - 3f)
+    lineTo(inner, TAPE_MID - 6.5f)
+    lineTo(outer, TAPE_MID - 6.5f)
+    lineTo(outer, TAPE_MID + 6.5f)
+    lineTo(inner, TAPE_MID + 6.5f)
+    lineTo(inner, TAPE_MID + 3f)
+    close()
 }
 
-/** "Cockpit": aircraft instruments — a speed tape, a rev tape and a slip scale across the top. */
+private val SpeedWindow = windowFrame(28f, 25f, 2f)
+private val RevWindow = windowFrame(112f, 115f, 138f)
+private val WindowEdge = Stroke(0.7f)
+private val SlipCaret = Path().apply {
+    moveTo(70f, 23f)
+    lineTo(67f, 17.5f)
+    lineTo(73f, 17.5f)
+    close()
+}
+
+/** "Cockpit": an airliner's display. A speed tape, a rev tape and the slip angle on a compass arc. */
 @Composable
-fun CockpitDash(state: DashState, modifier: Modifier = Modifier) = DashCanvas(state, modifier) { v, words, ink ->
-    val w = size.width
-    val h = size.height
-    val tapeW = min(w * 0.19f, h * 0.36f)
-    val top = h * 0.20f
-    val tapeH = h * 0.74f
-    caption(ink, words.unit, w * 0.03f + tapeW / 2f, h * 0.13f, h * 0.032f)
-    tape(ink, w * 0.03f, top, tapeW, tapeH, v.speed, 110f, 10f, 2, null, v.speedText, labelsOnRight = false)
-    caption(ink, words.rpm + " ×100", w * 0.97f - tapeW / 2f, h * 0.13f, h * 0.032f)
-    tape(ink, w * 0.97f - tapeW, top, tapeW, tapeH, v.rpm / 100f, 60f, 5f, 2, v.scale.redline / 100f, "${(v.rpm / 100f).roundToInt()}", labelsOnRight = true)
+fun CockpitDash(state: DashState, modifier: Modifier = Modifier) = Instrument(state, modifier, CockpitFace, CockpitLive)
 
-    // Slip scale: fixed marks from -60° to 60°, a caret that slides with the slide.
-    val cx = w / 2f
-    val scaleW = w - (tapeW + w * 0.06f) * 2f - w * 0.06f
-    val sx = cx - scaleW / 2f
-    val sy = h * 0.11f
-    drawLine(Graphite.Muted, Offset(sx, sy), Offset(sx + scaleW, sy), h * 0.004f)
-    for (deg in -60..60 step 10) {
-        val tx = cx + scaleW / 2f * (deg / 60f)
-        val major = deg % 30 == 0
-        drawLine(Graphite.Text, Offset(tx, sy), Offset(tx, sy - h * (if (major) 0.045f else 0.025f)), h * 0.004f)
+private val CockpitFace: Sketch = { v, words ->
+    for (x in floatArrayOf(SPEED_TAPE, REV_TAPE)) rect(x, TAPE_TOP, TAPE_W, TAPE_H, Graphite.Track)
+    textWithin(words.unitSmall, SPEED_TAPE + TAPE_W / 2f, 6.5f, 4.6f, captionBlue, 1f, 42f)
+    textWithin(words.rpm + " ×100", REV_TAPE + TAPE_W / 2f, 6.5f, 4.6f, captionBlue, 98f, 139f)
+    text(words.drift, 70f, 5f, 4.2f, captionBlue, room = 26f)
+    arc(70f, 66f, 42f, 218f, 322f, 0.7f, Graphite.Text)
+
+    val spots = EngineSpots[if (v.hasTurbo) 1 else 0]
+    engine(spots[0], words.fuel, 0f, v.lowFuelFraction)
+    engine(spots[1], words.temp, v.hotFraction, 1f)
+    if (v.hasTurbo) engine(spots[2], words.boost, 1f, 1f)
+}
+
+/** The scale of a small engine gauge, its red zone and its name. */
+private fun Board.engine(x: Float, name: String, redFrom: Float, redTo: Float) {
+    arc(x, 82f, 9f, 180f, 360f, 1.1f, Graphite.Muted)
+    arc(x, 82f, 9f, 180f + 180f * redFrom, 180f + 180f * redTo, 1.8f, Graphite.Red)
+    text(name, x, 94.5f, 4.2f, captionBlue, room = 20f)
+}
+
+private val CockpitLive: Sketch = { v, words ->
+    tape(SPEED_TAPE, v.speed, 0.8f, 10, Float.POSITIVE_INFINITY, left = true)
+    tape(REV_TAPE, v.rpm / 100f, 1.5f, 5, v.scale.redline / 100f, left = false)
+    for (frame in arrayOf(SpeedWindow, RevWindow)) {
+        drawPath(frame, windowFill)
+        drawPath(frame, Graphite.Text, style = WindowEdge)
     }
-    caption(ink, words.drift, cx, h * 0.035f, h * 0.028f)
+    text(v.speedText, 13.5f, TAPE_MID, 8.6f, Graphite.Text, heavy = true, room = 21f)
+    text("${(v.rpm / 100f).roundToInt()}", 126.5f, TAPE_MID, 8.6f, if (v.overRev) Graphite.Red else Graphite.Text, heavy = true, room = 21f)
+
+    // The compass turns under a fixed caret.
     val slip = (v.driftSigned ?: 0f).coerceIn(-60f, 60f)
-    val caretX = cx + scaleW / 2f * (slip / 60f)
-    val caret = Path().apply {
-        moveTo(caretX, sy + h * 0.01f)
-        lineTo(caretX + h * 0.03f, sy + h * 0.06f)
-        lineTo(caretX - h * 0.03f, sy + h * 0.06f)
-        close()
+    val c = Offset(70f, 66f)
+    for (tick in -18..18) {
+        val a = 270f + (tick * 10f - slip) * 0.9f
+        val off = abs(a - 270f)
+        if (off > 52f) continue
+        val major = tick % 3 == 0
+        drawLine(Graphite.Text, polar(c, 42f, a), polar(c, if (major) 38f else 39.8f, a), 0.7f)
+        if (major && off < 40f) {
+            val p = polar(c, 34f, a)
+            text("${abs(tick * 10)}", p.x, p.y, 4.8f, Graphite.Text)
+        }
     }
-    drawPath(caret, if (v.drift != null) Graphite.Amber else Graphite.Muted)
+    val driftColor = if (v.drift != null) Graphite.Amber else Graphite.Muted
+    drawPath(SlipCaret, driftColor)
+    text(v.driftText, 70f, 12f, 7f, driftColor, heavy = true)
 
-    // Centre column: gear, then fuel and temperature, then whatever extra there is.
-    caption(ink, words.gear, cx, h * 0.25f, h * 0.032f)
-    write(ink, v.gear, cx, h * 0.43f, min(h * 0.30f, scaleW * 0.55f) * gearScale(v.gear), if (v.overRev) Graphite.Red else Graphite.Orange, ink.bold)
-    val barW = scaleW * 0.80f
-    val barX = cx - barW / 2f
-    val thick = h * 0.022f
-    fun meter(y: Float, label: String, value: String, fraction: Float, color: Color) {
-        caption(ink, label, barX, y - h * 0.038f, h * 0.028f, Paint.Align.LEFT)
-        write(ink, value, barX + barW, y - h * 0.038f, h * 0.04f, Graphite.Text, align = Paint.Align.RIGHT)
-        box(barX, y, barW, thick, thick / 2f, Graphite.Track)
-        box(barX, y, barW * fraction.coerceIn(0f, 1f), thick, thick / 2f, color)
+    text(v.gear, 70f, 54f, 24f * gearScale(v.gear), if (v.overRev) Graphite.Red else Graphite.Text, heavy = true)
+    v.timer?.let { text("${words.timer}  ${words.twoDecimals(it)}", 70f, 69f, 4.8f, Graphite.Text, room = 60f) }
+
+    val spots = EngineSpots[if (v.hasTurbo) 1 else 0]
+    val normal = if (v.connected) Graphite.Green else Graphite.Muted
+    engineHand(spots[0], v.fuel, words.fuelText(v), v.alarm(v.lowFuel, normal))
+    engineHand(spots[1], v.tempFraction, v.tempText, v.alarm(v.hot, normal))
+    if (v.hasTurbo) engineHand(spots[2], v.turboFraction, words.turboText(v), Graphite.Green)
+}
+
+private fun Board.engineHand(x: Float, fraction: Float, value: String, color: Color) {
+    val tip = polar(Offset(x, 82f), 9f, 180f + 180f * fraction)
+    line(x, 82f, tip.x, tip.y, 1f, Graphite.Text, round = true)
+    text(value, x, 88f, 6.2f, color, heavy = true, room = 20f)
+}
+
+/** The scale that slides behind the window: [perUnit] field units for one of the value's, a mark at every [every]. */
+private fun Board.tape(x: Float, value: Float, perUnit: Float, every: Int, redFrom: Float, left: Boolean) {
+    val reach = TAPE_H / 2f / perUnit
+    val edge = if (left) x + TAPE_W else x
+    val inward = if (left) -1f else 1f
+    clipRect(x, TAPE_TOP, x + TAPE_W, TAPE_TOP + TAPE_H) {
+        val first = floor((value - reach) / every).toInt().coerceAtLeast(0)
+        for (i in first..ceil((value + reach) / every).toInt()) {
+            val at = i * every
+            val y = TAPE_MID + (value - at) * perUnit
+            val major = i % 2 == 0
+            val color = if (at >= redFrom) Graphite.Red else Graphite.Text
+            this@tape.line(edge, y, edge + inward * (if (major) 4f else 2.5f), y, 0.7f, color)
+            if (major) this@tape.text("$at", edge + inward * 6f, y, 5.6f, color, align = if (left) Paint.Align.RIGHT else Paint.Align.LEFT)
+        }
     }
-    meter(h * 0.68f, words.fuel, "${(v.fuel * 100).roundToInt()}%", v.fuel, if (v.lowFuel) (if (v.blinkOn) Graphite.Red else Graphite.Track) else Graphite.Green)
-    meter(h * 0.80f, words.temp, "${v.temp.roundToInt()}°", v.tempFraction, if (v.hot) (if (v.blinkOn) Graphite.Red else Graphite.Track) else Graphite.Blue)
-    val extra = if (v.timer != null) Triple(words.timer, "%.2f".format(v.timer), Graphite.Green)
-    else if (v.hasTurbo) Triple(words.boost, "%.1f".format(v.turbo), Graphite.Amber) else null
-    if (extra != null) write(ink, "${extra.first}  ${extra.second}", cx, h * 0.92f, h * 0.045f, extra.third)
 }
 
 // ==================== Drift ====================
 
-/** "Drift": the car seen from above, turning with the slide over a fan of angles. */
+private const val FAN_X = 70f
+private const val FAN_Y = 74f
+private const val FAN_R = 56f
+private const val FAN_EDGE = 70
+private const val CAR_Y = 60f
+private const val REV_LEFT = 30f
+private const val REV_RIGHT = 133f
+
+private fun skid(color: Color) = Brush.verticalGradient(listOf(color.copy(alpha = 0.33f), color.copy(alpha = 0f)), 76f, 100f)
+
+private val NightSkid = skid(Color(0xFFCFD3D9))
+private val DaySkid = skid(Color(0xFF33363B))
+private val SkidStroke = Stroke(3f)
+private val SkidPath = Path()
+
+/** "Drift": the car seen from above, turning with the slide under a fan of angles. */
 @Composable
-fun DriftDash(state: DashState, modifier: Modifier = Modifier) = DashCanvas(state, modifier) { v, words, ink ->
-    val w = size.width
-    val h = size.height
-    // Revs: a block strip across the top.
-    val blocks = 30
-    val bw = (w * 0.92f) / blocks
-    for (i in 0 until blocks) {
-        val p = (i + 0.5f) / blocks
-        val base = if (p >= v.redFraction) Graphite.Red else if (p >= v.redFraction - 0.12f) Graphite.Amber else Graphite.Text
-        val lit = p <= v.rpmFraction && !(v.overRev && !v.blinkOn)
-        drawRect(if (lit) base else base.copy(alpha = 0.12f), Offset(w * 0.04f + i * bw + bw * 0.12f, h * 0.04f), Size(bw * 0.76f, h * 0.05f))
+fun DriftDash(state: DashState, modifier: Modifier = Modifier) {
+    Instrument(state, modifier, DriftFace, DriftLive) { v ->
+        val type = rememberType()
+        // The car is recorded once; a slide only turns its layer.
+        Canvas(
+            Modifier.fillMaxSize().graphicsLayer {
+                val pivot = fieldPoint(size, FAN_X, CAR_Y)
+                transformOrigin = TransformOrigin(pivot.x / size.width.coerceAtLeast(1f), pivot.y / size.height.coerceAtLeast(1f))
+                rotationZ = -v.slip()
+            },
+        ) { onField(type) { translate(FAN_X, CAR_Y) { topCar() } } }
     }
+}
 
-    // Pedals: brake up the left edge, throttle up the right.
-    val pedalW = w * 0.045f
-    val pedalTop = h * 0.16f
-    val pedalH = h * 0.78f
-    box(w * 0.04f, pedalTop, pedalW, pedalH, pedalW / 2f, Graphite.Track)
-    if (v.brake > 0.01f) box(w * 0.04f, pedalTop + pedalH * (1f - v.brake), pedalW, pedalH * v.brake, pedalW / 2f, Graphite.Red)
-    box(w * 0.96f - pedalW, pedalTop, pedalW, pedalH, pedalW / 2f, Graphite.Track)
-    if (v.throttle > 0.01f) box(w * 0.96f - pedalW, pedalTop + pedalH * (1f - v.throttle), pedalW, pedalH * v.throttle, pedalW / 2f, Graphite.Green)
+/** The slip angle as far as the fan shows it. */
+private fun Reading.slip() = (driftSigned ?: 0f).coerceIn(-75f, 75f)
 
-    // The fan: 60° either side of straight ahead, which is up.
-    val pivot = Offset(w / 2f, h * 0.84f)
-    val reach = min(w * 0.34f, h * 0.62f)
-    ring(Graphite.Track, pivot, reach, 210f, 120f, reach * 0.02f)
-    for (deg in -60..60 step 10) {
-        val major = deg % 30 == 0
-        drawLine(Graphite.Text, polar(pivot, reach, 270f + deg), polar(pivot, reach * (if (major) 0.90f else 0.95f), 270f + deg), reach * (if (major) 0.014f else 0.008f))
-        if (major) {
-            val at = polar(pivot, reach * 1.09f, 270f + deg)
-            write(ink, "${abs(deg)}", at.x, at.y, reach * 0.085f, Graphite.Muted)
-        }
+private fun Board.fanBlock(from: Int, color: Color) = arc(FAN_X, FAN_Y, FAN_R, 270.3f + from, 271.7f + from, 5f, color)
+
+private val DriftFace: Sketch = { v, words ->
+    for (d in -FAN_EDGE until FAN_EDGE step 2) fanBlock(d, Graphite.Track)
+    for (d in -60..60 step 30) {
+        val p = polar(Offset(FAN_X, FAN_Y), FAN_R - 7f, 270f + d)
+        text("${abs(d)}", p.x, p.y, 5f, Graphite.Muted)
     }
-    val slip = (v.driftSigned ?: 0f).coerceIn(-60f, 60f)
-    if (slip != 0f) ring(Graphite.Amber, pivot, reach, 270f + min(0f, slip), abs(slip), reach * 0.045f)
-    // Where the car is going: straight up. Where it points: turned against the slide.
-    drawLine(Graphite.Muted, polar(pivot, reach * 0.30f, 270f), polar(pivot, reach * 0.86f, 270f), reach * 0.008f)
-    val carC = polar(pivot, reach * 0.55f, 270f)
-    rotate(-slip, carC) {
-        val cw = reach * 0.20f
-        val ch = reach * 0.44f
-        val tyre = Size(cw * 0.22f, ch * 0.22f)
-        for (sx in listOf(-1f, 1f)) for (sy in listOf(-0.30f, 0.30f)) {
-            drawRoundRect(Graphite.Text, Offset(carC.x + sx * cw * 0.56f - tyre.width / 2f, carC.y + sy * ch - tyre.height / 2f), tyre, CornerRadius(tyre.width * 0.3f))
-        }
-        box(carC.x - cw / 2f, carC.y - ch / 2f, cw, ch, cw * 0.28f, Graphite.PanelTop, if (v.drift != null) Graphite.Amber else Graphite.Text, reach * 0.012f)
-        box(carC.x - cw * 0.34f, carC.y - ch * 0.26f, cw * 0.68f, ch * 0.18f, cw * 0.08f, Graphite.Blue.copy(alpha = 0.55f))
-    }
-    write(ink, "${(v.drift ?: 0f).roundToInt()}°", pivot.x, h * 0.90f, h * 0.13f, if (v.drift != null) Graphite.Amber else Graphite.Muted, ink.bold)
+    line(REV_LEFT, 5f, REV_RIGHT, 5f, 0.9f, Graphite.Track, round = true)
+    line(REV_LEFT + (REV_RIGHT - REV_LEFT) * v.redFraction, 5f, REV_RIGHT, 5f, 0.9f, Graphite.Red.copy(alpha = 0.5f), round = true)
+    for (x in floatArrayOf(7f, 133f)) line(x, 34f, x, 88f, 3.2f, Graphite.Track, round = true)
+    textWithin(words.brake, 7f, 96f, 4.2f, Graphite.Muted, 1f, 18.5f)
+    textWithin(words.gas, 133f, 96f, 4.2f, Graphite.Muted, 121.5f, 139f)
+    text(words.unitSmall, 34f, 77f, 4.8f, Graphite.Muted, room = 30f)
+}
 
-    // Speed and gear in the two upper corners, inside the pedal bars.
-    val leftX = w * 0.04f + pedalW + w * 0.03f
-    val rightX = w * 0.96f - pedalW - w * 0.03f
-    write(ink, v.speedText, leftX, h * 0.25f, h * 0.15f, Graphite.Text, ink.light, Paint.Align.LEFT)
-    caption(ink, words.unit, leftX, h * 0.36f, h * 0.03f, Paint.Align.LEFT)
-    write(ink, v.gear, rightX, h * 0.25f, h * 0.15f * gearScale(v.gear), if (v.overRev) Graphite.Red else Graphite.Orange, ink.bold, Paint.Align.RIGHT)
-    caption(ink, words.gear, rightX, h * 0.36f, h * 0.03f, Paint.Align.RIGHT)
+private val DriftLive: Sketch = { v, words ->
+    val f = v.rpmFraction
+    if (f > 0f) line(REV_LEFT, 5f, REV_LEFT + (REV_RIGHT - REV_LEFT) * f, 5f, 2.2f, if (v.overRev) Graphite.Red else Graphite.Text, round = true)
+
+    val slip = v.slip()
+    for (d in 0 until FAN_EDGE step 2) {
+        if (d >= abs(slip)) break
+        val color = if (d < 15) Graphite.Text else if (d < 45) Graphite.Amber else Graphite.Red
+        fanBlock(if (slip > 0f) d else -d - 2, color)
+    }
+    if (v.drift != null) skidMarks(slip)
+
+    text(v.driftText, 106f, 88f, 17f, if (v.drift != null) Graphite.Amber else Graphite.Muted, heavy = true, room = 42f)
+    text(v.driftBest?.let { words.bestDrift(it) } ?: words.drift, 106f, 77f, 4.8f, Graphite.Muted, room = 40f)
+    text(v.speedText, 34f, 88f, 17f, Graphite.Text, heavy = true, room = 42f)
+    text(v.gear, 16f, 13f, 15f * gearScale(v.gear), if (v.overRev) Graphite.Red else Graphite.Orange, heavy = true)
+    pedal(7f, v.brake, Graphite.Red)
+    pedal(133f, v.throttle, Graphite.Green)
+}
+
+private fun Board.pedal(x: Float, value: Float, color: Color) {
+    if (value > 0.02f) line(x, 88f - 54f * value, x, 88f, 3.2f, color, round = true)
+}
+
+/** Two lines of rubber behind the rear wheels, bending the way the car slides. */
+private fun Board.skidMarks(slip: Float) {
+    val a = Math.toRadians(slip.toDouble())
+    val sin = sin(a).toFloat()
+    val cos = cos(a).toFloat()
+    SkidPath.rewind()
+    for (wheel in floatArrayOf(-6.5f, 6.5f)) {
+        val x = FAN_X + wheel * cos + 15f * sin
+        val y = CAR_Y - wheel * sin + 15f * cos
+        SkidPath.moveTo(x, y)
+        SkidPath.quadraticTo(x + slip * 0.1f, y + 16f, x + slip * 0.5f, y + 40f)
+    }
+    clipRect(14f, 10f, 126f, 98f) { drawPath(SkidPath, if (Graphite.isDark) NightSkid else DaySkid, style = SkidStroke) }
 }
 
 // ==================== Telemetry ====================
 
-/** The last few seconds of the drive, oldest first when read through [at]. */
-private class History(val capacity: Int) {
-    val rpm = FloatArray(capacity)
-    val speed = FloatArray(capacity)
-    val throttle = FloatArray(capacity)
-    val brake = FloatArray(capacity)
-    private var head = 0
-    var count = 0
-        private set
-
-    fun push(rpmF: Float, speedF: Float, thr: Float, brk: Float) {
-        if (count == 0) {
-            // Start as a flat line at the present values, not as a ramp up from zero.
-            rpm.fill(rpmF); speed.fill(speedF); throttle.fill(thr); brake.fill(brk)
-            count = capacity
-        }
-        rpm[head] = rpmF; speed[head] = speedF; throttle[head] = thr; brake[head] = brk
-        head = (head + 1) % capacity
-    }
-
-    /** Index into the arrays of the [i]-th oldest sample. */
-    fun at(i: Int) = (head + i) % capacity
-}
+private const val PLOT_X = 12f
+private const val PLOT_W = 100f
+private const val PLOT_END = PLOT_X + PLOT_W
+private const val UPPER_Y = 10f
+private const val UPPER_H = 51f
+private const val LOWER_Y = 73f
+private const val LOWER_H = 18f
 
 private const val HISTORY_SAMPLES = 160
-private const val HISTORY_PERIOD_MS = 60L // ~10 seconds across the graph
+private const val HISTORY_PERIOD_MS = 62L // ten seconds across the graph
 
-/** "Telemetry": a rolling graph of revs, speed and both pedals, like a data logger. */
+private val TraceStroke = Stroke(0.9f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+private fun speedAxis(metric: Boolean) = if (metric) 240 else 160
+
+/** One value over the last ten seconds, 0..1, and its line on the graph. */
+private class Trace(private val y: Float, private val h: Float, private val filled: Boolean) {
+    private val samples = FloatArray(HISTORY_SAMPLES)
+    val line = Path()
+    val area = Path()
+
+    fun fill(value: (Int) -> Float) {
+        for (i in samples.indices) samples[i] = value(i)
+        draw()
+    }
+
+    fun push(value: Float) {
+        samples.copyInto(samples, 0, 1)
+        samples[HISTORY_SAMPLES - 1] = value
+        draw()
+    }
+
+    private fun draw() {
+        line.trace()
+        if (!filled) return
+        area.trace()
+        area.lineTo(PLOT_END, y + h)
+        area.lineTo(PLOT_X, y + h)
+        area.close()
+    }
+
+    private fun Path.trace() {
+        rewind()
+        for (i in samples.indices) {
+            val px = PLOT_X + PLOT_W * i / (HISTORY_SAMPLES - 1f)
+            val py = y + h * (1f - samples[i])
+            if (i == 0) moveTo(px, py) else lineTo(px, py)
+        }
+    }
+}
+
+private class History {
+    val rpm = Trace(UPPER_Y, UPPER_H, filled = false)
+    val speed = Trace(UPPER_Y, UPPER_H, filled = false)
+    val throttle = Trace(LOWER_Y, LOWER_H, filled = true)
+    val brake = Trace(LOWER_Y, LOWER_H, filled = true)
+    /** Counts the samples, so that the graph redraws with each. */
+    var tick by mutableIntStateOf(0)
+
+    private fun DashState.revs() = (safeRpm() / rpmScale.max).unit()
+    private fun DashState.pace() = (speed() / speedAxis(metricUnits)).unit()
+    private fun Float.unit() = if (isFinite()) coerceIn(0f, 1f) else 0f
+
+    /** A flat line at the present values, not a ramp up from zero. */
+    fun start(s: DashState) {
+        val rpmNow = s.revs()
+        val speedNow = s.pace()
+        rpm.fill { rpmNow }
+        speed.fill { speedNow }
+        throttle.fill { s.telemetry.throttleEcho.unit() }
+        brake.fill { s.telemetry.brakeEcho.unit() }
+    }
+
+    fun push(s: DashState) {
+        rpm.push(s.revs())
+        speed.push(s.pace())
+        throttle.push(s.telemetry.throttleEcho.unit())
+        brake.push(s.telemetry.brakeEcho.unit())
+        tick++
+    }
+
+    /** Three gear changes and a touch of the brake, ending at the present values: the picture of a drive. */
+    fun example(s: DashState) {
+        val rpmNow = s.revs()
+        val speedNow = s.pace()
+        val last = HISTORY_SAMPLES - 1f
+        fun gearTime(i: Int) = (i / last * 3.4f) % 1f
+        rpm.fill { (rpmNow + 0.35f * (gearTime(it) - gearTime(HISTORY_SAMPLES - 1))).unit() }
+        speed.fill { (speedNow - 0.25f * (1f - it / last) + 0.02f * sin(9f * it / last)).unit() }
+        throttle.fill { if (gearTime(it) > 0.08f && it / last < 0.82f) 0.9f else 0f }
+        brake.fill { if (it / last in 0.86f..0.95f) 0.7f else 0f }
+    }
+}
+
+/**
+ * "Telemetry": a rolling graph of revs, speed and both pedals, like a data logger.
+ * [still] shows an example drive that does not run on, for a picture of the layout.
+ */
 @Composable
-fun TelemetryDash(state: DashState, modifier: Modifier = Modifier) {
-    val dialMax = if (state.metricUnits) 280f else 180f
-    val history = remember { History(HISTORY_SAMPLES) }
+fun TelemetryDash(state: DashState, modifier: Modifier = Modifier, still: Boolean = false) {
+    val history = remember { History().apply { if (still) example(state) else start(state) } }
     val current by rememberUpdatedState(state)
-    var tick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        fun unit(v: Float) = if (v.isFinite()) v.coerceIn(0f, 1f) else 0f
-        while (true) {
-            val s = current
-            history.push(
-                unit(s.safeRpm() / s.rpmScale.max), unit(s.speed() / dialMax),
-                unit(s.telemetry.throttleEcho), unit(s.telemetry.brakeEcho),
-            )
-            tick++
-            delay(HISTORY_PERIOD_MS)
+    if (!still) {
+        LaunchedEffect(history) {
+            while (true) {
+                delay(HISTORY_PERIOD_MS)
+                history.push(current)
+            }
         }
     }
-    DashCanvas(state, modifier) { v, words, ink ->
-        @Suppress("UNUSED_EXPRESSION") tick // redraw on every new sample
-        val w = size.width
-        val h = size.height
-        val gx = w * 0.03f
-        val gw = w * 0.66f
-        val top = h * 0.08f
-        val upperH = h * 0.54f
-        val lowerTop = top + upperH + h * 0.07f
-        val lowerH = h * 0.23f
-        box(gx, top, gw, upperH, h * 0.015f, Graphite.Inset, Graphite.Edge, h * 0.004f)
-        box(gx, lowerTop, gw, lowerH, h * 0.015f, Graphite.Inset, Graphite.Edge, h * 0.004f)
-        for (i in 1..3) drawLine(Graphite.Edge, Offset(gx, top + upperH * i / 4f), Offset(gx + gw, top + upperH * i / 4f), h * 0.002f)
-        // The redline, as a level on the rev trace.
-        val redY = top + upperH * (1f - v.redFraction)
-        drawLine(Graphite.Red.copy(alpha = 0.6f), Offset(gx, redY), Offset(gx + gw, redY), h * 0.003f)
+    val live: Sketch = remember(history) { { v, words -> telemetryLive(history, v, words) } }
+    Instrument(state, modifier, TelemetryFace, live)
+}
 
-        fun trace(values: FloatArray, y0: Float, height: Float, color: Color, fill: Boolean) {
-            if (history.count == 0) return
-            val path = Path()
-            for (i in 0 until history.capacity) {
-                val px = gx + gw * i / (history.capacity - 1f)
-                val py = y0 + height * (1f - values[history.at(i)] * 0.94f - 0.03f)
-                if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
-            }
-            if (fill) {
-                val area = Path().apply {
-                    addPath(path)
-                    lineTo(gx + gw, y0 + height)
-                    lineTo(gx, y0 + height)
-                    close()
-                }
-                drawPath(area, color.copy(alpha = 0.22f))
-            }
-            drawPath(path, color, style = Stroke(h * 0.007f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
-        clipRect(gx, top, gx + gw, top + upperH) {
-            trace(history.speed, top, upperH, Graphite.Text, fill = false)
-            trace(history.rpm, top, upperH, Graphite.Orange, fill = false)
-        }
-        clipRect(gx, lowerTop, gx + gw, lowerTop + lowerH) {
-            trace(history.throttle, lowerTop, lowerH, Graphite.Green, fill = true)
-            trace(history.brake, lowerTop, lowerH, Graphite.Red, fill = true)
-        }
-        write(ink, words.rpm, gx + gw * 0.02f, top - h * 0.035f, h * 0.028f, Graphite.Orange, ink.label, Paint.Align.LEFT, 0.12f)
-        write(ink, words.unit, gx + gw * 0.20f, top - h * 0.035f, h * 0.028f, Graphite.Text, ink.label, Paint.Align.LEFT, 0.12f)
-        write(ink, words.gas, gx + gw * 0.02f, lowerTop - h * 0.032f, h * 0.028f, Graphite.Green, ink.label, Paint.Align.LEFT, 0.12f)
-        write(ink, words.brake, gx + gw * 0.20f, lowerTop - h * 0.032f, h * 0.028f, Graphite.Red, ink.label, Paint.Align.LEFT, 0.12f)
+private val TelemetryFace: Sketch = { v, words ->
+    plot(UPPER_Y, UPPER_H)
+    plot(LOWER_Y, LOWER_H)
+    for (i in 0..4) level(UPPER_Y + UPPER_H * (1f - i / 4f), "${speedAxis(v.metric) * i / 4}")
+    level(LOWER_Y + LOWER_H, "0")
+    level(LOWER_Y, "1")
+    // The redline, as a level on the rev trace.
+    val redY = UPPER_Y + UPPER_H * (1f - v.redFraction)
+    line(PLOT_X, redY, PLOT_END, redY, 0.4f, Graphite.Red.copy(alpha = 0.6f))
+    for (i in 0..5) text("${i * 2 - 10}", PLOT_X + PLOT_W * i / 5f, 95f, 3.8f, Graphite.Muted)
+    legend(5f, words.rpm, Graphite.Orange, words.unitSmall, Graphite.Text)
+    legend(68f, words.gas, Graphite.Green, words.brake, Graphite.Red)
+}
 
-        // The present, in a column on the right.
-        val cx = gx + gw + (w - gx - gw) / 2f
-        val col = w - gx - gw
-        write(ink, v.speedText, cx, h * 0.20f, min(h * 0.22f, col * 0.48f), Graphite.Text, ink.light)
-        caption(ink, words.unit, cx, h * 0.33f, h * 0.03f)
-        write(ink, v.gear, cx, h * 0.52f, min(h * 0.22f, col * 0.50f) * gearScale(v.gear), if (v.overRev) Graphite.Red else Graphite.Orange, ink.bold)
-        caption(ink, words.gear, cx, h * 0.65f, h * 0.03f)
-        write(ink, v.rpmText, cx, h * 0.79f, min(h * 0.10f, col * 0.26f), if (v.overRev) Graphite.Red else Graphite.Text)
-        caption(ink, words.rpm, cx, h * 0.87f, h * 0.03f)
-        val warn = if (v.lowFuel) "${words.fuel} ${(v.fuel * 100).roundToInt()}%" else if (v.hot) "${words.temp} ${v.temp.roundToInt()}°" else null
-        if (warn != null && v.blinkOn) write(ink, warn, cx, h * 0.95f, h * 0.036f, Graphite.Red, ink.label)
+private fun Board.plot(y: Float, h: Float) {
+    rect(PLOT_X, y, PLOT_W, h, Graphite.Inset)
+    for (i in 0..5) line(PLOT_X + PLOT_W * i / 5f, y, PLOT_X + PLOT_W * i / 5f, y + h, 0.25f, Graphite.Edge)
+}
+
+private fun Board.level(y: Float, label: String) {
+    line(PLOT_X, y, PLOT_END, y, 0.25f, Graphite.Edge)
+    text(label, PLOT_X - 1.5f, y, 3.8f, Graphite.Muted, align = Paint.Align.RIGHT)
+}
+
+private fun Board.legend(y: Float, first: String, firstColor: Color, second: String, secondColor: Color) {
+    text(first, PLOT_X, y, 4.6f, firstColor, align = Paint.Align.LEFT, room = 36f)
+    text(second, PLOT_X + minOf(width(first, 4.6f), 36f) + 3f, y, 4.6f, secondColor, align = Paint.Align.LEFT, room = 36f)
+}
+
+private fun Board.telemetryLive(history: History, v: Reading, words: Words) {
+    history.tick // read here, so that every sample redraws this layer
+    drawPath(history.rpm.line, Graphite.Orange, style = TraceStroke)
+    drawPath(history.speed.line, Graphite.Text, style = TraceStroke)
+    drawPath(history.throttle.area, Graphite.Green, alpha = 0.18f)
+    drawPath(history.throttle.line, Graphite.Green, style = TraceStroke)
+    drawPath(history.brake.area, Graphite.Red, alpha = 0.18f)
+    drawPath(history.brake.line, Graphite.Red, style = TraceStroke)
+
+    // The present values stand at the end of their lines, moved apart where they would meet.
+    var revY = UPPER_Y + UPPER_H * (1f - v.rpmFraction)
+    var speedY = UPPER_Y + UPPER_H * (1f - (v.speed / speedAxis(v.metric)).coerceIn(0f, 1f))
+    if (abs(revY - speedY) < 9.6f) {
+        val middle = (revY + speedY) / 2f
+        val side = if (revY < speedY) -4.8f else 4.8f
+        revY = middle + side
+        speedY = middle - side
     }
+    tag(revY, words.oneDecimal(v.rpm / 1000f), if (v.overRev) Graphite.Red else Graphite.Orange, Graphite.OnOrange)
+    tag(speedY, v.speedText, Graphite.Text, Graphite.Bg1)
+
+    text(v.gear, 126f, 82f, 21f * gearScale(v.gear), if (v.overRev) Graphite.Red else Graphite.Text, heavy = true)
+    val warning = if (v.lowFuel) "${words.fuel} ${words.fuelText(v)}" else if (v.hot) "${words.temp} ${v.tempText}" else null
+    if (warning != null && v.blinkOn) text(warning, 138.5f, 5f, 4.6f, Graphite.Red, align = Paint.Align.RIGHT, room = 48f)
+}
+
+/** The flag of a tag, pointing at the graph's edge; its origin is the point. */
+private val TagShape = Path().apply {
+    lineTo(3f, -4.5f)
+    lineTo(26.5f, -4.5f)
+    lineTo(26.5f, 4.5f)
+    lineTo(3f, 4.5f)
+    close()
+}
+
+private fun Board.tag(y: Float, value: String, fill: Color, ink: Color) {
+    translate(PLOT_END, y) { drawPath(TagShape, fill) }
+    text(value, 137f, y, 6.4f, ink, heavy = true, align = Paint.Align.RIGHT, room = 21f)
 }

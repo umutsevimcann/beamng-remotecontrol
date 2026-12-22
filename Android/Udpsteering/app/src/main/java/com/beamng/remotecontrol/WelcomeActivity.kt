@@ -1,7 +1,10 @@
 package com.beamng.remotecontrol
 
 import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -17,21 +20,24 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.beamng.remotecontrol.network.NetworkUtils
 import com.beamng.remotecontrol.network.UdpDiscovery
+import com.beamng.remotecontrol.network.UsbCable
 import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.network.UdpDiscovery.SweepPhase
 import com.beamng.remotecontrol.ui.AppLanguage
 import com.beamng.remotecontrol.ui.ManualCodeDialog
 import com.beamng.remotecontrol.ui.dash.DashLayout
+import com.beamng.remotecontrol.ui.drive.WheelStyle
 import com.beamng.remotecontrol.ui.menu.MainMenuScreen
 import com.beamng.remotecontrol.ui.menu.SearchUi
+import com.beamng.remotecontrol.ui.settings.SettingsSection
 import com.beamng.remotecontrol.ui.theme.RemoteTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.InetAddress
@@ -44,6 +50,7 @@ class WelcomeActivity : AppCompatActivity() {
     private var savedPcIp by mutableStateOf<String?>(null)
     private var savedPcName by mutableStateOf<String?>(null)
     private var dashLayout by mutableStateOf(DashLayout.MODERN)
+    private var wheelStyle by mutableStateOf(WheelStyle.SPORT)
     private var controlType by mutableIntStateOf(SettingsManager.CONTROL_GYROSCOPE)
 
     // Search state: null = idle.
@@ -51,6 +58,20 @@ class WelcomeActivity : AppCompatActivity() {
     private var search by mutableStateOf<SearchUi?>(null)
     /** Bumped per search; late callbacks from an older sweep are ignored. */
     private var searchGeneration = 0
+
+    // USB cable: the button shows only while a computer is at the other end.
+    private var usbCable by mutableStateOf(false)
+    /** The user went to switch USB tethering on: connect by ourselves once it is up. */
+    private var awaitingUsb = false
+    private var usbWaitJob: Job? = null
+    private var usbAutoJob: Job? = null
+    /** The drive screen is on its way: a second search must not open another one on top. */
+    private var opening = false
+    private val usbReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            usbCable = UsbCable.isComputer(intent)
+        }
+    }
 
     // The app language this instance was built with (see AppLanguage.apply).
     private var builtLanguage = ""
@@ -79,32 +100,21 @@ class WelcomeActivity : AppCompatActivity() {
                     savedPcIp = savedPcIp,
                     savedPcName = savedPcName,
                     layout = dashLayout,
-                    controlTypeLabel = stringResource(
-                        when (controlType) {
-                            SettingsManager.CONTROL_BUTTONS -> R.string.control_buttons
-                            SettingsManager.CONTROL_SLIDER -> R.string.control_slider
-                            else -> R.string.control_gyro
-                        },
-                    ),
+                    controlType = controlType,
+                    wheel = wheelStyle,
                     search = search,
+                    usbCable = usbCable,
                     onConnect = { startSearch(useSavedPc = true) },
+                    onConnectUsb = ::connectOverUsb,
                     onNewPc = { startSearch(useSavedPc = false) },
-                    onCancel = ::cancelSearch,
+                    onCancel = {
+                        (application as RemoteControlApplication).usbAutoHold = true
+                        cancelSearch()
+                    },
                     onScanQr = ::scanRequested,
                     onEnterCode = { showManual = true },
-                    onLayout = { layout ->
-                        dashLayout = layout
-                        settings.dashLayout = layout
-                    },
-                    onControlType = {
-                        // Three options: tapping the row steps to the next one.
-                        controlType = when (controlType) {
-                            SettingsManager.CONTROL_GYROSCOPE -> SettingsManager.CONTROL_SLIDER
-                            SettingsManager.CONTROL_SLIDER -> SettingsManager.CONTROL_BUTTONS
-                            else -> SettingsManager.CONTROL_GYROSCOPE
-                        }
-                        settings.controlType = controlType
-                    },
+                    onDashboard = { startActivity(SettingsActivity.intent(this, SettingsSection.DASHBOARD)) },
+                    onControls = { startActivity(SettingsActivity.intent(this, SettingsSection.DRIVING)) },
                     onSetupGuide = { startActivity(Intent(this, SetupGuideActivity::class.java)) },
                     onSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
                 )
@@ -184,8 +194,18 @@ class WelcomeActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Sticky: the current state is delivered right away. Exported is safe, only the system may
+        // send this action; NOT_EXPORTED never gets the sticky one before Android 13.
+        ContextCompat.registerReceiver(
+            this, usbReceiver, IntentFilter(UsbCable.ACTION_USB_STATE), ContextCompat.RECEIVER_EXPORTED,
+        )
+    }
+
     override fun onResume() {
         super.onResume()
+        opening = false
         // The language was changed in Settings: rebuild instead of trusting the
         // in-place update. No search can be running here (onStop cancels it).
         if (AppLanguage.changedSince(builtLanguage)) {
@@ -196,87 +216,164 @@ class WelcomeActivity : AppCompatActivity() {
         savedPcName = settings.lastPcName.takeIf { it.isNotEmpty() }
         dashLayout = settings.dashLayout
         controlType = settings.controlType
+        wheelStyle = settings.wheelStyle
+        if (awaitingUsb) {
+            awaitingUsb = false
+            waitForUsbNetwork()
+        }
+        watchUsbNetwork()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        usbAutoJob?.cancel()
     }
 
     override fun onStop() {
         super.onStop()
+        unregisterReceiver(usbReceiver)
+        usbWaitJob?.cancel()
         // A search that finishes while we're in the background can't open the drive
         // screen (background activity starts are blocked), so don't leave one running.
         cancelSearch()
     }
 
     /**
+     * The cable alone carries no network: Android needs USB tethering on, and only
+     * the user may switch it. Already on = connect; else open that settings page
+     * and connect when the user comes back.
+     */
+    private fun connectOverUsb() {
+        if (NetworkUtils.gameLans(this).any { it.usb }) {
+            startSearch(useSavedPc = true)
+            return
+        }
+        if (UsbCable.openTetherSettings(this)) {
+            awaitingUsb = true
+            Toast.makeText(this, getString(R.string.toast_usb_tether), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Back from the settings page: the interface gets its address a moment after the switch. */
+    private fun waitForUsbNetwork() {
+        usbWaitJob?.cancel()
+        usbWaitJob = lifecycleScope.launch {
+            repeat(USB_WAIT_TRIES) {
+                if (NetworkUtils.gameLans(this@WelcomeActivity).any { it.usb }) {
+                    startSearch(useSavedPc = true, usbJustUp = true)
+                    return@launch
+                }
+                delay(USB_WAIT_STEP_MS)
+            }
+        }
+    }
+
+    /**
+     * While the menu is open: once the cable network is up, quietly ask it for the
+     * mod about every second and connect as soon as the game answers, so the order of
+     * plugging in, opening the app and starting the game does not matter. Mod only:
+     * the stock game would need the whole code sweep, which stays behind the button.
+     */
+    private fun watchUsbNetwork() {
+        usbAutoJob?.cancel()
+        usbAutoJob = lifecycleScope.launch {
+            val app = application as RemoteControlApplication
+            while (true) {
+                val usb = withContext(Dispatchers.IO) { NetworkUtils.usbLan() }
+                if (usb == null) {
+                    app.usbAutoHold = false
+                } else if (settings.isUsbAutoConnect && mayAutoConnect(app)) {
+                    val mod = UdpDiscovery.findMod(usb.broadcast, null, usb.network)
+                    if (mod != null && mayAutoConnect(app)) {
+                        openMod(mod, usb = true)
+                        return@launch
+                    }
+                }
+                delay(USB_AUTO_STEP_MS)
+            }
+        }
+    }
+
+    private fun mayAutoConnect(app: RemoteControlApplication): Boolean =
+        !app.usbAutoHold && !opening && search == null && usbWaitJob?.isActive != true
+
+    /** Opens the drive screen on the mod that answered. */
+    private fun openMod(mod: UdpDiscovery.ModFound, usb: Boolean) {
+        val app = application as RemoteControlApplication
+        app.hostAddress = mod.host
+        app.securityCode = null
+        app.modInfo = mod.info
+        if (!usb) savePc(mod.host, mod.info.pcName)
+        settings.lastModVersion = mod.info.modVersion
+        openDriveScreen()
+    }
+
+    /**
      * Camera-free connect: try codes until the game answers (see UdpDiscovery.sweep).
      * [useSavedPc] = false skips the saved address and searches the whole network.
+     * [usbJustUp] = give the PC time to join the new cable network before deciding
+     * that it has no mod.
      */
-    private fun startSearch(useSavedPc: Boolean) {
-        if (search != null) return
-        // Only the broadcast address is required. The Wi-Fi client IP is merely
-        // preferred: it's absent when the phone is the hotspot the PC joined, and
-        // aborting on it broke hotspot play in v3.0.0–3.0.2.
-        val local = NetworkUtils.localInetAddress(NetworkUtils.wifiIpv4String(this))
-        val broadcast = try {
-            NetworkUtils.broadcastAddress(local)
-        } catch (e: Exception) {
-            null
-        }
-        if (broadcast == null) {
+    private fun startSearch(useSavedPc: Boolean, usbJustUp: Boolean = false) {
+        if (search != null || opening) return
+        // USB cable first, then Wi-Fi or hotspot. A missing Wi-Fi client IP is fine:
+        // it's absent when the phone is the hotspot the PC joined, and aborting on
+        // it broke hotspot play in v3.0.0–3.0.2.
+        val lans = NetworkUtils.gameLans(this)
+        if (lans.isEmpty()) {
             Toast.makeText(this, getString(R.string.toast_wifi_required), Toast.LENGTH_LONG).show()
             return
         }
-        // Null on hotspot (no Wi-Fi client network) → sockets stay unbound and
-        // route by subnet, which is the hotspot interface.
-        val network = NetworkUtils.wifiNetwork(this)
         // Literal IP, so no DNS lookup happens here.
         val lastHost = if (useSavedPc) {
             settings.lastIP.takeIf { it.isNotEmpty() }?.let { runCatching { InetAddress.getByName(it) }.getOrNull() }
         } else {
             null
         }
-        val slow = !NetworkUtils.isWifi5Ghz(this)
+        // The cable needs no saved address (a broadcast is just as quick there), and
+        // its address changes between sessions, so it is not saved either.
+        fun savedHostOn(lan: NetworkUtils.GameLan) = if (lan.usb) null else lastHost
 
         val generation = ++searchGeneration
         search = SearchUi(if (lastHost != null) SweepPhase.SAVED_PC else SweepPhase.FULL_SEARCH, 0f)
         sweepJob = lifecycleScope.launch {
             val app = application as RemoteControlApplication
             // The mod pairs without a code and answers at once: ask it first.
-            val mod = UdpDiscovery.findMod(broadcast, lastHost, network)
-            if (mod != null) {
+            for (lan in lans) {
+                val probeMs = if (lan.usb && usbJustUp) USB_MOD_PROBE_MS else UdpDiscovery.MOD_PROBE_MS
+                val mod = UdpDiscovery.findMod(lan.broadcast, savedHostOn(lan), lan.network, probeMs) ?: continue
                 search = null
-                app.hostAddress = mod.host
-                app.securityCode = null
-                app.modInfo = mod.info
-                mod.host.hostAddress?.let {
-                    settings.lastIP = it
-                    savedPcIp = it
-                }
-                settings.lastPcName = mod.info.pcName
-                settings.lastModVersion = mod.info.modVersion
-                savedPcName = mod.info.pcName
-                startActivity(Intent(this@WelcomeActivity, MainActivity::class.java))
+                openMod(mod, lan.usb)
                 return@launch
             }
             app.modInfo = null
-            val result = UdpDiscovery.sweep(
-                broadcast, lastHost, slow, network,
-                onPhase = { phase ->
-                    runOnUiThread { if (generation == searchGeneration) search = search?.copy(phase = phase, progress = 0f) }
-                },
-                onProgress = { tried, total ->
-                    runOnUiThread { if (generation == searchGeneration) search = search?.copy(progress = tried.toFloat() / total) }
-                },
-            )
+            var foundOverUsb = false
+            var result: UdpDiscovery.Result = UdpDiscovery.Result.Failed("No network")
+            for ((index, lan) in lans.withIndex()) {
+                result = UdpDiscovery.sweep(
+                    lan.broadcast, savedHostOn(lan), !lan.fast, lan.network,
+                    // One pass is enough when there is another network left to try.
+                    broadcastPasses = if (index < lans.lastIndex) 1 else 2,
+                    onPhase = { phase ->
+                        runOnUiThread { if (generation == searchGeneration) search = search?.copy(phase = phase, progress = 0f) }
+                    },
+                    onProgress = { tried, total ->
+                        runOnUiThread { if (generation == searchGeneration) search = search?.copy(progress = tried.toFloat() / total) }
+                    },
+                )
+                if (result is UdpDiscovery.Result.Connected) {
+                    foundOverUsb = lan.usb
+                    break
+                }
+            }
             search = null
             when (result) {
                 is UdpDiscovery.Result.Connected -> {
                     app.hostAddress = result.host
                     app.securityCode = result.code
                     // Next time we sweep this PC by unicast first (fast, no flood).
-                    result.host.hostAddress?.let {
-                        settings.lastIP = it
-                        savedPcIp = it
-                    }
-                    startActivity(Intent(this@WelcomeActivity, MainActivity::class.java))
+                    if (!foundOverUsb) savePc(result.host, null)
+                    openDriveScreen()
                 }
                 is UdpDiscovery.Result.Failed -> {
                     Toast.makeText(
@@ -287,6 +384,24 @@ class WelcomeActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun openDriveScreen() {
+        opening = true
+        startActivity(Intent(this, MainActivity::class.java))
+    }
+
+    /**
+     * Remembers the PC for the next time. Address and name belong together: [name] is
+     * null when the game does not tell it (no mod), and then a name saved for another
+     * address must not stay on the card.
+     */
+    private fun savePc(host: InetAddress, name: String?) {
+        val ip = host.hostAddress ?: return
+        if (name != null) settings.lastPcName = name else if (ip != settings.lastIP) settings.lastPcName = ""
+        settings.lastIP = ip
+        savedPcIp = ip
+        savedPcName = settings.lastPcName.takeIf { it.isNotEmpty() }
     }
 
     private fun cancelSearch() {
@@ -312,5 +427,9 @@ class WelcomeActivity : AppCompatActivity() {
 
     private companion object {
         const val MAX_PHOTO_EDGE_PX = 4096
+        const val USB_WAIT_TRIES = 20
+        const val USB_WAIT_STEP_MS = 250L
+        const val USB_MOD_PROBE_MS = 8_000L
+        const val USB_AUTO_STEP_MS = 1_000L
     }
 }

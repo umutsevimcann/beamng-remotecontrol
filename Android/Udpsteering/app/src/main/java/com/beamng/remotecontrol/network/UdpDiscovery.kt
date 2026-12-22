@@ -43,7 +43,7 @@ object UdpDiscovery {
     private const val RECEIVE_TIMEOUT_MS = 250
     private const val DISCOVERY_TIMEOUT_MS = 12_000L
     private const val DRAIN_MAX_MS = 30L
-    private const val MOD_PROBE_MS = 1_500L
+    const val MOD_PROBE_MS = 1_500L
     private const val PRELISTEN_MS = 600L
     private const val FAST_BATCH = 300
     private const val SLOW_BATCH = 28
@@ -159,7 +159,8 @@ object UdpDiscovery {
      *     skip it ("search for a new PC");
      *  2. unicast to the source of an OutGauge stream, the moment one is seen
      *     (only flows while the game is unpaused);
-     *  3. broadcast — paced under the measured limit when [slowBroadcast].
+     *  3. broadcast, [broadcastPasses] times — paced under the measured limit
+     *     when [slowBroadcast].
      *
      * [onPhase] reports which of those is running; [onProgress] reports
      * (codesTried, total) within the current pass.
@@ -169,6 +170,7 @@ object UdpDiscovery {
         lastHost: InetAddress?,
         slowBroadcast: Boolean,
         network: Network?,
+        broadcastPasses: Int = 2,
         onPhase: (SweepPhase) -> Unit,
         onProgress: (tried: Int, total: Int) -> Unit,
     ): Result = withContext(Dispatchers.IO) {
@@ -238,7 +240,7 @@ object UdpDiscovery {
             }
             // Two passes on the saved PC: UDP is lossy and this pass is cheap.
             if (!usedOutGauge && lastHost != null) repeat(2) { plans += lastHost to FAST_BATCH }
-            repeat(2) { plans += broadcastAddress to broadcastBatch }
+            repeat(broadcastPasses) { plans += broadcastAddress to broadcastBatch }
             Log.i("UdpDiscovery", "Sweep plan: ${plans.map { "${it.first.hostAddress}/${it.second}" }}")
 
             var planIndex = 0

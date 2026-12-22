@@ -1,8 +1,11 @@
 package com.beamng.remotecontrol.settings
 
 import com.beamng.remotecontrol.protocol.ModProtocol
+import com.beamng.remotecontrol.ui.drive.PedalStyle
+import com.beamng.remotecontrol.ui.drive.ShiftStyle
 import com.beamng.remotecontrol.ui.drive.WheelStyle
 import com.beamng.remotecontrol.ui.dash.DashLayout
+import com.beamng.remotecontrol.ui.settings.PresetSetup
 import com.beamng.remotecontrol.ui.theme.ThemeMode
 import android.content.Context
 import android.content.SharedPreferences
@@ -47,6 +50,18 @@ class SettingsManager private constructor(context: Context) {
     var deadZone: Float
         get() = prefs.getFloat(KEY_DEAD_ZONE, DEFAULT_DEAD_ZONE)
         set(degrees) = prefs.edit().putFloat(KEY_DEAD_ZONE, degrees.coerceIn(0f, 10f)).apply()
+
+    /** Tilt steering low-pass smoothing: 0 = raw/instant, 0.5 = default, 0.9 = heaviest smoothing. */
+    var steeringSmoothing: Float
+        get() = prefs.getFloat(KEY_STEERING_SMOOTHING, DEFAULT_STEERING_SMOOTHING)
+            .let { if (it.isFinite()) it.coerceIn(0f, 0.9f) else DEFAULT_STEERING_SMOOTHING }
+        set(v) = prefs.edit().putFloat(KEY_STEERING_SMOOTHING, v.coerceIn(0f, 0.9f)).apply()
+
+    // ==================== G-FORCE METER ====================
+
+    var showGForce: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_GFORCE, false)
+        set(enabled) = prefs.edit().putBoolean(KEY_SHOW_GFORCE, enabled).apply()
 
     // ==================== DASHBOARD-ONLY MODE ====================
 
@@ -139,6 +154,12 @@ class SettingsManager private constructor(context: Context) {
         get() = prefs.getFloat(KEY_WALK_GYRO_SPEED, 1f).let { if (it.isFinite()) it.coerceIn(0.3f, 3f) else 1f }
         set(v) = prefs.edit().putFloat(KEY_WALK_GYRO_SPEED, v.coerceIn(0.3f, 3f)).apply()
 
+    /** Gyro-look smoothing on foot: 0 = raw, 0.35 = default, 0.85 = smoothest. */
+    var walkGyroSmoothing: Float
+        get() = prefs.getFloat(KEY_WALK_GYRO_SMOOTHING, DEFAULT_WALK_GYRO_SMOOTHING)
+            .let { if (it.isFinite()) it.coerceIn(0f, 0.85f) else DEFAULT_WALK_GYRO_SMOOTHING }
+        set(v) = prefs.edit().putFloat(KEY_WALK_GYRO_SMOOTHING, v.coerceIn(0f, 0.85f)).apply()
+
     var modShowMenu: Boolean
         get() = prefs.getBoolean(KEY_MOD_MENU, true)
         set(v) = prefs.edit().putBoolean(KEY_MOD_MENU, v).apply()
@@ -151,6 +172,16 @@ class SettingsManager private constructor(context: Context) {
     var wheelStyle: WheelStyle
         get() = WheelStyle.fromKey(prefs.getString(KEY_WHEEL_STYLE, null))
         set(style) = prefs.edit().putString(KEY_WHEEL_STYLE, style.key).apply()
+
+    /** Which pedals it draws. */
+    var pedalStyle: PedalStyle
+        get() = PedalStyle.fromKey(prefs.getString(KEY_PEDAL_STYLE, null))
+        set(style) = prefs.edit().putString(KEY_PEDAL_STYLE, style.key).apply()
+
+    /** Which shifter it draws (with the mod). */
+    var shiftStyle: ShiftStyle
+        get() = ShiftStyle.fromKey(prefs.getString(KEY_SHIFT_STYLE, null))
+        set(style) = prefs.edit().putString(KEY_SHIFT_STYLE, style.key).apply()
 
     /** Wheel on the right, pedals on the left — for left-handed players. */
     var isMirrored: Boolean
@@ -248,6 +279,67 @@ class SettingsManager private constructor(context: Context) {
     var modShowPause: Boolean
         get() = prefs.getBoolean(KEY_MOD_PAUSE, true)
         set(v) = prefs.edit().putBoolean(KEY_MOD_PAUSE, v).apply()
+    var modShowClutch: Boolean
+        get() = prefs.getBoolean(KEY_MOD_CLUTCH, false)
+        set(v) = prefs.edit().putBoolean(KEY_MOD_CLUTCH, v).apply()
+    var modShowSlowMo: Boolean
+        get() = prefs.getBoolean(KEY_MOD_SLOW_MO, true)
+        set(v) = prefs.edit().putBoolean(KEY_MOD_SLOW_MO, v).apply()
+    var modShowCruise: Boolean
+        get() = prefs.getBoolean(KEY_MOD_CRUISE, true)
+        set(v) = prefs.edit().putBoolean(KEY_MOD_CRUISE, v).apply()
+
+    fun isModKeyShown(key: String): Boolean = prefs.getBoolean(key, true)
+    fun setModKeyShown(key: String, shown: Boolean) = prefs.edit().putBoolean(key, shown).apply()
+
+    /** KEY_MOD_* switches that are on only because a driving preset needed them. */
+    var presetShownKeys: Set<String>
+        get() = prefs.getStringSet(KEY_PRESET_SHOWN_KEYS, null)?.toSet() ?: emptySet()
+        set(keys) = prefs.edit().putStringSet(KEY_PRESET_SHOWN_KEYS, keys).apply()
+
+    /** The settings a driving preset decides, as one value. */
+    var presetSetup: PresetSetup
+        get() = PresetSetup(
+            dash = dashLayout, wheel = wheelStyle, pedals = pedalStyle, shifter = shiftStyle, selfAlign = isWheelSelfAlign, wheelReturnPercent = wheelReturnPercent,
+            handbrakeHold = isHandbrakeHold, perfTimer = isPerfTimerEnabled, gForce = showGForce,
+        )
+        set(setup) {
+            dashLayout = setup.dash
+            wheelStyle = setup.wheel
+            pedalStyle = setup.pedals
+            shiftStyle = setup.shifter
+            isWheelSelfAlign = setup.selfAlign
+            wheelReturnPercent = setup.wheelReturnPercent
+            isHandbrakeHold = setup.handbrakeHold
+            isPerfTimerEnabled = setup.perfTimer
+            showGForce = setup.gForce
+        }
+
+    /** [listener] is held weakly by Android: the caller keeps the reference and unregisters it. */
+    fun addListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+    fun removeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
+
+    /** Custom display order of game-page mod keys; unknown entries dropped, missing ones appended. */
+    var gameKeyOrder: List<String>
+        get() {
+            val saved = prefs.getString(KEY_GAME_KEY_ORDER, null)
+                ?.split(',')?.map { it.trim() }?.filter { it in DEFAULT_GAME_KEY_ORDER }
+                ?: emptyList()
+            val seen = LinkedHashSet(saved)
+            seen.addAll(DEFAULT_GAME_KEY_ORDER)
+            return seen.toList()
+        }
+        set(order) {
+            val clean = order.filter { it in DEFAULT_GAME_KEY_ORDER }.distinct()
+            prefs.edit().putString(KEY_GAME_KEY_ORDER, clean.joinToString(",")).apply()
+        }
+
+    /** Connect by itself when the USB cable network comes up on the main menu (needs the mod). */
+    var isUsbAutoConnect: Boolean
+        get() = prefs.getBoolean(KEY_USB_AUTO_CONNECT, true)
+        set(v) = prefs.edit().putBoolean(KEY_USB_AUTO_CONNECT, v).apply()
 
     /** Name of the PC the mod reported last time (empty when we only know its IP). */
     var lastPcName: String
@@ -280,7 +372,10 @@ class SettingsManager private constructor(context: Context) {
         const val KEY_HAPTIC_TRACTION = "haptic_traction"
         const val KEY_HAPTIC_REDLINE = "haptic_redline"
         const val KEY_LAST_IP = "last_ip"
+        const val KEY_USB_AUTO_CONNECT = "usb_auto_connect"
         const val KEY_DEAD_ZONE = "dead_zone"
+        const val KEY_STEERING_SMOOTHING = "steering_smoothing"
+        const val KEY_SHOW_GFORCE = "show_gforce"
         const val KEY_DASHBOARD_ONLY = "dashboard_only"
         const val KEY_PERF_TIMER = "perf_timer"
         const val KEY_ANALOG_PEDALS = "analog_pedals"
@@ -288,6 +383,8 @@ class SettingsManager private constructor(context: Context) {
         const val KEY_MIRRORED = "mirrored_layout"
         const val KEY_WHEEL_SELF_ALIGN = "wheel_self_align"
         const val KEY_WHEEL_STYLE = "wheel_style"
+        const val KEY_PEDAL_STYLE = "pedal_style"
+        const val KEY_SHIFT_STYLE = "shift_style"
         const val KEY_WHEEL_SIZE = "wheel_size_percent"
         const val WHEEL_SIZE_MIN = 60
         const val WHEEL_SIZE_MAX = 100
@@ -308,6 +405,7 @@ class SettingsManager private constructor(context: Context) {
         const val KEY_MOD_INTERACT = "mod_show_interact"
         const val KEY_LOOK_DRAG = "look_drag_gauges"
         const val KEY_WALK_GYRO_SPEED = "walk_gyro_speed"
+        const val KEY_WALK_GYRO_SMOOTHING = "walk_gyro_smoothing"
         const val HORN_KEY = 0
         const val HORN_HUB = 1
         const val HORN_BOTH = 2
@@ -327,6 +425,29 @@ class SettingsManager private constructor(context: Context) {
         const val KEY_MOD_GEARBOX = "mod_show_gearbox"
         const val KEY_MOD_RESET = "mod_show_reset"
         const val KEY_MOD_PAUSE = "mod_show_pause"
+        const val KEY_MOD_CLUTCH = "mod_show_clutch"
+        const val KEY_MOD_SLOW_MO = "mod_show_slow_mo"
+        const val KEY_MOD_CRUISE = "mod_show_cruise"
+        const val KEY_GAME_KEY_ORDER = "game_key_order"
+        const val KEY_PRESET_SHOWN_KEYS = "preset_shown_keys"
+
+        // Stable IDs for reorderable game-page keys.
+        const val GAME_KEY_MENU = "menu"
+        const val GAME_KEY_CAMERA = "camera"
+        const val GAME_KEY_GEARBOX = "gearbox"
+        const val GAME_KEY_RESET = "reset"
+        const val GAME_KEY_PAUSE = "pause"
+        const val GAME_KEY_SLOW_MO = "slow_mo"
+        const val GAME_KEY_CRUISE = "cruise"
+        const val GAME_KEY_MAP = "map"
+        const val GAME_KEY_WALK = "walk"
+        const val GAME_KEY_INTERACT = "interact"
+
+        val DEFAULT_GAME_KEY_ORDER = listOf(
+            GAME_KEY_MENU, GAME_KEY_CAMERA, GAME_KEY_GEARBOX, GAME_KEY_RESET,
+            GAME_KEY_PAUSE, GAME_KEY_SLOW_MO, GAME_KEY_CRUISE,
+            GAME_KEY_MAP, GAME_KEY_WALK, GAME_KEY_INTERACT,
+        )
         const val KEY_LAST_PC_NAME = "last_pc_name"
         const val KEY_LAST_MOD_VERSION = "last_mod_version"
 
@@ -343,6 +464,8 @@ class SettingsManager private constructor(context: Context) {
         private const val DEFAULT_ANALOG_PEDALS = false
         private const val DEFAULT_MIRRORED = false
         private const val DEFAULT_DEAD_ZONE = 3.0f
+        private const val DEFAULT_STEERING_SMOOTHING = 0.5f
+        private const val DEFAULT_WALK_GYRO_SMOOTHING = 0.35f
         private const val DEFAULT_DASHBOARD_ONLY = false
         private const val DEFAULT_PERF_TIMER = false
 

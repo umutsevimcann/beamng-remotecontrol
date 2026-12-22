@@ -1,0 +1,291 @@
+package com.beamng.remotecontrol
+
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import com.beamng.remotecontrol.network.UdpDiscovery.SweepPhase
+import com.beamng.remotecontrol.protocol.ModProtocol
+import com.beamng.remotecontrol.protocol.Receivepacket
+import com.beamng.remotecontrol.settings.SettingsManager
+import com.beamng.remotecontrol.ui.GuideChapter
+import com.beamng.remotecontrol.ui.ManualCodeCard
+import com.beamng.remotecontrol.ui.SetupGuideScreen
+import com.beamng.remotecontrol.ui.TelemetryUiState
+import com.beamng.remotecontrol.ui.dash.DashArea
+import com.beamng.remotecontrol.ui.dash.DashLayout
+import com.beamng.remotecontrol.ui.dash.RpmScale
+import com.beamng.remotecontrol.ui.dash.sampleDashState
+import com.beamng.remotecontrol.ui.drive.DriveScreen
+import com.beamng.remotecontrol.ui.drive.MenuPad
+import com.beamng.remotecontrol.ui.drive.WalkScreen
+import com.beamng.remotecontrol.ui.drive.ModControls
+import com.beamng.remotecontrol.ui.drive.PedalStyle
+import com.beamng.remotecontrol.ui.drive.ShiftStyle
+import com.beamng.remotecontrol.ui.drive.WheelStyle
+import com.beamng.remotecontrol.ui.menu.MainMenuScreen
+import com.beamng.remotecontrol.ui.menu.SearchUi
+import com.beamng.remotecontrol.ui.settings.SettingsScreen
+import com.beamng.remotecontrol.ui.settings.SettingsSection
+import com.beamng.remotecontrol.ui.theme.RemoteTheme
+import com.beamng.remotecontrol.ui.theme.ThemeMode
+import com.beamng.remotecontrol.ui.theme.ThemeState
+import com.beamng.remotecontrol.ui.theme.screenBackground
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.util.Locale
+
+/**
+ * Not a check but a camera: draws the screens to app/build/screens/<language>/ for a
+ * person to look at (design work, translations that no longer fit). Skipped unless
+ * asked for, see testOptions in app/build.gradle.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w800dp-h360dp-land-xhdpi", application = android.app.Application::class)
+class ScreenshotTest {
+
+    private val languages = System.getProperty("screens").orEmpty().split(',').filter { it.isNotBlank() }
+
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private var shown by mutableStateOf<Pair<String, @Composable () -> Unit>?>(null)
+    private var started = false
+
+    /** One activity per test; screens and languages are swapped inside it, which is far quicker than new ones. */
+    private fun shoot(name: String, content: @Composable () -> Unit) {
+        assumeTrue("only with -Pscreens=<languages>", languages.isNotEmpty())
+        // The drive screen redraws every frame and would never count as idle.
+        compose.mainClock.autoAdvance = false
+        if (!started) {
+            started = true
+            shown = languages.first() to content
+            compose.setContent { shown?.let { (language, screen) -> key(language, screen) { InLanguage(language, screen) } } }
+        }
+        for (language in languages) {
+            compose.runOnUiThread { shown = language to content }
+            repeat(3) {
+                compose.mainClock.advanceTimeBy(200)
+                compose.waitForIdle()
+                Thread.sleep(60) // real time: the rendered parts are decoded on a background thread
+            }
+            compose.runOnUiThread { save(compose.activity.window.decorView, File("build/screens/$language/$name.png")) }
+        }
+    }
+
+    private fun save(view: View, file: File) {
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        file.parentFile?.mkdirs()
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+    }
+
+    @Composable
+    private fun InLanguage(tag: String, content: @Composable () -> Unit) {
+        val base = LocalContext.current
+        val configuration = Configuration(base.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) }
+        val context = base.createConfigurationContext(configuration)
+        CompositionLocalProvider(
+            LocalContext provides context, LocalConfiguration provides configuration,
+        ) { RemoteTheme(content = content) }
+    }
+
+    private val telemetry
+        get() = TelemetryUiState().apply {
+            connected = true
+            speedMs = 96f / 3.6f
+            rpm = 4600f
+            rpmScale = RpmScale(8000f, 6500f)
+            gear = "4"
+            fuel = 0.71f
+            engTemp = 91f
+            hasMotion = true
+            gLat = 0.7f
+            gLong = -0.4f
+            gPeak = 1.3f
+            cruiseOn = true
+            lights[Receivepacket.INDEX_TC] = true
+            lights[Receivepacket.INDEX_SIGNAL_L] = true
+        }
+
+    private val mod = ModControls(
+        showShift = true, showHandbrake = true, showHorn = true, showLights = true, showDriveMode = true,
+        show4wd = true, showNitrous = true, showDoors = true, showLowRange = true, showDiffLock = true,
+        showCamera = true, showGearbox = true, showReset = true, showPause = true, showMap = true, showWalk = true,
+        showInteract = true, showMenu = true, showSlowMo = true, showCruise = true, showClutch = true,
+        onMenuPad = {}, handbrakeHold = false, hornOnHub = false, features = 0b1111, handbrakeOn = false,
+        onButton = { _, _ -> }, onHandbrake = {},
+    )
+
+    @Composable
+    private fun Drive(
+        layout: DashLayout = DashLayout.MODERN, mod: ModControls? = this.mod, gForce: Boolean = false,
+        control: Int = SettingsManager.CONTROL_SLIDER, split: Boolean = false, dashOnly: Boolean = false,
+        wheel: WheelStyle = WheelStyle.SPORT, pedals: PedalStyle = PedalStyle.SPORT, shifter: ShiftStyle = ShiftStyle.LEVER,
+    ) = DriveScreen(
+        telemetry = telemetry, metricUnits = true, controlType = control, dashboardOnly = dashOnly,
+        perfTimerEnabled = false, showGForce = gForce, analogPedals = true, splitPedals = split, layout = layout,
+        mirrored = false, mod = mod, wheelLockDeg = 450f, wheelStyle = wheel, pedalStyle = pedals, shiftStyle = shifter, wheelScale = 1f, wheelRest = null,
+        wheelRestStrength = { 1f }, wheelGameAngle = { null }, onWheelHeld = {}, onLookDrag = null, steering = { 0.2f },
+        onThrottle = {}, onBrake = {}, onSteerLeft = {}, onSteerRight = {}, onWheel = {}, onWheelRelease = {},
+        onOpenSettings = {},
+    )
+
+    @Composable
+    private fun Menu(ip: String?, name: String?, usb: Boolean, layout: DashLayout = DashLayout.CABIN, search: SearchUi? = null) = MainMenuScreen(
+        savedPcIp = ip, savedPcName = name, layout = layout,
+        controlType = SettingsManager.CONTROL_SLIDER, wheel = WheelStyle.SPORT, search = search, usbCable = usb,
+        onConnect = {}, onConnectUsb = {}, onNewPc = {}, onCancel = {}, onScanQr = {}, onEnterCode = {},
+        onDashboard = {}, onControls = {}, onSetupGuide = {}, onSettings = {},
+    )
+
+    @Test fun menuFirstRun() = shoot("menu-first") { Menu(null, null, usb = false) }
+    @Test fun menuSaved() = shoot("menu-saved") { Menu("192.168.1.10", "UMUT-PC", usb = false) }
+    @Test fun menuUsb() = shoot("menu-usb") { Menu("192.168.1.10", "UMUT-PC", usb = true) }
+
+    @Test fun menuSearching() = shoot("menu-searching") { Menu(null, null, usb = false, search = SearchUi(SweepPhase.FULL_SEARCH, 0.4f)) }
+    @Test fun codeCard() = shoot("code-card") { ManualCodeCard({}, {}, {}) }
+
+    @Test fun driveMod() = shoot("drive-mod") { Drive() }
+    @Test fun driveStock() = shoot("drive-stock") { Drive(mod = null) }
+    @Test fun driveGForce() = shoot("drive-gforce") { Drive(DashLayout.RACE, gForce = true, wheel = WheelStyle.FORMULA) }
+    @Test fun driveGameKeys() = shoot("drive-gamekeys") { Drive(mod = mod.copy(showLights = false, showDriveMode = false, show4wd = false, showLowRange = false, showDiffLock = false, showNitrous = false, showDoors = false)) }
+    @Test fun driveTilt() = shoot("drive-tilt-split") { Drive(control = SettingsManager.CONTROL_GYROSCOPE, split = true) }
+    @Test fun driveDashOnly() = shoot("drive-dash-only") { Drive(DashLayout.CLASSIC, dashOnly = true) }
+    @Test fun driveCabin() = shoot("drive-cabin") { Drive(DashLayout.CABIN) }
+    @Test fun driveCabinTilt() = shoot("drive-cabin-tilt") { Drive(DashLayout.CABIN, control = SettingsManager.CONTROL_GYROSCOPE, split = true, wheel = WheelStyle.CLASSIC) }
+    @Test fun driveCabinStock() = shoot("drive-cabin-stock") { Drive(DashLayout.CABIN, mod = null, wheel = WheelStyle.YOKE) }
+    @Test fun driveCabinOnly() = shoot("drive-cabin-only") { Drive(DashLayout.CABIN, dashOnly = true) }
+    private fun ui(light: Boolean, name: String, content: @Composable () -> Unit) {
+        ThemeState.mode = if (light) ThemeMode.LIGHT else ThemeMode.DARK
+        ThemeState.loaded = true
+        shoot((if (light) "light-" else "dark-") + name, content)
+        ThemeState.mode = ThemeMode.DARK
+    }
+
+    /** Every pedal set and every shifter on the drive screen, and the pages where they are chosen. */
+    @Test fun partSets() {
+        for (l in listOf(false, true)) {
+            for (p in PedalStyle.entries) { ui(l, "warmup") { Drive(pedals = p) }; ui(l, "p-" + p.key) { Drive(pedals = p) } }
+            for (v in ShiftStyle.entries) { ui(l, "warmup") { Drive(shifter = v) }; ui(l, "v-" + v.key) { Drive(shifter = v) } }
+        }
+    }
+    @Test fun presetSets() {
+        for (l in listOf(false, true)) {
+            for (p in com.beamng.remotecontrol.ui.settings.DrivePreset.entries) {
+                val s = p.setup
+                ui(l, "warmup") { Drive(s.dash, wheel = s.wheel, pedals = s.pedals, shifter = s.shifter, gForce = s.gForce) }
+                ui(l, "t-" + p.name.lowercase()) { Drive(s.dash, wheel = s.wheel, pedals = s.pedals, shifter = s.shifter, gForce = s.gForce) }
+            }
+            ui(l, "t-cabin") { Drive(DashLayout.CABIN, wheel = WheelStyle.CLASSIC, pedals = PedalStyle.CLASSIC, shifter = ShiftStyle.CLASSIC) }
+        }
+    }
+    @Test @Config(qualifiers = "w800dp-h1900dp-xhdpi") fun partChoice() {
+        val settings = SettingsManager.getInstance(ApplicationProvider.getApplicationContext<Context>())
+        settings.controlType = SettingsManager.CONTROL_SLIDER
+        for (l in listOf(false, true)) repeat(2) { ui(l, "secim") {
+            RemoteTheme { Column(Modifier.background(com.beamng.remotecontrol.ui.theme.Graphite.Bg1).padding(12.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+                com.beamng.remotecontrol.ui.settings.DrivingControls(settings, 3.6.dp)
+            } }
+        } }
+    }
+    @Test @Config(qualifiers = "w640dp-h360dp-land-xhdpi") fun smallPhone() { ui(false, "mod-169") { Drive() }; ui(false, "tilt-169") { Drive(control = SettingsManager.CONTROL_GYROSCOPE, split = true) } }
+    @Test @Config(qualifiers = "w1024dp-h640dp-land-hdpi") fun tablet() { ui(false, "mod-tab") { Drive() }; ui(true, "mod-tab") { Drive() } }
+    @Test @Config(qualifiers = "w840dp-h720dp-land-hdpi") fun foldable() {
+        ui(false, "pad-fold") { MenuPad(connected = true, onMenu = { _, _ -> }, onClose = {}) }
+        ui(false, "walk-fold") { WalkScreen(true, false, false, true, true, true, true, { _, _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {}) }
+    }
+    @Test fun gaugeLayouts() { for (l in listOf(false, true)) for (k in DashLayout.entries) ui(l, "k-" + k.key) { Drive(k) } }
+    @Test fun languages() { for (l in listOf(false, true)) ui(l, "game") { Drive(mod = mod.copy(showLights = false, showDriveMode = false, show4wd = false, showLowRange = false, showDiffLock = false, showNitrous = false, showDoors = false, handbrakeOn = true)) } }
+
+    @Test fun walkingScreens() {
+        for (l in listOf(false, true)) {
+            for (n in listOf("warmup", "")) {
+                ui(l, n + "pad") { MenuPad(connected = true, onMenu = { _, _ -> }, onClose = {}) }
+                ui(l, n + "walk") { WalkScreen(true, true, false, true, false, true, true, { _, _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {}) }
+            }
+            ui(l, "walk4") { WalkScreen(true, false, false, true, true, true, true, { _, _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {}) }
+            ui(l, "walk-left-handed") { WalkScreen(true, true, true, true, false, false, true, { _, _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {}) }
+        }
+    }
+
+    @Test fun driveScreens() {
+        for (l in listOf(false, true)) {
+            ui(l, "mod") { Drive() }
+            ui(l, "game") { Drive(mod = mod.copy(showLights = false, showDriveMode = false, show4wd = false, showLowRange = false, showDiffLock = false, showNitrous = false, showDoors = false, handbrakeOn = true)) }
+            ui(l, "vehicle") { Drive(mod = mod.copy(showLights = false), gForce = true) }
+            ui(l, "tilt") { Drive(control = SettingsManager.CONTROL_GYROSCOPE, split = true) }
+            ui(l, "arrows") { Drive(control = SettingsManager.CONTROL_BUTTONS) }
+            ui(l, "cabin") { Drive(DashLayout.CABIN) }
+            ui(l, "pad") { MenuPad(connected = true, onMenu = { _, _ -> }, onClose = {}) }
+            ui(l, "walk") {
+                WalkScreen(true, false, false, true, false, true, true, { _, _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {})
+            }
+        }
+    }
+
+    /** Each layout alone, in the shape it gets beside the wheel and the pedals. */
+    @Test fun dashes() {
+        for (layout in DashLayout.entries) shoot("dash-" + layout.key) {
+            Box(Modifier.size(504.dp, 360.dp).background(screenBackground()).padding(12.dp)) {
+                DashArea(layout, sampleDashState(), 336.dp / 66, Modifier.fillMaxSize())
+            }
+        }
+    }
+
+    /** The daylight palette, where a colour made for the night shows itself. */
+    @Test fun light() {
+        ThemeState.mode = ThemeMode.LIGHT
+        ThemeState.loaded = true
+        shoot("light-drive") { Drive() }
+        shoot("light-menu") { Menu("192.168.1.10", "UMUT-PC", usb = true) }
+        shoot("light-menu-modern") { Menu("192.168.1.10", "UMUT-PC", usb = false, layout = DashLayout.MODERN) }
+        shoot("light-settings") { SettingsScreen(SettingsManager.getInstance(ApplicationProvider.getApplicationContext<Context>()), onBack = {}, onSetupGuide = {}) }
+        shoot("light-guide") { SetupGuideScreen(phoneIp = "192.168.1.5", onBack = {}) }
+        ThemeState.mode = ThemeMode.DARK
+    }
+
+    @Test fun menuPad() = shoot("menu-pad") { MenuPad(connected = true, onMenu = { _, _ -> }, onClose = {}) }
+
+    @Test fun settings() {
+        val settings = SettingsManager.getInstance(ApplicationProvider.getApplicationContext<Context>())
+        settings.controlType = SettingsManager.CONTROL_SLIDER
+        settings.lastModVersion = "2.6.0"
+        for (section in SettingsSection.entries) {
+            shoot("settings-" + section.name.lowercase()) { SettingsScreen(settings, onBack = {}, onSetupGuide = {}, initialSection = section) }
+        }
+    }
+
+    @Test fun guide() {
+        for (chapter in GuideChapter.entries) {
+            shoot("guide-" + chapter.name.lowercase()) { SetupGuideScreen(phoneIp = "192.168.1.5", onBack = {}, initialChapter = chapter) }
+        }
+    }
+}

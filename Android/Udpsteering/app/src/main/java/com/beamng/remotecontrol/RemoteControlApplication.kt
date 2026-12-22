@@ -14,4 +14,11 @@ class RemoteControlApplication : Application() {
 
     /** QR security code of the current session — fuels the reconnect heartbeat. */
     var securityCode: String? = null
+
+    /**
+     * No automatic USB connect until the cable network has gone away once: set when
+     * a drive starts or a search is cancelled, so leaving the drive screen is not
+     * undone a second later. UI thread only.
+     */
+    var usbAutoHold = false
 }

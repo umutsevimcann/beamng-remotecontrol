@@ -285,4 +285,22 @@ class ModProtocolTest {
         assertEquals("P3", ModProtocol.parsePlayer("RCPP|3|#ff0000")?.name)
         assertEquals(24, ModProtocol.parsePlayer("RCPP|1|#ff0000|" + "a".repeat(40))?.name?.length)
     }
+
+    @Test
+    fun slowMoAndCruiseKeys_areButtons25And26_andNeedMod26() {
+        assertEquals(1 shl 25, ModProtocol.BUTTON_SLOW_MO)
+        assertEquals(1 shl 26, ModProtocol.BUTTON_CRUISE)
+        assertEquals(false, ModProtocol.ModInfo("PC", "2.5.0").hasExtraKeys)
+        assertEquals(true, ModProtocol.ModInfo("PC", "2.6.0").hasExtraKeys)
+    }
+
+    @Test
+    fun cruiseLamp_isLitOnlyWhenTheModSaysSo() {
+        assertEquals(true, ModProtocol.parseVehicleInfo("RCPV|6300|495|vivace|9")?.cruiseOn)
+        assertEquals(false, ModProtocol.parseVehicleInfo("RCPV|6300|495|vivace|7")?.cruiseOn)
+        // An older mod reports nothing: equipment counts as present, the lamp stays off.
+        assertEquals(false, ModProtocol.parseVehicleInfo("RCPV|6300|495|vivace")?.cruiseOn)
+        // The state bit must not read as equipment.
+        assertEquals(false, ModProtocol.parseVehicleInfo("RCPV|6300|495|vivace|8")?.has(ModProtocol.FEATURE_NITROUS))
+    }
 }

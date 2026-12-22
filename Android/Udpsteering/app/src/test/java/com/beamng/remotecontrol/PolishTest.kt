@@ -2,6 +2,7 @@ package com.beamng.remotecontrol
 
 import android.view.Surface
 import com.beamng.remotecontrol.input.tiltSide
+import com.beamng.remotecontrol.protocol.MotionPacket
 import com.beamng.remotecontrol.protocol.Receivepacket
 import com.beamng.remotecontrol.ui.theme.ThemeMode
 import org.junit.Assert.assertEquals
@@ -59,6 +60,21 @@ class PolishTest {
         }
         assertEquals(27.5f, p.speed); assertEquals(3500f, p.rpm); assertEquals(0.8f, p.turbo)
         assertEquals(91f, p.engineTemp); assertEquals(0.71f, p.fuel)
+    }
+
+    @Test
+    fun gForce_isReadInG_andNeverPastWhatTheMeterShows() {
+        fun motion(accX: Float, accY: Float): MotionPacket {
+            val buf = ByteBuffer.allocate(88).order(ByteOrder.LITTLE_ENDIAN)
+            buf.put("BNG1".toByteArray()).putFloat(28, accX).putFloat(32, accY)
+            return MotionPacket(buf.array(), 88)
+        }
+        assertEquals(-1f, motion(9.81f, 0f).gLat, 1e-4f)
+        assertEquals(2f, motion(0f, -19.62f).gLong, 1e-4f)
+        assertEquals(-MotionPacket.MAX_G, motion(3.0e38f, 0f).gLat)
+        assertEquals(MotionPacket.MAX_G, motion(-5.0e6f, 0f).gLat)
+        assertEquals(0f, motion(Float.NaN, 0f).gLat)
+        assertEquals(0f, motion(0f, Float.POSITIVE_INFINITY).gLong)
     }
 
     @Test

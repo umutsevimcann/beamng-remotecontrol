@@ -13,9 +13,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,24 +26,43 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.beamng.remotecontrol.R
 import com.beamng.remotecontrol.protocol.ModProtocol
+import com.beamng.remotecontrol.ui.rememberPart
 import com.beamng.remotecontrol.ui.theme.Graphite
 import com.beamng.remotecontrol.ui.theme.asSp
 import com.beamng.remotecontrol.ui.theme.screenBackground
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** How far past the ring, as a fraction of its radius, the stick must go to sprint. */
 private const val SPRINT_AT = 0.97f
+
+/** Key diameters and the stick's housing, in units of 1% of the screen height. */
+private const val JUMP_SIZE = 29f
+private const val KEY_SIZE = 20f
+private const val SMALL_SIZE = 17f
+private const val STICK_SIZE = 42f
+
+/** The narrowest the screen may be, in units, before everything on it scales down. */
+private const val MIN_WIDTH_UNITS = 125
 
 /**
  * The screen while the player is on foot (mod 2.3+), laid out like a mobile shooter:
@@ -75,104 +95,71 @@ fun WalkScreen(
     BoxWithConstraints(
         Modifier.fillMaxSize().background(screenBackground()).windowInsetsPadding(WindowInsets.displayCutout),
     ) {
-        val u = maxHeight / 100
+        // 1% of the height, held back on a squarish screen so the stick and the keys stay apart.
+        val u = minOf(maxHeight / 100, maxWidth / MIN_WIDTH_UNITS)
+        val narrow = maxWidth < u * 160
         // Latched crouch (crouch mode "tap on, tap off"); a new screen starts standing.
         var crouched by remember { mutableStateOf(false) }
         Row(Modifier.fillMaxSize()) {
             if (stickOnRight) {
-                LookPad(u, onLook, Modifier.weight(0.55f).fillMaxHeight())
+                LookPad(u, true, narrow, onLook, Modifier.weight(0.55f).fillMaxHeight())
                 WalkStick(u, sprintOnEdge, true, onStick, Modifier.weight(0.45f).fillMaxHeight())
             } else {
                 WalkStick(u, sprintOnEdge, false, onStick, Modifier.weight(0.45f).fillMaxHeight())
-                LookPad(u, onLook, Modifier.weight(0.55f).fillMaxHeight())
+                LookPad(u, false, narrow, onLook, Modifier.weight(0.55f).fillMaxHeight())
             }
         }
 
-        // Action keys, drawn after the look pad so a press on them never turns the camera.
-        Column(
-            if (stickOnRight) {
-                Modifier.align(Alignment.BottomStart).padding(start = u * 5, bottom = u * 6)
-            } else {
-                Modifier.align(Alignment.BottomEnd).padding(end = u * 5, bottom = u * 6)
-            },
-            horizontalAlignment = if (stickOnRight) Alignment.Start else Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(u * 3),
+        // Action keys, drawn after the look pad so a press on them never turns the camera. They
+        // stand on an arc around the jump key, all the same reach away from the thumb.
+        val side = if (stickOnRight) Alignment.BottomStart else Alignment.BottomEnd
+        val out = if (stickOnRight) 1f else -1f
+        Box(
+            Modifier.align(side).padding(horizontal = u * 4, vertical = u * 4).size(u * JUMP_SIZE),
+            contentAlignment = Alignment.Center,
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(u * 3), verticalAlignment = Alignment.Bottom) {
-                if (!sprintOnEdge) {
-                    HoldKey(u, Modifier.size(u * 17), onPress = onSprintKey) { tint ->
-                        WalkKeyFace(KeyGlyph.SPRINT, stringResource(R.string.walk_key_sprint), tint, u)
-                    }
-                }
-                if (showInteract) {
-                    HoldKey(u, Modifier.size(u * 17), onPress = { pressed -> onButton(ModProtocol.BUTTON_INTERACT, pressed) }) { tint ->
-                        WalkKeyFace(KeyGlyph.INTERACT, stringResource(R.string.walk_key_interact), tint, u)
-                    }
-                }
-                HoldKey(u, Modifier.size(u * 17), Graphite.Blue, onPress = { pressed -> onButton(ModProtocol.BUTTON_WALK, pressed) }) { tint ->
-                    WalkKeyFace(KeyGlyph.ENTER_CAR, stringResource(R.string.walk_key_enter), tint, u)
+            RoundKey(u * JUMP_SIZE, u, PadColor.ORANGE, PadIcon.JUMP, stringResource(R.string.walk_key_jump)) { onButton(ModProtocol.BUTTON_SHIFT_UP, it) }
+        }
+        val keys = buildList<@Composable (Modifier) -> Unit> {
+            add { m ->
+                RoundKey(
+                    u * KEY_SIZE, u, PadColor.DARK, PadIcon.CROUCH, stringResource(R.string.walk_key_crouch), m,
+                    latched = if (crouchToggle) crouched else null,
+                ) { on ->
+                    if (crouchToggle) crouched = on
+                    onButton(ModProtocol.BUTTON_SHIFT_DOWN, on)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(u * 3), verticalAlignment = Alignment.Bottom) {
-                val crouch: @Composable () -> Unit = {
-                    if (crouchToggle) {
-                        LatchKey(crouched, u, Modifier.size(u * 17), Graphite.Orange, onChange = { on ->
-                            crouched = on
-                            onButton(ModProtocol.BUTTON_SHIFT_DOWN, on)
-                        }) { tint -> WalkKeyFace(KeyGlyph.CROUCH, stringResource(R.string.walk_key_crouch), tint, u) }
-                    } else {
-                        HoldKey(u, Modifier.size(u * 17), onPress = { pressed -> onButton(ModProtocol.BUTTON_SHIFT_DOWN, pressed) }) { tint ->
-                            WalkKeyFace(KeyGlyph.CROUCH, stringResource(R.string.walk_key_crouch), tint, u)
-                        }
-                    }
-                }
-                val jump: @Composable () -> Unit = {
-                    HoldKey(u, Modifier.size(u * 24), Graphite.Orange, onPress = { pressed -> onButton(ModProtocol.BUTTON_SHIFT_UP, pressed) }) { tint ->
-                        WalkKeyFace(KeyGlyph.JUMP, stringResource(R.string.walk_key_jump), tint, u)
-                    }
-                }
-                if (stickOnRight) {
-                    jump()
-                    crouch()
-                } else {
-                    crouch()
-                    jump()
-                }
+            if (!sprintOnEdge) add { m -> RoundKey(u * KEY_SIZE, u, PadColor.DARK, PadIcon.RUN, stringResource(R.string.walk_key_sprint), m, onPress = onSprintKey) }
+            if (showInteract) add { m ->
+                RoundKey(u * KEY_SIZE, u, PadColor.DARK, PadIcon.HAND, stringResource(R.string.walk_key_interact), m) { onButton(ModProtocol.BUTTON_INTERACT, it) }
             }
+            add { m -> RoundKey(u * KEY_SIZE, u, PadColor.BLUE, PadIcon.ENTER_CAR, stringResource(R.string.walk_key_enter), m) { onButton(ModProtocol.BUTTON_WALK, it) } }
         }
-        if (showMap) {
-            HoldKey(
-                u,
-                if (stickOnRight) {
-                    Modifier.align(Alignment.TopStart).padding(start = u * 5, top = u * 18).size(u * 14)
-                } else {
-                    Modifier.align(Alignment.TopEnd).padding(end = u * 5, top = u * 18).size(u * 14)
-                },
-                onPress = { pressed -> onButton(ModProtocol.BUTTON_MAP, pressed) },
-            ) { tint -> WalkKeyFace(KeyGlyph.MAP, stringResource(R.string.mod_key_map), tint, u) }
+        // From beside the jump key (0 degrees) to above it (90); four keys need a wider arc.
+        val reach = if (keys.size > 3) 33.5f else 29f
+        val from = if (keys.size > 3) -4f else if (keys.size == 2) 14f else 0f
+        val to = if (keys.size > 3) 100f else if (keys.size == 2) 68f else 90f
+        keys.forEachIndexed { i, key ->
+            val a = Math.toRadians((from + (to - from) * i / (keys.size - 1)).toDouble())
+            val inset = 4f + (JUMP_SIZE - KEY_SIZE) / 2f
+            key(
+                Modifier.align(side).offset(
+                    x = u * (out * (inset + reach * cos(a).toFloat())),
+                    y = u * -(inset + reach * sin(a).toFloat()),
+                ),
+            )
         }
-
-        if (showView) {
-            HoldKey(
-                u,
-                if (stickOnRight) {
-                    Modifier.align(Alignment.TopStart).padding(start = u * 5, top = if (showMap) u * 35 else u * 18).size(u * 14)
-                } else {
-                    Modifier.align(Alignment.TopEnd).padding(end = u * 5, top = if (showMap) u * 35 else u * 18).size(u * 14)
-                },
-                onPress = { pressed -> onButton(ModProtocol.BUTTON_VIEW, pressed) },
-            ) { tint -> WalkKeyFace(KeyGlyph.VIEW, stringResource(R.string.walk_key_view), tint, u) }
+        val corner = if (stickOnRight) Alignment.TopStart else Alignment.TopEnd
+        Row(
+            Modifier.align(corner).padding(horizontal = u * 5, vertical = u * 15),
+            horizontalArrangement = Arrangement.spacedBy(u * 2f),
+        ) {
+            if (showView) RoundKey(u * SMALL_SIZE, u, PadColor.DARK, PadIcon.ZOOM, stringResource(R.string.walk_key_view)) { onButton(ModProtocol.BUTTON_VIEW, it) }
+            if (showMap) RoundKey(u * SMALL_SIZE, u, PadColor.DARK, PadIcon.MAP, stringResource(R.string.mod_key_map)) { onButton(ModProtocol.BUTTON_MAP, it) }
         }
         StatusChip(connected, true, u, Modifier.padding(start = u * 4, top = u * 4), onHelp = onOpenGuide)
         SettingsGear(u, onOpenSettings, Modifier.align(Alignment.TopEnd))
-    }
-}
-
-@Composable
-private fun WalkKeyFace(glyph: KeyGlyph, label: String, tint: androidx.compose.ui.graphics.Color, u: Dp) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Canvas(Modifier.size(u * 7)) { drawGlyph(glyph, tint) }
-        Text(label, color = tint.copy(alpha = 0.85f), fontSize = (u * 2.2f).asSp(), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
     }
 }
 
@@ -189,7 +176,7 @@ private fun WalkStick(
     var centre by remember { mutableStateOf<Offset?>(null) }
     var knob by remember { mutableStateOf(Offset.Zero) }
     var sprinting by remember { mutableStateOf(false) }
-    val radiusPx = with(LocalDensity.current) { (u * 16).toPx() }
+    val radiusPx = with(LocalDensity.current) { (u * STICK_SIZE / 2.2f).toPx() }
     val hint = stringResource(R.string.walk_hint_move)
 
     Box(
@@ -198,8 +185,8 @@ private fun WalkStick(
                 val down = awaitFirstDown(requireUnconsumed = false)
                 // Keep the whole ring on screen whatever spot the thumb lands on.
                 val c = Offset(
-                    down.position.x.coerceIn(radiusPx, size.width - radiusPx),
-                    down.position.y.coerceIn(radiusPx, size.height - radiusPx),
+                    down.position.x.coerceIn(radiusPx, maxOf(radiusPx, size.width - radiusPx)),
+                    down.position.y.coerceIn(radiusPx, maxOf(radiusPx, size.height - radiusPx)),
                 )
                 centre = c
                 try {
@@ -225,31 +212,37 @@ private fun WalkStick(
             }
         },
     ) {
+        val basePx = with(LocalDensity.current) { (u * STICK_SIZE).toPx() }
+        val base = rememberPart(R.drawable.pad_base, basePx.roundToInt())
+        val cap = rememberPart(R.drawable.pad_stick, (basePx * 0.56f).roundToInt())
+        val shadow = partShadow()
         Canvas(Modifier.fillMaxSize()) {
             // At rest it waits in the outer lower corner, where the thumb hangs.
             val c = centre ?: Offset(
-                if (onRight) size.width - radiusPx * 1.6f else radiusPx * 1.6f,
-                size.height - radiusPx * 1.5f,
+                if (onRight) size.width - basePx * 0.68f else basePx * 0.68f,
+                size.height - basePx * 0.72f,
             )
-            val ring = if (sprinting) Graphite.Orange else Graphite.Edge
-            drawCircle(Graphite.Inset.copy(alpha = 0.7f), radiusPx, c)
-            drawCircle(ring, radiusPx, c, style = Stroke(radiusPx * (if (sprinting) 0.07f else 0.035f)))
-            drawCircle(if (sprinting) Graphite.Orange else Graphite.Text.copy(alpha = 0.85f), radiusPx * 0.42f, c + knob)
+            fun part(image: ImageBitmap?, middle: Offset, width: Float) {
+                if (image == null) return
+                drawImage(
+                    image, dstOffset = IntOffset((middle.x - width / 2f).roundToInt(), (middle.y - width / 2f).roundToInt()),
+                    dstSize = IntSize(width.roundToInt(), width.roundToInt()), filterQuality = FilterQuality.Medium,
+                )
+            }
+            for (i in 3 downTo 1) drawCircle(shadow(0.22f), basePx * (0.49f + 0.012f * i), c + Offset(0f, basePx * 0.02f))
+            part(base, c, basePx)
+            if (sprinting) drawCircle(Graphite.Orange, basePx * 0.505f, c, style = Stroke(basePx * 0.022f))
+            // The cap leans less than the thumb moves: a real one stays inside its housing.
+            val at = c + knob * (basePx * 0.2f / radiusPx)
+            for (i in 3 downTo 1) drawCircle(Color.Black.copy(alpha = 0.2f), basePx * (0.27f + 0.012f * i), at + Offset(0f, basePx * 0.025f))
+            part(cap, at, basePx * 0.56f)
         }
-        Text(
-            stringResource(R.string.walk_mod_badge), color = Graphite.Orange.copy(alpha = 0.8f),
-            fontSize = (u * 2.4f).asSp(), fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(if (onRight) Alignment.TopEnd else Alignment.TopStart)
-                .padding(top = u * 12, start = if (onRight) 0.dp else u * 4, end = if (onRight) u * 4 else 0.dp),
-        )
         if (centre == null) {
             Text(
-                hint, color = Graphite.Muted, fontSize = (u * 2.6f).asSp(),
-                modifier = if (onRight) {
-                    Modifier.align(Alignment.BottomEnd).padding(end = u * 6, bottom = u * 3)
-                } else {
-                    Modifier.align(Alignment.BottomStart).padding(start = u * 6, bottom = u * 3)
-                },
+                hint, color = Graphite.Muted, fontSize = (u * 2.6f).asSp(), textAlign = TextAlign.Center,
+                // Centred under the resting stick.
+                modifier = Modifier.align(if (onRight) Alignment.BottomEnd else Alignment.BottomStart)
+                    .padding(horizontal = u * (STICK_SIZE * 0.68f - 24f), vertical = u * 2.4f).width(u * 48),
             )
         }
     }
@@ -257,7 +250,7 @@ private fun WalkStick(
 
 /** The right half: drag to look, like a mouse. Several fingers each drag on their own. */
 @Composable
-private fun LookPad(u: Dp, onLook: (Float, Float) -> Unit, modifier: Modifier) {
+private fun LookPad(u: Dp, keysLeft: Boolean, narrow: Boolean, onLook: (Float, Float) -> Unit, modifier: Modifier) {
     val currentOnLook by rememberUpdatedState(onLook)
     val density = LocalDensity.current.density
     val hint = stringResource(R.string.walk_hint_look)
@@ -277,9 +270,17 @@ private fun LookPad(u: Dp, onLook: (Float, Float) -> Unit, modifier: Modifier) {
             }
         },
     ) {
-        Text(
-            hint, color = Graphite.Muted.copy(alpha = 0.7f), fontSize = (u * 2.6f).asSp(),
-            modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.5f),
-        )
+        // On a squarish screen the keys reach under the middle, so the hint moves to the free edge.
+        val across = if (narrow) 1f else 0.45f
+        Column(
+            Modifier.align(BiasAlignment(if (keysLeft) across else -across, if (narrow) -0.3f else -0.1f)),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(u),
+        ) {
+            PadIconImage(PadIcon.EYE, u * 7, Graphite.Muted.copy(alpha = 0.7f))
+            Text(
+                hint, color = Graphite.Muted.copy(alpha = 0.9f), fontSize = (u * 2.6f).asSp(),
+                textAlign = TextAlign.Center, modifier = Modifier.width(u * if (narrow) 24 else 30),
+            )
+        }
     }
 }

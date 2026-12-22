@@ -15,7 +15,9 @@ enum class DashLayout(val key: String, @StringRes val nameRes: Int) {
     RETRO("retro", R.string.dash_retro),
     COCKPIT("cockpit", R.string.dash_cockpit),
     DRIFT("drift", R.string.dash_drift),
-    TELEMETRY("telemetry", R.string.dash_telemetry);
+    TELEMETRY("telemetry", R.string.dash_telemetry),
+    /** Not only gauges: with it the whole drive screen becomes a car's dashboard. */
+    CABIN("cabin", R.string.dash_cabin);
 
     companion object {
         /** Unknown or missing keys (downgrade, future layout) fall back to Modern. */

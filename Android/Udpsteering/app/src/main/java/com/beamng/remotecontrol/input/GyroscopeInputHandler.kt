@@ -135,8 +135,9 @@ class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEven
             sign * (kotlin.math.abs(rawAngle) - deadZone)
         }
 
-        // Low-pass filter
-        smoothedRoll = smoothedRoll * (1f - SMOOTHING) + rawAngle * SMOOTHING
+        // Low-pass filter: steeringSmoothing 0 = raw (alpha 1), 0.5 = default, 0.9 = heaviest.
+        val alpha = (1f - settings.steeringSmoothing).coerceIn(0.1f, 1f)
+        smoothedRoll = smoothedRoll * (1f - alpha) + rawAngle * alpha
 
         // Normalize to -1..1: full lock at the user's chosen tilt angle. Linear on
         // purpose — the game's own binding already softens the centre (linearity
@@ -147,10 +148,6 @@ class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEven
     }
 
     override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {
-    }
-
-    companion object {
-        private const val SMOOTHING = 0.5f
     }
 }
 

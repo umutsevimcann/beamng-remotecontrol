@@ -34,16 +34,19 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.os.ConfigurationCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import com.beamng.remotecontrol.R
 import com.beamng.remotecontrol.settings.SettingsManager
 
@@ -59,7 +62,10 @@ enum class ThemeMode(val key: String) {
     }
 }
 
-/** One complete set of colours. Every colour the UI draws with comes from here. */
+/**
+ * One complete set of colours. Every colour the UI draws with comes from here. The values
+ * are the ones of the game's own interface (ui-vue, MIT licence, docs/licenses).
+ */
 data class Palette(
     val dark: Boolean,
     // Grounds
@@ -72,8 +78,14 @@ data class Palette(
     val track: Color,        // unlit gauge segments, bar tracks
     val inset: Color,        // recessed surfaces: data boxes, dial faces, thumbnails
     val selected: Color,     // fill of a selected card
+    // Layers over the photo behind the menus
+    val veil: Color,         // the photo's own tint
+    val glass: Color,        // headings, plain buttons, the list of sections
+    val sheet: Color,        // the page beside that list
+    val row: Color,          // one setting on that page
     // Text
     val text: Color,
+    val soft: Color,         // explanations on a row
     val muted: Color,        // labels, fine print
     val off: Color,          // unlit indicators
     // Accent + data
@@ -87,13 +99,14 @@ data class Palette(
 
 val DarkPalette = Palette(
     dark = true,
-    bg0 = Color(0xFF1B1E25), bg1 = Color(0xFF0D0E12), bg2 = Color(0xFF060608),
-    panelTop = Color(0xFF1A1D24), panelBottom = Color(0xFF101216),
-    edge = Color(0xFF262A32), track = Color(0xFF262A32),
-    inset = Color(0xFF0B0C0E), selected = Color(0xFF2A1C10),
-    text = Color(0xFFF5F6F7), muted = Color(0xFF8A8F99), off = Color(0xFF30343C),
+    bg0 = Color(0xFF1F222A), bg1 = Color(0xFF151820), bg2 = Color(0xFF0F0F0F),
+    panelTop = Color(0xFF282B33), panelBottom = Color(0xFF1F222A),
+    edge = Color(0xFF353944), track = Color(0xFF353944),
+    inset = Color(0xFF0F1117), selected = Color(0xFF4A2208),
+    veil = Color(0xB80B0F16), glass = Color(0xB30F0F0F), sheet = Color(0xE6151820), row = Color(0xB0353944),
+    text = Color(0xFFEBEBEB), soft = Color(0xFFB6BDCF), muted = Color(0xFFA7AEBF), off = Color(0xFF424651),
     orange = Color(0xFFFF6600), onOrange = Color(0xFF1A0D02), // BNG-Orange, the colour of BeamNG's brand guidelines
-    blue = Color(0xFF4AA8FF), green = Color(0xFF3DDC84), red = Color(0xFFFF4D4D), amber = Color(0xFFFFC23D),
+    blue = Color(0xFF4AA8FF), green = Color(0xFF4FDC88), red = Color(0xFFFB4B3A), amber = Color(0xFFFFC23D),
 )
 
 // Daylight palette: same roles, tuned for contrast on a pale ground (data colours
@@ -102,16 +115,17 @@ val LightPalette = Palette(
     dark = false,
     bg0 = Color(0xFFFFFFFF), bg1 = Color(0xFFF1F3F6), bg2 = Color(0xFFE4E7EC),
     panelTop = Color(0xFFFFFFFF), panelBottom = Color(0xFFF6F7F9),
-    edge = Color(0xFFD3D8E0), track = Color(0xFFDCE0E6),
-    inset = Color(0xFFECEFF3), selected = Color(0xFFFFEAD8),
-    text = Color(0xFF14161A), muted = Color(0xFF5E6571), off = Color(0xFFC2C7CF),
-    orange = Color(0xFFF26A00), onOrange = Color(0xFFFFFFFF),
-    blue = Color(0xFF1977D8), green = Color(0xFF14964F), red = Color(0xFFD92B2B), amber = Color(0xFFB87D00),
+    edge = Color(0xFFC9CEDA), track = Color(0xFFD5D9E2),
+    inset = Color(0xFFECEFF3), selected = Color(0xFFFFE2CC),
+    veil = Color(0x8CFFFFFF), glass = Color(0xE0F5F5F5), sheet = Color(0xF2F5F5F5), row = Color(0xD9D5D9E2),
+    text = Color(0xFF151820), soft = Color(0xFF424651), muted = Color(0xFF535967), off = Color(0xFFB6BDCF),
+    orange = Color(0xFFDA5706), onOrange = Color(0xFFFFFFFF),
+    blue = Color(0xFF1977D8), green = Color(0xFF14844A), red = Color(0xFFC9301F), amber = Color(0xFF9A6A00),
 )
 
 /**
- * "Graphite" design language: quiet panels, one orange accent, four data colours,
- * in a night and a daylight palette.
+ * The app's look: the game's cool grays, one orange accent, four data colours, in a
+ * night and a daylight palette. The parts built from it are in ui/GameParts.kt.
  *
  * The colours are properties backed by snapshot state, so code keeps writing
  * `Graphite.Text` — in composables and inside Canvas draw blocks alike — and
@@ -131,7 +145,12 @@ object Graphite {
     val Track get() = palette.track
     val Inset get() = palette.inset
     val Selected get() = palette.selected
+    val Veil get() = palette.veil
+    val Glass get() = palette.glass
+    val Sheet get() = palette.sheet
+    val Row get() = palette.row
     val Text get() = palette.text
+    val Soft get() = palette.soft
     val Muted get() = palette.muted
     val Off get() = palette.off
     val Orange get() = palette.orange
@@ -158,6 +177,7 @@ private val Overpass = FontFamily(
     Font(R.font.overpass_semibold, FontWeight.SemiBold),
     Font(R.font.overpass_bold, FontWeight.Bold),
     Font(R.font.overpass_extrabold, FontWeight.ExtraBold),
+    Font(R.font.overpass_extrabolditalic, FontWeight.ExtraBold, FontStyle.Italic),
 )
 
 private val GraphiteTypography = Typography(
@@ -170,9 +190,10 @@ private val GraphiteTypography = Typography(
     labelSmall = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = 2.sp),
 )
 
+/** [forceDark]: night colours whatever the user chose, for a screen that is dark by its nature. */
 @Composable
-fun RemoteTheme(content: @Composable () -> Unit) {
-    FreshLocale { ThemedContent(content) }
+fun RemoteTheme(forceDark: Boolean = false, content: @Composable () -> Unit) {
+    FreshLocale { ThemedContent(forceDark, content) }
 }
 
 /**
@@ -210,21 +231,26 @@ private fun languageOf(configuration: Configuration): String =
     ConfigurationCompat.getLocales(configuration).toLanguageTags()
 
 @Composable
-private fun ThemedContent(content: @Composable () -> Unit) {
+private fun ThemedContent(forceDark: Boolean, content: @Composable () -> Unit) {
     val context = LocalContext.current
     // First composition of the process: adopt the saved choice.
     if (!ThemeState.loaded) {
         ThemeState.mode = SettingsManager.getInstance(context).themeMode
         ThemeState.loaded = true
     }
-    val dark = when (ThemeState.mode) {
+    val dark = forceDark || when (ThemeState.mode) {
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
     val palette = if (dark) DarkPalette else LightPalette
-    // Set before any child reads it in this composition.
-    if (Graphite.palette !== palette) Graphite.palette = palette
+    // Set before any child reads it in this composition. The palette is one for the whole
+    // app, so only the screen in front may set it: during a transition two activities are
+    // alive, and with [forceDark] they can want different ones.
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    var drawnBefore by remember { mutableStateOf(false) }
+    if ((lifecycle == Lifecycle.State.RESUMED || !drawnBefore) && Graphite.palette !== palette) Graphite.palette = palette
+    SideEffect { drawnBefore = true }
 
     // The window behind Compose (cutout strip, first frame) and the system bar
     // icons must follow the palette too.
@@ -268,6 +294,10 @@ private fun ThemedContent(content: @Composable () -> Unit) {
 /** The screen vignette every screen sits on. */
 fun screenBackground(): Brush = Brush.radialGradient(listOf(Graphite.Bg0, Graphite.Bg1, Graphite.Bg2), radius = 1800f)
 
+/** Arabic: read from the right, and its letters join and have no italics. */
+@Composable
+fun isArabic(): Boolean = ConfigurationCompat.getLocales(LocalConfiguration.current)[0]?.language == "ar"
+
 /** A panel: vertical gradient, hairline edge, 14dp corners. */
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
@@ -283,3 +313,10 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
 /** Layout sizes are expressed in Dp derived from screen height; text needs them as sp. */
 @Composable
 fun Dp.asSp(): TextUnit = with(LocalDensity.current) { toSp() }
+
+/**
+ * Letter spacing of [em] for the small capitals of labels. None in Arabic, where spacing
+ * tears the joined letters apart.
+ */
+@Composable
+fun tracking(em: Float): TextUnit = if (isArabic()) 0.em else em.em

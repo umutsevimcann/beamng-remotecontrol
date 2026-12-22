@@ -20,8 +20,9 @@ import java.nio.ByteOrder
  *                    then (mod 2.4+) uint32 menu keys (MENU_*), which the mod passes
  *                    straight to the game's UI navigation
  *   mod   -> phone "RCPV|<maxRpm>|<steeringLockDeg>|<vehicle>[|<features>]"
- *                    features (mod 2.1+): 1 drive modes/ESC, 2 4WD, 4 nitrous
- *   mod   -> phone "RCPS|<angle>"                          released wheel, ~30 Hz (mod 2.2+)
+ *                    features (mod 2.1+): 1 drive modes/ESC, 2 4WD, 4 nitrous,
+ *                    8 (mod 2.6+) cruise control is holding a speed right now
+ *   mod   -> phone "RCPS|<angle>"                          released wheel, ~60 Hz (mod 2.2+; 30 Hz before 2.6)
  *   mod   -> phone "RCPW|<0|1>"                            the player is on foot (mod 2.3+)
  *                    angle -1..1: where the game's force feedback has turned the
  *                    wheel while buttons bit 31 (wheel free) is set
@@ -63,6 +64,9 @@ object ModProtocol {
     const val BUTTON_INTERACT = 1 shl 23
     /** On foot: zoom the view in and out (the game has no third-person walking camera). */
     const val BUTTON_VIEW = 1 shl 24
+    // Mod 2.6+.
+    const val BUTTON_SLOW_MO = 1 shl 25
+    const val BUTTON_CRUISE = 1 shl 26
 
     // Menu keys (mod 2.4+), in a second field after the look drag: the first one has
     // only bits 25-30 left. The mod raises the game's UI navigation events for them
@@ -87,6 +91,8 @@ object ModProtocol {
     const val FEATURE_DRIVE_MODE = 1
     const val FEATURE_4WD = 2
     const val FEATURE_NITROUS = 4
+    /** State, not equipment: cruise control is on (mod 2.6+). */
+    const val STATE_CRUISE = 8
 
     /** What the mod says about itself in its hello reply. */
     data class ModInfo(val pcName: String, val modVersion: String) {
@@ -104,6 +110,9 @@ object ModProtocol {
 
         /** The released wheel is turned by the game's force feedback from mod 2.2. */
         val hasWheelFeedback: Boolean get() = atLeast(2, 2)
+
+        /** Slow motion and cruise control keys arrived with mod 2.6. */
+        val hasExtraKeys: Boolean get() = atLeast(2, 6)
 
         private fun atLeast(wantMajor: Int, wantMinor: Int): Boolean {
             val parts = modVersion.split('.')
@@ -123,6 +132,9 @@ object ModProtocol {
     ) {
         /** Unknown counts as "may have it": a key that does nothing beats a missing one. */
         fun has(feature: Int): Boolean = features == null || features and feature != 0
+
+        /** Unlike [has], unknown counts as off: a lamp must not claim what nobody reported. */
+        val cruiseOn: Boolean get() = features != null && features and STATE_CRUISE != 0
     }
 
     const val WHEEL_RETURN_MIN = 20

@@ -41,3 +41,33 @@ object GyroLook {
         return (-yawRate * k) to (pitchRate * k)
     }
 }
+
+/**
+ * Exponential low-pass filter for gyroscope aim deltas: damps hand tremor while
+ * keeping intentional turns responsive. [smoothing] 0 = pass-through, 0.85 = heavy.
+ */
+class GyroLookSmoother {
+    private var sx = 0f
+    private var sy = 0f
+
+    fun filter(dx: Float, dy: Float, smoothing: Float): Pair<Float, Float> {
+        if (!dx.isFinite() || !dy.isFinite()) return 0f to 0f
+        val s = if (smoothing.isFinite()) smoothing.coerceIn(0f, 0.85f) else 0f
+        val alpha = 1f - s
+        sx = sx * s + dx * alpha
+        sy = sy * s + dy * alpha
+        // Suppress sub-pixel tremor drift when the phone is held still.
+        val outX = if (kotlin.math.abs(sx) < DEADBAND) 0f else sx
+        val outY = if (kotlin.math.abs(sy) < DEADBAND) 0f else sy
+        return outX to outY
+    }
+
+    fun reset() {
+        sx = 0f
+        sy = 0f
+    }
+
+    companion object {
+        private const val DEADBAND = 0.35f
+    }
+}

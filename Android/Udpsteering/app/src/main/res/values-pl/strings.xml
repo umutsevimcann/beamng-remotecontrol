@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <string name="app_name">BeamNG.drive — pilot</string>
+    <string name="app_name">BeamNG.drive: pilot</string>
 
     <!-- Drive screen -->
-    <string name="drive_brake">HAMULEC</string>
-    <string name="drive_gas">GAZ</string>
+    <string name="drive_brake">Hamulec</string>
+    <string name="drive_gas">Gaz</string>
     <string name="drive_gear">BIEG</string>
     <string name="drive_rpm_x1000">×1000 OBR/MIN</string>
     <string name="drive_fuel">PALIWO</string>
@@ -20,12 +20,10 @@
     <string name="drive_brk">HAM</string>
     <string name="drive_clt">SPRZ</string>
     <string name="drive_rpm">OBR/MIN</string>
-    <string name="warn_highbeam">DŁUG</string>
-    <string name="warn_handbrake">P</string>
-    <string name="warn_abs">ABS</string>
-    <string name="warn_tc">TC</string>
-    <string name="warn_oil">OLEJ</string>
-    <string name="warn_battery">AKU</string>
+    <string name="warn_highbeam">Światła drogowe</string>
+    <string name="warn_tc">Kontrola trakcji</string>
+    <string name="warn_oil">Ciśnienie oleju</string>
+    <string name="warn_battery">Akumulator</string>
     <string name="drive_timer_value">%1$.2f s</string>
     <string name="drive_timer_best_value">rekord %1$.2f</string>
     <string name="drive_drift_value">%1$d°</string>
@@ -34,113 +32,110 @@
     <!-- Brand -->
 
     <!-- Welcome: connect card -->
-    <string name="menu_computer">KOMPUTER</string>
     <string name="menu_not_connected">Jeszcze nie połączono</string>
-    <string name="menu_first_note">Pierwsze wyszukiwanie w sieci Wi-Fi 2,4 GHz może potrwać 2–3 minuty. Kolejne trwają kilka sekund.</string>
     <string name="menu_saved_note">Ostatnio używany komputer</string>
-    <string name="menu_connect">POŁĄCZ</string>
-    <string name="menu_find">ZNAJDŹ KOMPUTER I POŁĄCZ</string>
-    <string name="menu_other_ways">Inne sposoby:</string>
+    <string name="menu_connect">Połącz</string>
+    <string name="menu_find">Znajdź komputer i połącz</string>
+    <string name="menu_usb">Połącz przez USB</string>
+    <string name="toast_usb_tether">Włącz tethering USB, nie hotspot u góry. Potem wróć tutaj.</string>
     <string name="menu_qr">Skanuj QR</string>
     <string name="menu_code">Wpisz kod</string>
     <string name="menu_new_pc">Nowy komputer</string>
     <string name="menu_control">Sterowanie</string>
     <string name="menu_phase_saved">Sprawdzam twój komputer…</string>
     <string name="menu_phase_full">Przeszukuję sieć… może to potrwać 2–3 minuty</string>
-    <string name="menu_steps_title">Gotowe w 3 krokach</string>
-    <string name="menu_step_3">Naciśnij przycisk po prawej</string>
+    <string name="menu_steps_title">Sprawdź te 3 rzeczy</string>
     <string name="menu_same_wifi">Telefon i komputer muszą być w tej samej sieci Wi-Fi</string>
     <string name="connect_step_1">Uruchom BeamNG.drive na komputerze</string>
     <string name="connect_step_2">Opcje → Sterowanie → Urządzenie → włącz telefon</string>
-
-    <!-- Welcome: extras card -->
-
-    <!-- Welcome: actions -->
 
     <!-- Auto-connect (camera-free, sweeps the game\'s code space over Wi-Fi) -->
     <string name="toast_auto_connect_failed">Nie znaleziono BeamNG.drive. W grze włącz Opcje → Sterowanie → Urządzenie → używanie telefonu lub tabletu i trzymaj telefon w tej samej sieci Wi-Fi.</string>
 
     <!-- Manual connect (camera-free fallback) -->
     <string name="manual_title">Połącz bez skanowania</string>
-    <string name="manual_hint">Najprościej przyciskiem Połącz — kod nie jest potrzebny. Inaczej zrób wyraźne zdjęcie kodu QR z gry i odczytaj je tutaj albo wklej link lub wpisz 5-cyfrowy kod, jeśli już go masz.</string>
+    <string name="manual_hint">Najprościej przyciskiem Połącz w menu głównym, kod nie jest potrzebny. Możesz też zrobić wyraźne zdjęcie kodu QR z gry i odczytać je tutaj, wkleić link albo wpisać 5-cyfrowy kod, jeśli go masz.</string>
     <string name="manual_field">Link lub kod</string>
-    <string name="manual_connect">POŁĄCZ</string>
-    <string name="manual_cancel">ANULUJ</string>
-    <string name="manual_or">— lub —</string>
-    <string name="photo_button">ODCZYTAJ QR ZE ZDJĘCIA</string>
-    <string name="toast_no_qr_in_photo">Na zdjęciu nie ma kodu QR — zrób bliższe, ostrzejsze zdjęcie samego kodu.</string>
+    <string name="manual_connect">Połącz</string>
+    <string name="manual_cancel">Anuluj</string>
+    <string name="manual_or">lub</string>
+    <string name="photo_button">Odczytaj QR ze zdjęcia</string>
+    <string name="toast_no_qr_in_photo">Na zdjęciu nie ma kodu QR. Zrób bliższe, ostrzejsze zdjęcie samego kodu.</string>
 
     <!-- Setup guide screen -->
-    <string name="guide_eyebrow">INSTRUKCJA</string>
     <string name="guide_title">Przewodnik konfiguracji</string>
-    <string name="guide_intro">Ta strona pokazuje TWOJE prawdziwe wartości. Wpisz je w grze dokładnie tak, jak są — bez zgadywania i przepisywania ze zrzutów ekranu.</string>
-    <string name="guide_ip_label">ADRES IP TELEFONU</string>
-    <string name="guide_ip_missing">— połącz telefon z Wi-Fi (lub włącz hotspot), a adres pojawi się tutaj —</string>
+    <string name="guide_intro">To prawdziwe wartości twojego telefonu. Wpisz je w grze dokładnie tak, jak są.</string>
+    <string name="guide_ip_label">Adres IP telefonu</string>
+    <string name="guide_ip_missing">Połącz telefon z Wi-Fi albo włącz jego hotspot. Adres pojawi się tutaj.</string>
     <string name="guide_value_address">Adres</string>
     <string name="guide_value_port">Port</string>
     <string name="guide_value_rate">Maks. częstotliwość odświeżania</string>
 
-    <string name="guide_connect_title">1 · POŁĄCZENIE — WYMAGANE</string>
-    <string name="guide_connect_what">Zamień telefon w kierownicę, gaz i hamulec dla samochodu w grze.</string>
-    <string name="guide_connect_s1">Połącz telefon z TĄ SAMĄ siecią Wi-Fi co komputer — ta sama sieć domowa / router. To jedyna rzecz, która musi się zgadzać.</string>
-    <string name="guide_connect_s2">Na komputerze w BeamNG.drive: otwórz Opcje → Sterowanie → Urządzenie, znajdź opcję używania telefonu lub tabletu i ją włącz. Pojawi się kod QR — możesz go zignorować.</string>
-    <string name="guide_connect_s3">Wróć do aplikacji i naciśnij duży przycisk POŁĄCZ. Pierwsze wyszukiwanie w sieci Wi-Fi 2,4 GHz może potrwać 2–3 minuty; potem łączy w kilka sekund. Bez QR, bez wpisywania.</string>
-    <string name="guide_connect_s_note">Dlaczego nie QR: od wersji v0.39 kod QR w grze jest zbyt gęsty dla większości aparatów. Przycisk Połącz pomija aparat i znajduje grę przez Wi-Fi, więc działa na każdym telefonie.</string>
+    <string name="guide_connect_title">Połączenie (wymagane)</string>
+    <string name="guide_connect_what">Telefon staje się kierownicą, gazem i hamulcem samochodu w grze.</string>
+    <string name="guide_connect_s1">Połącz telefon z tą samą siecią Wi-Fi co komputer: ta sama sieć domowa, ten sam router. To jedyna rzecz, która musi się zgadzać.</string>
+    <string name="guide_connect_s2">Na komputerze w BeamNG.drive otwórz Opcje → Sterowanie → Urządzenie, znajdź opcję używania telefonu lub tabletu i ustaw ją na Tak. Pojawi się kod QR. Możesz go zignorować.</string>
+    <string name="guide_connect_s3">Wróć do tej aplikacji i naciśnij Połącz w menu głównym. Pierwsze wyszukiwanie w sieci Wi-Fi 2,4 GHz może potrwać 2–3 minuty. Potem łączy w kilka sekund. Nie potrzebujesz QR ani kodu.</string>
+    <string name="guide_connect_s_note">Od wersji v0.39 kod QR w grze jest zbyt gęsty dla większości aparatów w telefonach. Przycisk Połącz pomija aparat i znajduje grę przez Wi-Fi, więc działa na każdym telefonie.</string>
 
     <!-- Setup guide: alternative connection methods + where the code comes from -->
-    <string name="guide_ways_title">INNE SPOSOBY POŁĄCZENIA</string>
+    <string name="guide_ways_title">Inne sposoby połączenia</string>
     <string name="guide_ways_intro">Przycisk Połącz działa prawie u wszystkich. Jeśli nie znajduje gry (niektóre sieci Wi-Fi to blokują), spróbuj jednego z poniższych:</string>
-    <string name="guide_way_scan_t">A · Zeskanuj QR na żywo</string>
-    <string name="guide_way_scan_b">Naciśnij Skanuj QR i skieruj aparat telefonu na kod QR na ekranie komputera. Trzymaj telefon stabilnie i dość blisko — połączy się samo.</string>
-    <string name="guide_way_photo_t">B · Odczytaj QR ze zdjęcia</string>
-    <string name="guide_way_photo_b">Zrób wyraźne zdjęcie kodu QR na ekranie komputera z bliska. Potem naciśnij Wpisz kod → ODCZYTAJ QR ZE ZDJĘCIA i wybierz to zdjęcie. Aplikacja je odczyta i połączy.</string>
-    <string name="guide_way_code_t">C · Wpisz 5-cyfrowy kod</string>
-    <string name="guide_way_code_b">Tylko jeśli masz już kod. Skąd go wziąć: skieruj DOWOLNĄ aplikację do QR — zwykły aparat lub Google Lens — na kod QR w grze. Otworzy się link do Google Play kończący się na „#12345”. Te ostatnie 5 cyfr TO twój kod. Wpisz je przez Wpisz kod.</string>
+    <string name="guide_way_scan_t">Zeskanuj QR na żywo</string>
+    <string name="guide_way_scan_b">Naciśnij Skanuj QR i skieruj aparat telefonu na kod QR na ekranie komputera. Trzymaj telefon stabilnie i dość blisko. Połączy się samo.</string>
+    <string name="guide_way_photo_t">Odczytaj QR ze zdjęcia</string>
+    <string name="guide_way_photo_b">Zrób wyraźne zdjęcie kodu QR na ekranie komputera z bliska. Potem naciśnij Wpisz kod → Odczytaj QR ze zdjęcia i wybierz to zdjęcie. Aplikacja je odczyta i połączy.</string>
+    <string name="guide_way_code_t">Wpisz 5-cyfrowy kod</string>
+    <string name="guide_way_code_b">Jeśli masz kod, wpisz go w Wpisz kod. Aby go znaleźć, skieruj dowolną aplikację do QR (zwykły aparat telefonu lub Google Lens) na kod QR w grze. Otworzy się link do Google Play kończący się na „#12345”. Te ostatnie 5 cyfr to twój kod.</string>
 
-    <string name="guide_dash_title">2 · WSKAŹNIKI NA ŻYWO — OPCJONALNIE</string>
-    <string name="guide_dash_what">Odblokowuje na ekranie jazdy: prędkość, obroty, bieg, paliwo, temperaturę silnika, doładowanie, prawdziwe kontrolki (kierunkowskazy, światła drogowe, hamulec ręczny, ABS, TC, olej, akumulator) i wibracje przy zderzeniu.</string>
+    <string name="guide_dash_title">Wskaźniki (opcjonalnie)</string>
+    <string name="guide_dash_what">Dodaje na ekranie jazdy: prędkość na żywo, obroty, bieg, paliwo, temperaturę silnika, doładowanie, prawdziwe kontrolki (kierunkowskazy, światła drogowe, hamulec ręczny, ABS, TC, olej, akumulator) i wibracje przy zderzeniu.</string>
     <string name="guide_dash_s1">W grze (v0.39+): Opcje → Zaawansowane → Protokoły</string>
     <string name="guide_dash_s2">Zaznacz „Protokół OutGauge UDP” i wpisz wartości poniżej</string>
-    <string name="guide_dash_s3">Przeładuj pojazd raz (Ctrl+R) — gra odczytuje to ustawienie przy pojawieniu się auta</string>
+    <string name="guide_dash_s3">Przeładuj pojazd raz (Ctrl+R). Gra odczytuje to ustawienie przy pojawieniu się auta.</string>
 
-    <string name="guide_drift_title">3 · MIERNIK DRIFTU — OPCJONALNIE</string>
-    <string name="guide_drift_what">Pokazuje kąt poślizgu nad prędkościomierzem podczas ślizgu oraz rekord sesji. Świetnie działa z licznikiem 0–100 (włącz go w ustawieniach aplikacji).</string>
+    <string name="guide_drift_title">Miernik driftu (opcjonalnie)</string>
+    <string name="guide_drift_what">Pokazuje na żywo kąt poślizgu nad prędkościomierzem, gdy auto się ślizga, oraz twój rekord sesji. Dobrze pasuje do licznika 0–100 (włącz go w ustawieniach aplikacji).</string>
     <string name="guide_drift_s1">W grze: Opcje → Zaawansowane → Protokoły (to samo miejsce)</string>
     <string name="guide_drift_s2">Zaznacz „Protokół MotionSim UDP” i wpisz wartości poniżej</string>
     <string name="guide_drift_s3">Przeładuj pojazd raz (Ctrl+R)</string>
 
-    <string name="guide_trouble_title">ROZWIĄZYWANIE PROBLEMÓW</string>
+    <string name="guide_trouble_title">Rozwiązywanie problemów</string>
     <string name="guide_trouble_1">Nic nie dochodzi? Zezwól BeamNG.drive w Zaporze systemu Windows.</string>
-    <string name="guide_trouble_2">Sieci gościnne i hotelowe często blokują komunikację telefonu z komputerem — użyj własnej sieci lub hotspotu telefonu.</string>
+    <string name="guide_trouble_2">Sieci gościnne i hotelowe często nie pozwalają telefonowi połączyć się z komputerem. Użyj własnej sieci lub hotspotu telefonu.</string>
     <string name="guide_trouble_3">Router dał telefonowi nowy adres IP? Sprawdź tę stronę, zaktualizuj adres w grze, potem Ctrl+R.</string>
-    <string name="guide_trouble_4">Wskaźniki zamarły po aktualizacji gry? Zaznacz opcje ponownie — ustawienia czasem się resetują.</string>
-    <string name="guide_trouble_5">Nie masz routera? Włącz hotspot w telefonie, połącz z nim komputer i użyj adresu pokazanego na górze tej strony.</string>
+    <string name="guide_trouble_4">Wskaźniki zamarły po aktualizacji gry? Zaznacz opcje ponownie. Ustawienia czasem się resetują.</string>
+    <string name="guide_trouble_5">Nie masz routera? Włącz hotspot w telefonie, połącz z nim komputer i użyj adresu pokazanego na tej stronie.</string>
     <string name="guide_trouble_6">Wskaźniki są puste na podzielonym ekranie? Gra wyłącza tam strumień danych. Z modem RemoteControlPro 2.5 lub nowszym każdy telefon i tak dostaje wskaźniki swojego auta.</string>
-    <string name="guide_trouble_7">Telefon i PC muszą być w tej samej sieci: ich adresy IP zaczynają się od tych samych trzech liczb (192.168.0.x i 192.168.31.x to różne sieci). W domach z kilkoma routerami zdarza się to często. Połącz oba z tym samym Wi-Fi albo włącz hotspot mobilny w PC i połącz z nim telefon.</string>
-    <string name="guide_trouble_8">Gra pokazuje kłódkę zapory obok „Używaj telefonu lub tabletu”? Sprawdza tylko raz, przy włączeniu opcji, i potem się nie odświeża. Wyłącz i włącz ponownie, aby sprawdzić jeszcze raz; liczy się to, czy telefon się łączy.</string>
+    <string name="guide_trouble_7">Telefon i komputer muszą być w tej samej sieci. Poznasz to po adresach IP: pierwsze trzy liczby są takie same (192.168.0.x i 192.168.31.x to różne sieci). W domu z kilkoma routerami często trafiają do różnych sieci. Połącz oba z tym samym Wi-Fi albo włącz w komputerze hotspot mobilny i połącz z nim telefon.</string>
+    <string name="guide_trouble_8">Gra pokazuje kłódkę zapory obok „Używaj telefonu lub tabletu”? Sprawdza tylko raz, przy włączeniu opcji, i potem tego nie odświeża. Wyłącz ją i włącz, aby sprawdzić ponownie. Jeśli telefon się łączy, możesz zignorować kłódkę.</string>
+    <string name="guide_trouble_9">Kierownica reaguje z opóźnieniem albo Wi-Fi jest słabe? Użyj kabla USB: podłącz telefon do komputera, włącz tethering USB w ustawieniach hotspotu telefonu i dotknij Połącz. Gdy Wi-Fi w telefonie jest wyłączone, komputer może korzystać z jego danych komórkowych.</string>
+    <string name="guide_trouble_10">Chcesz, żeby tethering USB włączał się sam? W Opcjach programisty Androida ustaw raz Domyślną konfigurację USB na tethering USB. W telefonach z tym ustawieniem tethering włącza się potem sam przy każdym kablu i na każdym komputerze.</string>
 
     <!-- Scanner -->
-    <string name="scan_hint">Wyceluj w kod pokazany w grze — połączy się automatycznie</string>
+    <string name="scan_hint">Wyceluj w kod pokazany w grze. Połączy się automatycznie.</string>
 
     <!-- Connection / status -->
     <string name="connecting_dialog_title">Łączenie z BeamNG.drive</string>
     <string name="status_connected">Połączono</string>
     <string name="status_no_telemetry">Brak danych wskaźników</string>
-    <string name="toast_no_connection">Brak połączenia — najpierw połącz się z menu głównego</string>
+    <string name="toast_no_connection">Brak połączenia. Najpierw połącz się z menu głównego.</string>
     <string name="toast_invalid_qr">Nieprawidłowy kod QR</string>
     <string name="toast_invalid_qr_format">Nieprawidłowy format kodu QR</string>
-    <string name="toast_wifi_required">Telefon i komputer muszą być w tej samej sieci Wi-Fi — albo komputer w hotspocie telefonu</string>
+    <string name="toast_wifi_required">Telefon i komputer muszą być w tej samej sieci Wi-Fi, w hotspocie telefonu albo połączone kablem USB z włączonym tetheringiem USB</string>
 
     <!-- Settings -->
-    <string name="settings_language">JĘZYK</string>
+    <string name="settings_language">Język</string>
+    <string name="settings_usb_auto">Łącz przez USB automatycznie</string>
+    <string name="settings_usb_auto_sub">Gdy masz moda: łączy się, gdy podłączony jest kabel USB z włączonym tetheringiem i otwarte jest menu główne.</string>
     <string name="percent_value">%1$d%%</string>
-    <string name="settings_theme">MOTYW</string>
+    <string name="settings_theme">Motyw</string>
     <string name="theme_dark">Ciemny</string>
     <string name="theme_light">Jasny</string>
     <string name="theme_system">Systemowy</string>
     <string name="settings_guide_sub">Krok po kroku, z twoimi wartościami</string>
     <string name="settings_about_sub">Społecznościowa wersja aplikacji Remote Control od BeamNG. Niezwiązana z BeamNG GmbH.</string>
-    <string name="settings_haptics_when">KIEDY WIBRUJE</string>
+    <string name="settings_haptics_when">Kiedy wibruje</string>
     <string name="haptic_gear">Zmiana biegu</string>
     <string name="haptic_gear_sub">Krótkie kliknięcie przy każdej zmianie</string>
     <string name="haptic_impact">Uderzenie</string>
@@ -161,7 +156,7 @@
     <string name="control_gyro_sub">Przechylaj telefon jak kierownicę</string>
     <string name="control_slider_sub">Kręć kierownicą na ekranie palcem</string>
     <string name="control_buttons_sub">Przytrzymaj ◀ i ▶ na ekranie</string>
-    <string name="settings_dash_layout">UKŁAD WSKAŹNIKÓW</string>
+    <string name="settings_dash_layout">Układ wskaźników</string>
     <string name="dash_modern">Nowoczesny</string>
     <string name="dash_classic">Klasyczny</string>
     <string name="dash_race">Wyścig</string>
@@ -170,7 +165,8 @@
     <string name="dash_cockpit">Kokpit</string>
     <string name="dash_drift">Drift</string>
     <string name="dash_telemetry">Telemetria</string>
-    <string name="settings_wheel_style">KIEROWNICA</string>
+    <string name="dash_cabin">Kabina</string>
+    <string name="settings_wheel_style">Kierownica</string>
     <string name="wheel_sport">Sport</string>
     <string name="wheel_gt">GT</string>
     <string name="wheel_formula">Formuła</string>
@@ -184,15 +180,15 @@
     <string name="settings_self_align">Kierownica podąża za autem</string>
     <string name="settings_self_align_sub">Puść kierownicę na ekranie w poślizgu, a sama skontruje jak prawdziwa. Wymaga MotionSim w grze lub moda 2.5+</string>
     <string name="settings_wheel_return">Siła powrotu kierownicy</string>
-    <string name="settings_wheel_return_sub">Jak mocno puszczona kierownica jest ściągana z powrotem — jak siła force feedback w kierownicy do gier</string>
+    <string name="settings_wheel_return_sub">Jak mocno puszczona kierownica jest ściągana z powrotem, tak jak siła force feedback w kierownicy do gier</string>
     <string name="settings_wheel_size">Rozmiar kierownicy</string>
-    <string name="settings_wheel_size_sub">Zmniejsz kierownicę na ekranie, aby kciuk z niej nie zsuwał</string>
-    <string name="settings_pedals_heading">PEDAŁY</string>
-    <string name="settings_layout_heading">UKŁAD</string>
-    <string name="mod_look_heading">ROZGLĄDANIE SIĘ</string>
-    <string name="walk_move_heading">RUCH</string>
-    <string name="walk_look_heading">PATRZENIE</string>
-    <string name="settings_control_type">RODZAJ STEROWANIA</string>
+    <string name="settings_wheel_size_sub">Zmniejsz kierownicę na ekranie, aby kciuk się z niej nie zsuwał</string>
+    <string name="settings_pedals_heading">Pedały</string>
+    <string name="settings_layout_heading">Układ</string>
+    <string name="mod_look_heading">Rozglądanie się</string>
+    <string name="walk_move_heading">Ruch</string>
+    <string name="walk_look_heading">Patrzenie</string>
+    <string name="settings_control_type">Rodzaj sterowania</string>
     <string name="control_buttons">Strzałki</string>
     <string name="control_slider">Kierownica</string>
     <string name="control_gyro">Przechylanie</string>
@@ -211,18 +207,18 @@
     <string name="settings_perf_timer">Licznik 0–100</string>
     <string name="settings_perf_timer_sub">Czasy startu na wskaźnikach, rekord sesji</string>
     <string name="settings_analog_pedals">Pedały analogowe</string>
-    <string name="settings_analog_pedals_sub">Pedał podąża za palcem — wymaga moda RemoteControlPro</string>
+    <string name="settings_analog_pedals_sub">Pedał podąża za pozycją palca. Wymaga moda RemoteControlPro</string>
 
     <!-- RemoteControlPro mod -->
-    <string name="mod_key_lights">ŚWIATŁA</string>
-    <string name="mod_key_fog">PRZECIWM.</string>
-    <string name="mod_key_recover">PRZYWRÓĆ</string>
-    <string name="mod_key_horn">KLAKSON</string>
-    <string name="mod_key_handbrake">RĘCZNY</string>
+    <string name="mod_key_lights">Światła</string>
+    <string name="mod_key_fog">Przeciwm.</string>
+    <string name="mod_key_recover">Przywróć</string>
+    <string name="mod_key_horn">Klakson</string>
+    <string name="mod_key_handbrake">Ręczny</string>
     <string name="settings_sec_mod">Mod</string>
     <string name="mod_status_title">Mod RemoteControlPro</string>
-    <string name="mod_status_never">Jeszcze nie wykryto. Mod jest opcjonalny: bez niego wszystko inne działa jak dotąd.</string>
-    <string name="mod_status_seen">Ostatnie połączenie: %1$s · mod %2$s</string>
+    <string name="mod_status_never">Jeszcze nie wykryto. Mod jest opcjonalny. Wszystko inne działa bez niego.</string>
+    <string name="mod_status_seen">Ostatnie połączenie: %1$s, mod %2$s</string>
     <string name="mod_what_title">Co dodaje mod</string>
     <string name="mod_what_1">Łączy w około sekundę, bez kodu i bez QR</string>
     <string name="mod_what_2">Zmiana biegów, hamulec ręczny i klakson na ekranie jazdy</string>
@@ -250,21 +246,21 @@
     <string name="guide_tab_drift">Miernik driftu</string>
     <string name="guide_tab_mod">Mod</string>
     <string name="guide_tab_trouble">Rozwiązywanie problemów</string>
-    <string name="guide_mod_title">4 · MOD REMOTECONTROLPRO — OPCJONALNY</string>
-    <string name="guide_mod_what">Mały dodatek do gry. Aplikacja działa bez niego; z modem telefon potrafi to, czego nie potrafi wbudowany w grę pilot.</string>
-    <string name="guide_mod_without_title">BEZ MODA</string>
-    <string name="guide_mod_with_title">JEŚLI DODASZ MOD</string>
+    <string name="guide_mod_title">Mod RemoteControlPro (opcjonalny)</string>
+    <string name="guide_mod_what">Mały dodatek do gry. Aplikacja działa bez niego. Z modem telefon potrafi to, czego nie potrafi pilot na telefon wbudowany w grę.</string>
+    <string name="guide_mod_without_title">Bez moda</string>
+    <string name="guide_mod_with_title">Z modem</string>
     <string name="guide_mod_without_1">Kierownica, gaz i hamulec</string>
     <string name="guide_mod_without_2">Łączenie wyszukuje kod gry: za pierwszym razem może to potrwać 2–3 minuty</string>
     <string name="guide_mod_without_3">Obrotomierz zgaduje czerwone pole; kierownica na ekranie zawsze obraca się tak samo</string>
-    <string name="guide_mod_gauges_note">Od moda 2.5 wskaźniki, wibracje i miernik driftu też pochodzą z moda; rozdziały 2 i 3 są potrzebne tylko bez niego.</string>
+    <string name="guide_mod_gauges_note">Od moda 2.5 wskaźniki, wibracje i miernik driftu też pochodzą z moda. Rozdziały „Wskaźniki” i „Miernik driftu” są potrzebne tylko bez niego.</string>
 
     <!-- Mod 2.1: vehicle keys -->
-    <string name="mod_key_doors">DRZWI</string>
+    <string name="mod_key_doors">Drzwi</string>
     <string name="mod_what_6">Tryb jazdy / ESC, napęd 4x4, reduktor, blokada dyferencjału, nitro i drzwi</string>
     <string name="mod_what_7">Kierownica z force feedback: puść ją, a auto samo nią kręci, jak w kierownicy do gier</string>
     <string name="mod_what_8">Przyciski kamery, automat/manual, reset, pauza, mapa i interakcja; rozglądanie przeciągnięciem po wskaźnikach</string>
-    <string name="guide_mod_without_4">Puszczona kierownica wraca według szacunku, a nie prawdziwych sił auta</string>
+    <string name="guide_mod_without_4">Gdy puścisz kierownicę na ekranie, jej powrót jest tylko oszacowaniem prawdziwych sił auta</string>
     <string name="mod_vehicle_title">Przyciski pojazdu (druga strona)</string>
     <string name="mod_vehicle_note">Dostępne po dotknięciu ⋯ na końcu rzędu przycisków. Przycisk pojawia się tylko w autach, które mają dany układ. Wymaga moda 2.1 lub nowszego.</string>
     <string name="mod_show_drive_mode">Tryb jazdy / ESC</string>
@@ -294,7 +290,7 @@
     <string name="settings_pedals_together">Obok siebie</string>
     <string name="settings_pedals_split">Hamulec po lewej, gaz po prawej</string>
     <string name="settings_handbrake_style">Przycisk ręcznego</string>
-    <string name="settings_handbrake_style_sub">Zatrzaskowy działa do ponownego dotknięcia; przytrzymywany ciągnie tylko, gdy trzymasz kciuk — do driftu</string>
+    <string name="settings_handbrake_style_sub">Zatrzaskowy działa do ponownego dotknięcia; przytrzymywany ciągnie tylko, gdy trzymasz na nim kciuk, do driftu</string>
     <string name="settings_handbrake_latch">Dotknij wł., dotknij wył.</string>
     <string name="settings_handbrake_hold">Przytrzymaj</string>
     <string name="settings_horn_place">Klakson</string>
@@ -302,24 +298,22 @@
     <string name="settings_horn_key">Przycisk pod kierownicą</string>
     <string name="settings_horn_hub">Środek kierownicy</string>
     <string name="settings_horn_both">Oba</string>
-    <string name="mod_key_map">MAPA</string>
+    <string name="mod_key_map">Mapa</string>
     <string name="mod_show_map">Mapa</string>
     <string name="mod_show_map_sub">Otwiera i zamyka dużą mapę. Wymaga moda 2.3</string>
-    <string name="mod_key_menu">MENU</string>
+    <string name="mod_key_menu">Menu</string>
     <string name="mod_show_menu">Sterowanie menu</string>
     <string name="mod_show_menu_sub">Otwiera menu gry i zmienia telefon w pad do menu: strzałki, wybór, wstecz i karty. Wymaga moda 2.4</string>
-    <string name="menu_pad_title">Menu gry · mod RemoteControlPro</string>
-    <string name="menu_pad_menu">MENU</string>
-    <string name="menu_pad_tab_left">◀ KARTA</string>
-    <string name="menu_pad_tab_right">KARTA ▶</string>
-    <string name="menu_pad_ok">WYBIERZ</string>
-    <string name="menu_pad_back">WSTECZ</string>
-    <string name="menu_pad_close">WRÓĆ DO JAZDY</string>
+    <string name="menu_pad_menu">Menu</string>
+    <string name="menu_pad_tab">Karta</string>
+    <string name="menu_pad_ok">Wybierz</string>
+    <string name="menu_pad_back">Wstecz</string>
+    <string name="menu_pad_close">Wróć do jazdy</string>
     <string name="mod_what_10">Steruj menu gry z telefonu: strzałki, wybór, wstecz i karty</string>
     <string name="mod_what_12">Podzielony ekran: każdy telefon dostaje wskaźniki swojego auta i pokazuje kolor swojego gracza</string>
     <string name="mod_what_11">Wskaźniki, wibracje i miernik driftu bez ustawiania OutGauge ani MotionSim w grze</string>
     <string name="guide_stream_mod">Masz mod RemoteControlPro (2.5 lub nowszy)? Wtedy działa to samo, także na podzielonym ekranie, i możesz pominąć te kroki. Są do gry bez moda.</string>
-    <string name="mod_key_walk">CHODŹ</string>
+    <string name="mod_key_walk">Chodź</string>
     <string name="mod_show_walk">Tryb chodzenia</string>
     <string name="mod_show_walk_sub">Wysiada z auta i wsiada z powrotem. Pieszo telefon przełącza się na ekran chodzenia. Wymaga moda 2.3</string>
     <string name="mod_what_9">Pieszo telefon staje się ekranem chodzenia: gałka do chodzenia, przeciągnij po prawej, by się rozejrzeć, przyciski skoku, kucania i wsiadania</string>
@@ -335,40 +329,75 @@
     <string name="walk_sprint_key_option">Osobny przycisk</string>
     <string name="walk_look">Szybkość rozglądania</string>
     <string name="walk_look_sub">Jak mocno przeciągnięcie po prawej obraca kamerę</string>
-    <string name="walk_key_jump">SKOK</string>
-    <string name="walk_key_crouch">KUCNIJ</string>
-    <string name="walk_key_sprint">BIEG</string>
-    <string name="walk_key_enter">WSIĄDŹ</string>
+    <string name="walk_key_jump">Skok</string>
+    <string name="walk_key_crouch">Kucnij</string>
+    <string name="walk_key_sprint">Bieg</string>
+    <string name="walk_key_enter">Wsiądź</string>
     <string name="walk_hint_move">Dotknij, by iść</string>
     <string name="walk_hint_look">Przeciągnij, by się rozejrzeć</string>
     <string name="settings_sec_walk">Chodzenie</string>
     <string name="walk_mod_note">Wymaga moda RemoteControlPro w wersji 2.3 lub nowszej. Wbudowany pilot gry nie potrafi chodzić.</string>
-    <string name="walk_mod_badge">Chodzenie · mod RemoteControlPro</string>
+    <string name="walk_mod_badge">Chodzenie (mod RemoteControlPro)</string>
     <string name="walk_crouch">Kucanie</string>
     <string name="walk_crouch_sub">Jak działa przycisk kucania</string>
     <string name="walk_crouch_hold">Przytrzymaj</string>
-    <string name="walk_crouch_toggle">Dotknij — kucnij, dotknij — wstań</string>
+    <string name="walk_crouch_toggle">Dotknij wł., dotknij wył.</string>
     <string name="walk_invert">Odwróć patrzenie</string>
     <string name="walk_invert_sub">Przeciągnięcie w górę patrzy w dół, jak drążek samolotu</string>
     <string name="walk_gyro">Celowanie obrotem telefonu</string>
     <string name="walk_gyro_sub">Obracaj telefon, by się rozglądać; przeciąganie nadal działa</string>
     <string name="walk_gyro_speed">Szybkość obrotu</string>
     <string name="walk_gyro_speed_sub">Jak mocno obrót telefonu obraca kamerę</string>
-    <string name="walk_keys_title">PRZYCISKI NA EKRANIE CHODZENIA</string>
+    <string name="walk_keys_title">Przyciski na ekranie chodzenia</string>
     <string name="walk_show_interact">Interakcja</string>
     <string name="walk_show_interact_sub">Uruchamia misje, zlecenia i kursy taksówką, do których podchodzisz</string>
     <string name="walk_show_view">Przybliżenie</string>
     <string name="walk_show_view_sub">Zawęża widok, by widzieć daleko, jak lornetka; naciśnij ponownie, by wrócić</string>
-    <string name="walk_key_interact">UŻYJ</string>
-    <string name="walk_key_view">ZOOM</string>
-    <string name="mod_key_interact">UŻYJ</string>
+    <string name="walk_key_interact">Użyj</string>
+    <string name="walk_key_view">Zoom</string>
+    <string name="mod_key_interact">Użyj</string>
     <string name="mod_show_interact">Interakcja</string>
     <string name="mod_show_interact_sub">Uruchamia misję lub zlecenie obok ciebie. Wymaga moda 2.3</string>
     <string name="mod_look_drag">Rozglądanie w aucie</string>
     <string name="mod_look_drag_sub">Przeciągnij po wskaźnikach, by obrócić kamerę; gra sama ją wyśrodkuje. Wymaga moda 2.3</string>
-    <string name="mod_key_camera">KAMERA</string>
+    <string name="mod_key_camera">Kamera</string>
     <string name="mod_key_gearbox">A / M</string>
-    <string name="mod_key_reset">RESET</string>
-    <string name="mod_key_pause">PAUZA</string>
+    <string name="mod_key_reset">Reset</string>
+    <string name="mod_key_pause">Pauza</string>
+
+    <string name="mod_key_slow_mo">Slow mo</string>
+    <string name="mod_key_cruise">Tempomat</string>
+    <string name="drive_clutch">Sprzęgło</string>
+    <string name="drive_gforce">SIŁA G</string>
+    <string name="banner_reconnecting">Utracono połączenie. Ponowne łączenie…</string>
+    <string name="banner_disconnect">Rozłącz</string>
+    <string name="settings_presets_heading">Szybkie profile</string>
+    <string name="preset_daily">Na co dzień</string>
+    <string name="preset_daily_sub">Nowoczesne wskaźniki, kierownica Sport</string>
+    <string name="preset_drift">Drift</string>
+    <string name="preset_drift_sub">Wskaźniki Drift, ręczny na przytrzymanie, FFB 130%</string>
+    <string name="preset_race">Wyścig</string>
+    <string name="preset_race_sub">Wskaźniki Wyścig, kierownica Formuła, 0-100 i siła G</string>
+    <string name="preset_offroad">Teren</string>
+    <string name="preset_offroad_sub">Klasyczne wskaźniki, kierownica ciężarówki, przyciski 4WD</string>
+    <string name="settings_steering_smoothing">Wygładzanie kierowania</string>
+    <string name="settings_steering_smoothing_sub">Wyższe wartości tłumią drobne drgania przy kierowaniu przechylaniem</string>
+    <string name="settings_gforce">Wskaźnik siły G</string>
+    <string name="settings_gforce_sub">Pokazuje na żywo kulkę siły G bocznej i przy hamowaniu (wymaga MotionSim lub moda 2.5)</string>
+    <string name="mod_show_clutch">Sprzęgło</string>
+    <string name="mod_show_clutch_sub">Dodaje pod kierownicą przycisk sprzęgła do przytrzymania, dla ręcznych skrzyń biegów</string>
+    <string name="mod_show_slow_mo">Zwolnione tempo</string>
+    <string name="mod_show_slow_mo_sub">Włącza i wyłącza zwolnione tempo. Wymaga moda 2.6</string>
+    <string name="mod_show_cruise">Tempomat</string>
+    <string name="mod_show_cruise_sub">Utrzymuje bieżącą prędkość lub przestaje ją trzymać. Wymaga moda 2.6</string>
+    <string name="settings_shift_style">Zmiana biegów</string>
+    <string name="shift_paddles">Łopatki</string>
+    <string name="shift_carbon">Karbon</string>
+    <string name="shift_keys">Przyciski</string>
+    <string name="mod_key_order_title">Kolejność przycisków gry</string>
+    <string name="mod_key_order_sub">Przesuń ulubione przyciski gry na górę, aby zostały na pierwszej stronie</string>
+    <string name="mod_key_order_reset">Resetuj kolejność</string>
+    <string name="walk_gyro_smoothing">Wygładzanie celowania żyroskopem</string>
+    <string name="walk_gyro_smoothing_sub">Zmniejsza drżenie dłoni podczas celowania obrotem telefonu</string>
 
 </resources>

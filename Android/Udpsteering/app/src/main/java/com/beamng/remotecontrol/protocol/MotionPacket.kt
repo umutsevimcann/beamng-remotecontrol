@@ -64,7 +64,28 @@ class MotionPacket(data: ByteArray, length: Int) {
         return deg
     }
 
+    /**
+     * Sideways G as the driver feels it, positive to the right: a left turn throws them right.
+     * Against the acceleration, like the game's own G-force app (ui/modules/apps/gForcesDebug).
+     */
+    val gLat: Float get() = toG(-accX)
+
+    /** The same lengthways, positive to the front: braking throws the driver forward. */
+    val gLong: Float get() = toG(-accY)
+
     companion object {
         const val PACKET_LENGTH = 88
+
+        /**
+         * The most G the meter shows. Hard driving stays under 3 and a wall gave 15 (see
+         * HapticEngine); past this it is a physics glitch or a stray packet, and one such
+         * value would otherwise stay on the screen as the maximum.
+         */
+        const val MAX_G = 20f
+
+        private const val STANDARD_GRAVITY = 9.81f
+
+        /** m/s² to G; a value that is not a number counts as none. */
+        fun toG(acc: Float): Float = if (acc.isFinite()) (acc / STANDARD_GRAVITY).coerceIn(-MAX_G, MAX_G) else 0f
     }
 }

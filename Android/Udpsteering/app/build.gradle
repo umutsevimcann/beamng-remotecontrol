@@ -51,6 +51,9 @@ android {
         }
     }
     
+    // The licences of the font and the menu photos have to travel with every copy of the app.
+    sourceSets.main.assets.srcDirs += '../../../docs/licenses'
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -66,6 +69,21 @@ android {
 
     testOptions {
         unitTests.returnDefaultValues = true
+        unitTests.includeAndroidResources = true
+        // ScreenshotTest draws every screen to app/build/screens. Slow, so only on request:
+        //   gradlew testDebugUnitTest --tests *ScreenshotTest -Pscreens=en,tr,ar
+        unitTests.all {
+            // On a Turkish PC "WINDOWS".toLowerCase() has a dotless i, and Robolectric's
+            // native libraries are looked up by that name.
+            jvmArgs '-Duser.language=en', '-Duser.country=US'
+            maxHeapSize = '2g'
+            if (project.hasProperty('screens')) {
+                systemProperty 'screens', project.property('screens')
+                outputs.upToDateWhen { false }
+            } else {
+                filter.excludeTestsMatching '*ScreenshotTest'
+            }
+        }
     }
 
     packagingOptions {
@@ -108,8 +126,12 @@ dependencies {
     implementation 'androidx.compose.ui:ui-tooling-preview'
     implementation 'androidx.activity:activity-compose:1.10.1'
     debugImplementation 'androidx.compose.ui:ui-tooling'
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
 
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.jetbrains.kotlin:kotlin-test-junit:2.4.0'
+    // Screens drawn on the JVM, without a device (ScreenshotTest).
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
 }
 

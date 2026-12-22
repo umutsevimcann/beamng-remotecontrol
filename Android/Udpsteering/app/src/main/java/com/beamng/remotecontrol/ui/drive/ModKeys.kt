@@ -2,7 +2,6 @@ package com.beamng.remotecontrol.ui.drive
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +12,11 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,8 +28,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -38,13 +44,19 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.beamng.remotecontrol.R
 import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.protocol.Receivepacket
+import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.ui.TelemetryUiState
+import com.beamng.remotecontrol.ui.FitText
+import com.beamng.remotecontrol.ui.MainButton
+import com.beamng.remotecontrol.ui.SecondButton
 import com.beamng.remotecontrol.ui.theme.Graphite
+import com.beamng.remotecontrol.ui.theme.LightPalette
 import com.beamng.remotecontrol.ui.theme.asSp
 import kotlin.math.PI
 import kotlin.math.cos
@@ -75,6 +87,10 @@ data class ModControls(
     val showWalk: Boolean,
     val showInteract: Boolean,
     val showMenu: Boolean,
+    val showSlowMo: Boolean = false,
+    val showCruise: Boolean = false,
+    val showClutch: Boolean = false,
+    val gameKeyOrder: List<String> = SettingsManager.DEFAULT_GAME_KEY_ORDER,
     /** The MENU key was tapped: open the game's menu and the phone's menu pad. */
     val onMenuPad: () -> Unit,
     /** Handbrake key applies only while held, instead of tap on / tap off. */
@@ -87,6 +103,7 @@ data class ModControls(
     /** One of the ModProtocol.BUTTON_* bits went down or up. */
     val onButton: (bit: Int, pressed: Boolean) -> Unit,
     val onHandbrake: (Boolean) -> Unit,
+    val onClutch: (Float) -> Unit = {},
 ) {
     private fun has(feature: Int) = features == null || features and feature != 0
 
@@ -97,19 +114,22 @@ data class ModControls(
     val diffLockKey get() = showDiffLock && has(ModProtocol.FEATURE_4WD)
     val nitrousKey get() = showNitrous && has(ModProtocol.FEATURE_NITROUS)
 
+    /** How many of horn, handbrake and clutch are shown. */
+    val wheelKeyCount get() = listOf(showHorn, showHandbrake, showClutch).count { it }
+
     /** Is there anything to put on the vehicle page for this car? */
     val showVehicle get() = driveModeKey || fourWdKey || lowRangeKey || diffLockKey || nitrousKey || showDoors
 
     /** Is any key of the game page switched on? */
-    val showGame get() = showCamera || showGearbox || showReset || showPause || showMap || showWalk || showInteract || showMenu
+    val showGame get() = showCamera || showGearbox || showReset || showPause || showSlowMo || showCruise || showMap || showWalk || showInteract || showMenu
 }
 
 /** The symbols on the keys: the ones a car's own switches carry, so no language is needed. */
 enum class KeyGlyph {
-    HEADLIGHTS, FOG, SIGNAL_LEFT, SIGNAL_RIGHT, HAZARD, RECOVER, HANDBRAKE, HORN, SHIFT_UP, SHIFT_DOWN, MORE,
+    HEADLIGHTS, FOG, SIGNAL_LEFT, SIGNAL_RIGHT, HAZARD, RECOVER, HANDBRAKE, HORN, CLUTCH, SHIFT_UP, SHIFT_DOWN, MORE,
     STABILITY, FOUR_WD, LOW_RANGE, DIFF_LOCK, NITROUS, DOORS,
-    CAMERA, GEARBOX, RESET, PAUSE, MAP, WALK,
-    JUMP, CROUCH, SPRINT, ENTER_CAR, INTERACT, VIEW, MENU,
+    CAMERA, GEARBOX, RESET, PAUSE, SLOW_MO, CRUISE, MAP, WALK,
+    INTERACT, MENU, ABS, OIL, BATTERY,
 }
 
 /**
@@ -165,19 +185,52 @@ fun LatchKey(
     }, content)
 }
 
+/** True on the cabin dashboard: keys are moulded buttons standing in the leather. */
+internal val LocalPhysicalKeys = staticCompositionLocalOf { false }
+
 @Composable
 private fun KeyFace(lit: Boolean, sunk: Boolean, accent: Color, u: Dp, modifier: Modifier, content: @Composable (Color) -> Unit) {
-    val shape = RoundedCornerShape(u * 2.4f)
-    // A raised cap: lighter on top; pressed, the gradient flips and it reads as pushed in.
-    val colours = if (sunk) listOf(Graphite.PanelBottom, Graphite.Selected) else listOf(Graphite.PanelTop, Graphite.PanelBottom)
+    if (LocalPhysicalKeys.current) {
+        Box(modifier.drawBehind { drawMouldedKey(sunk, u.toPx()) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.offset(y = if (sunk) u * 0.45f else 0.dp)) { content(if (lit) accent else Color(0xFFE9EAEC)) }
+        }
+        return
+    }
+    // Flat like the game's own buttons; what is on, or held, is filled with its colour.
     Box(
-        modifier
-            .background(Brush.verticalGradient(colours), shape)
-            .border(if (lit) 2.dp else 1.dp, if (lit) accent else Graphite.Edge, shape),
+        modifier.background(if (lit) keyFill(accent) else if (sunk) Graphite.Track else Graphite.Row, RoundedCornerShape(u * 1.1f)),
         contentAlignment = Alignment.Center,
     ) {
-        content(if (lit) accent else Graphite.Text)
+        content(if (lit) Color.White else Graphite.Text)
     }
+}
+
+/** The shade of [accent] white stands on: the data colours themselves are too light for that at night. */
+internal fun keyFill(accent: Color): Color = when (accent) {
+    Graphite.Blue -> LightPalette.blue
+    Graphite.Green -> LightPalette.green
+    Graphite.Red -> LightPalette.red
+    Graphite.Amber -> LightPalette.amber
+    else -> MainButton
+}
+
+/** A moulded button: the slot it stands in, the cap with light on its upper edge, lower and darker while pressed. */
+private fun DrawScope.drawMouldedKey(sunk: Boolean, u: Float) {
+    val r = CornerRadius(u * 1.8f)
+    drawRoundRect(Color(0xFF060708), cornerRadius = r)
+    val rim = u * 0.5f
+    val drop = if (sunk) u * 0.45f else 0f
+    val cap = Size(size.width - rim * 2f, size.height - rim * 2f - u * 0.6f)
+    val at = Offset(rim, rim + drop)
+    val inner = CornerRadius(u * 1.4f)
+    // The skirt below the cap: what shows of its side.
+    drawRoundRect(Color(0xFF0C0D0F), at + Offset(0f, u * 0.6f - drop), cap, inner)
+    val face = if (sunk) listOf(Color(0xFF1B1D1F), Color(0xFF222427)) else listOf(Color(0xFF3A3D41), Color(0xFF242629), Color(0xFF191B1D))
+    drawRoundRect(Brush.verticalGradient(face, at.y, at.y + cap.height), at, cap, inner)
+    drawRoundRect(
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = if (sunk) 0.08f else 0.28f), Color.Transparent), at.y, at.y + u * 3f),
+        at, cap, inner, style = Stroke(u * 0.22f),
+    )
 }
 
 /** A glyph with an optional caption beside it. */
@@ -196,7 +249,12 @@ fun KeyLabel(glyph: KeyGlyph, tint: Color, u: Dp, glyphSize: Dp, caption: String
 }
 
 /** One key of the game pages: what it shows and what a press does. */
-private class GameKey(val glyph: KeyGlyph, val label: Int, val accent: Color, val onPress: (Boolean) -> Unit)
+private class GameKey(
+    val glyph: KeyGlyph, val label: Int, val accent: Color,
+    /** Lit from the game's side: what the key switches is on. */
+    val lit: Boolean = false,
+    val onPress: (Boolean) -> Unit,
+)
 
 /** What one page of the key row holds. */
 private sealed interface KeyPage {
@@ -233,12 +291,12 @@ fun ModKeyRow(mod: ModControls, telemetry: TelemetryUiState, page: Int, onPage: 
     val pages = buildList {
         if (mod.showLights) add(KeyPage.Lights)
         if (mod.showVehicle) add(KeyPage.Vehicle)
-        for (keys in evenPages(gameKeys(mod))) add(KeyPage.Game(keys))
+        for (keys in evenPages(gameKeys(mod, telemetry.cruiseOn))) add(KeyPage.Game(keys))
     }
     if (pages.isEmpty()) return
     // A page can vanish under us (another car, a setting): fall back to the first.
     val index = if (page in pages.indices) page else 0
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(u * 1.6f)) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(u * 0.9f)) {
         // Keyed by page: a key still held when the page turns is released as itself,
         // not as whichever key takes its place.
         key(index) {
@@ -275,7 +333,8 @@ private fun PageKey(count: Int, index: Int, onPage: (Int) -> Unit, u: Dp, modifi
                     val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                     dx = change.position.x - down.position.x
                     if (!change.pressed) {
-                        lifted = true
+                        // A cancelled gesture ends in a release too, one that is already consumed.
+                        lifted = !change.isConsumed
                         break
                     }
                 }
@@ -311,25 +370,36 @@ private fun PageKey(count: Int, index: Int, onPage: (Int) -> Unit, u: Dp, modifi
     }
 }
 
-/** Things you would otherwise reach for the keyboard for: the keys switched on, in row order. */
-private fun gameKeys(mod: ModControls): List<GameKey> = buildList {
-    fun button(glyph: KeyGlyph, label: Int, bit: Int, accent: Color = Graphite.Orange) =
-        add(GameKey(glyph, label, accent) { pressed -> mod.onButton(bit, pressed) })
+/** Things you would otherwise reach for the keyboard for: the keys switched on, in the user's chosen order. */
+private fun gameKeys(mod: ModControls, cruiseOn: Boolean): List<GameKey> {
+    fun button(glyph: KeyGlyph, label: Int, bit: Int, accent: Color = Graphite.Orange, lit: Boolean = false) =
+        GameKey(glyph, label, accent, lit) { pressed -> mod.onButton(bit, pressed) }
+
+    val available = LinkedHashMap<String, GameKey>()
     // MENU sends nothing itself: on release it opens the game's menu and the phone's menu pad.
-    if (mod.showMenu) add(GameKey(KeyGlyph.MENU, R.string.mod_key_menu, Graphite.Blue) { pressed -> if (!pressed) mod.onMenuPad() })
-    if (mod.showCamera) button(KeyGlyph.CAMERA, R.string.mod_key_camera, ModProtocol.BUTTON_CAMERA)
-    if (mod.showGearbox) button(KeyGlyph.GEARBOX, R.string.mod_key_gearbox, ModProtocol.BUTTON_GEARBOX_MODE)
-    if (mod.showReset) button(KeyGlyph.RESET, R.string.mod_key_reset, ModProtocol.BUTTON_RESET, Graphite.Red)
-    if (mod.showPause) button(KeyGlyph.PAUSE, R.string.mod_key_pause, ModProtocol.BUTTON_PAUSE)
-    if (mod.showMap) button(KeyGlyph.MAP, R.string.mod_key_map, ModProtocol.BUTTON_MAP)
-    if (mod.showWalk) button(KeyGlyph.WALK, R.string.mod_key_walk, ModProtocol.BUTTON_WALK)
-    if (mod.showInteract) button(KeyGlyph.INTERACT, R.string.mod_key_interact, ModProtocol.BUTTON_INTERACT)
+    if (mod.showMenu) available[SettingsManager.GAME_KEY_MENU] = GameKey(KeyGlyph.MENU, R.string.mod_key_menu, Graphite.Blue) { pressed -> if (!pressed) mod.onMenuPad() }
+    if (mod.showCamera) available[SettingsManager.GAME_KEY_CAMERA] = button(KeyGlyph.CAMERA, R.string.mod_key_camera, ModProtocol.BUTTON_CAMERA)
+    if (mod.showGearbox) available[SettingsManager.GAME_KEY_GEARBOX] = button(KeyGlyph.GEARBOX, R.string.mod_key_gearbox, ModProtocol.BUTTON_GEARBOX_MODE)
+    if (mod.showReset) available[SettingsManager.GAME_KEY_RESET] = button(KeyGlyph.RESET, R.string.mod_key_reset, ModProtocol.BUTTON_RESET, Graphite.Red)
+    if (mod.showPause) available[SettingsManager.GAME_KEY_PAUSE] = button(KeyGlyph.PAUSE, R.string.mod_key_pause, ModProtocol.BUTTON_PAUSE)
+    if (mod.showSlowMo) available[SettingsManager.GAME_KEY_SLOW_MO] = button(KeyGlyph.SLOW_MO, R.string.mod_key_slow_mo, ModProtocol.BUTTON_SLOW_MO, Graphite.Amber)
+    if (mod.showCruise) available[SettingsManager.GAME_KEY_CRUISE] = button(KeyGlyph.CRUISE, R.string.mod_key_cruise, ModProtocol.BUTTON_CRUISE, Graphite.Green, lit = cruiseOn)
+    if (mod.showMap) available[SettingsManager.GAME_KEY_MAP] = button(KeyGlyph.MAP, R.string.mod_key_map, ModProtocol.BUTTON_MAP)
+    if (mod.showWalk) available[SettingsManager.GAME_KEY_WALK] = button(KeyGlyph.WALK, R.string.mod_key_walk, ModProtocol.BUTTON_WALK)
+    if (mod.showInteract) available[SettingsManager.GAME_KEY_INTERACT] = button(KeyGlyph.INTERACT, R.string.mod_key_interact, ModProtocol.BUTTON_INTERACT)
+
+    val ordered = ArrayList<GameKey>(available.size)
+    for (id in mod.gameKeyOrder) {
+        available.remove(id)?.let { ordered.add(it) }
+    }
+    ordered.addAll(available.values)
+    return ordered
 }
 
 @Composable
 private fun RowScope.GameKeys(keys: List<GameKey>, u: Dp) {
     for (gameKey in keys) {
-        HoldKey(u, Modifier.weight(1f).fillMaxHeight(), gameKey.accent, onPress = gameKey.onPress) { tint ->
+        HoldKey(u, Modifier.weight(1f).fillMaxHeight(), gameKey.accent, gameKey.lit, gameKey.onPress) { tint ->
             KeyStack(gameKey.glyph, stringResource(gameKey.label), tint, u)
         }
     }
@@ -395,44 +465,104 @@ private fun RowScope.VehicleKeys(mod: ModControls, u: Dp) {
 /** A symbol with its legend underneath, the way a car's own switch is marked. */
 @Composable
 private fun KeyStack(glyph: KeyGlyph, label: String, tint: Color, u: Dp) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Canvas(Modifier.size(u * 5.6f)) { drawGlyph(glyph, tint) }
-        Text(label, color = tint.copy(alpha = 0.8f), fontSize = (u * 1.9f).asSp(), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+    Column(Modifier.padding(horizontal = u * 0.5f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Canvas(Modifier.size(u * 5.8f)) { drawGlyph(glyph, tint) }
+        FitText(label, u * 2.6f, tint, maxLines = 1, align = TextAlign.Center, optional = true)
     }
 }
 
-/** Horn (hold) and handbrake (latch) side by side: the two keys the steering hand reaches. */
+/**
+ * Horn, handbrake and optional clutch, side by side under the wheel (left thumb zone).
+ * [clutchBelow] puts the clutch in a second row, where the three do not fit in one.
+ */
 @Composable
-fun ModWheelKeys(mod: ModControls, u: Dp, modifier: Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(u * 2)) {
-        if (mod.showHorn) {
-            HoldKey(u, Modifier.weight(1f).fillMaxHeight(), onPress = { pressed -> mod.onButton(ModProtocol.BUTTON_HORN, pressed) }) { tint ->
-                KeyLabel(KeyGlyph.HORN, tint, u, u * 8f)
-            }
-        }
-        if (mod.showHandbrake) {
-            if (mod.handbrakeHold) {
-                // Pulled for as long as the thumb stays on it, like a drift handbrake.
-                HoldKey(u, Modifier.weight(1f).fillMaxHeight(), Graphite.Red, onPress = mod.onHandbrake) { tint ->
-                    KeyLabel(KeyGlyph.HANDBRAKE, tint, u, u * 8f)
-                }
-            } else {
-                LatchKey(mod.handbrakeOn, u, Modifier.weight(1f).fillMaxHeight(), onChange = mod.onHandbrake) { tint ->
-                    KeyLabel(KeyGlyph.HANDBRAKE, tint, u, u * 8f)
+fun ModWheelKeys(mod: ModControls, u: Dp, modifier: Modifier, clutchBelow: Boolean = false) {
+    val inRow = mod.wheelKeyCount - if (clutchBelow && mod.showClutch) 1 else 0
+    val glyphSize = if (inRow >= 3 || clutchBelow) u * 6.5f else u * 8f
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(u * 2)) {
+        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(u * 0.9f)) {
+            if (mod.showHorn) {
+                HoldKey(u, Modifier.weight(1f).fillMaxHeight(), onPress = { pressed -> mod.onButton(ModProtocol.BUTTON_HORN, pressed) }) { tint ->
+                    KeyStack(KeyGlyph.HORN, stringResource(R.string.mod_key_horn), tint, u)
                 }
             }
+            if (mod.showHandbrake) {
+                if (mod.handbrakeHold) {
+                    // Pulled for as long as the thumb stays on it, like a drift handbrake.
+                    HoldKey(u, Modifier.weight(1f).fillMaxHeight(), Graphite.Red, onPress = mod.onHandbrake) { tint ->
+                        KeyStack(KeyGlyph.HANDBRAKE, stringResource(R.string.mod_key_handbrake), tint, u)
+                    }
+                } else {
+                    LatchKey(mod.handbrakeOn, u, Modifier.weight(1f).fillMaxHeight(), onChange = mod.onHandbrake) { tint ->
+                        KeyStack(KeyGlyph.HANDBRAKE, stringResource(R.string.mod_key_handbrake), tint, u)
+                    }
+                }
+            }
+            if (mod.showClutch && !clutchBelow) ClutchKey(mod, u, Modifier.weight(1f).fillMaxHeight())
         }
+        if (mod.showClutch && clutchBelow) ClutchKey(mod, u, Modifier.fillMaxWidth().weight(1f))
     }
 }
 
-/** One shift paddle: big enough to hit without looking. */
 @Composable
-fun ShiftKey(up: Boolean, mod: ModControls, u: Dp, modifier: Modifier) {
+private fun ClutchKey(mod: ModControls, u: Dp, modifier: Modifier) {
+    HoldKey(u, modifier, Graphite.Blue, onPress = { pressed -> mod.onClutch(if (pressed) 1f else 0f) }) { tint ->
+        KeyStack(KeyGlyph.CLUTCH, stringResource(R.string.drive_clutch), tint, u)
+    }
+}
+
+/** One of the two flat shift keys, which stand together as one block. */
+@Composable
+internal fun ShiftKey(up: Boolean, mod: ModControls, u: Dp, modifier: Modifier) {
     val bit = if (up) ModProtocol.BUTTON_SHIFT_UP else ModProtocol.BUTTON_SHIFT_DOWN
-    HoldKey(u, modifier, Graphite.Blue, onPress = { pressed -> mod.onButton(bit, pressed) }) { _ ->
-        // Always blue, pressed or not: the two keys you hit most, findable at a glance.
-        Canvas(Modifier.size(u * 13f)) { drawGlyph(if (up) KeyGlyph.SHIFT_UP else KeyGlyph.SHIFT_DOWN, Graphite.Blue) }
+    if (LocalPhysicalKeys.current) {
+        HoldKey(u, modifier, onPress = { pressed -> mod.onButton(bit, pressed) }) { tint ->
+            Canvas(Modifier.fillMaxSize()) { drawShiftMark(up, tint, u.toPx()) }
+        }
+        return
     }
+    var pressed by remember { mutableStateOf(false) }
+    val currentOnButton by rememberUpdatedState(mod.onButton)
+    ShiftKeyFace(up, pressed, u, modifier.pointerInput(bit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            try {
+                pressed = true
+                currentOnButton(bit, true)
+                while (true) {
+                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) break
+                }
+            } finally {
+                pressed = false
+                currentOnButton(bit, false)
+            }
+        }
+    })
+}
+
+/** Blue like the game's second button, so the keys you hit most are found at a glance. */
+@Composable
+internal fun ShiftKeyFace(up: Boolean, pressed: Boolean, u: Dp, modifier: Modifier) {
+    val outer = u * 2.2f
+    val inner = u * 0.6f
+    val shape = if (up) RoundedCornerShape(outer, outer, inner, inner) else RoundedCornerShape(inner, inner, outer, outer)
+    Canvas(modifier.background(if (pressed) MainButton else SecondButton, shape)) { drawShiftMark(up, Color.White, u.toPx()) }
+}
+
+/** A plus or a minus, and the chevron the gear goes. */
+private fun DrawScope.drawShiftMark(up: Boolean, tint: Color, u: Float) {
+    val c = center
+    val dir = if (up) -1f else 1f
+    val y = c.y - dir * u * 2.2f
+    val arm = u * 3.1f
+    val w = u * 1.5f
+    drawLine(tint, Offset(c.x - arm, y), Offset(c.x + arm, y), w)
+    if (up) drawLine(tint, Offset(c.x, y - arm), Offset(c.x, y + arm), w)
+    val tip = c.y + dir * u * 5.6f
+    val base = tip - dir * u * 2f
+    val head = Path().apply { moveTo(c.x - u * 3.4f, base); lineTo(c.x, tip); lineTo(c.x + u * 3.4f, base) }
+    drawPath(head, tint.copy(alpha = 0.55f), style = Stroke(u * 0.9f))
 }
 
 // ==================== glyphs ====================
@@ -540,6 +670,21 @@ internal fun DrawScope.drawGlyph(glyph: KeyGlyph, color: Color) {
             drawPath(bell, color)
             drawArc(color, -40f, 80f, false, Offset(c.x - r * 0.35f, c.y - r * 0.55f), Size(r * 1.1f, r * 1.1f), style = line)
             drawArc(color, -40f, 80f, false, Offset(c.x - r * 0.55f, c.y - r * 0.95f), Size(r * 1.9f, r * 1.9f), style = line)
+        }
+        KeyGlyph.CLUTCH -> {
+            // A foot pedal from the side: ribbed pad, arm, pivot. (A clutch disc, drawn this
+            // small, reads as a steering wheel.)
+            drawLine(color, Offset(c.x + r * 0.62f, c.y - r * 0.82f), Offset(c.x - r * 0.02f, c.y + r * 0.22f), line.width, StrokeCap.Round)
+            drawCircle(color, r * 0.16f, Offset(c.x + r * 0.62f, c.y - r * 0.82f))
+            rotate(-32f, Offset(c.x - r * 0.12f, c.y + r * 0.42f)) {
+                val pad = Size(r * 1.36f, r * 0.62f)
+                val corner = Offset(c.x - r * 0.12f - pad.width / 2f, c.y + r * 0.42f - pad.height / 2f)
+                drawRoundRect(color, corner, pad, CornerRadius(r * 0.16f), style = line)
+                for (k in 1..3) {
+                    val x = corner.x + pad.width * k / 4f
+                    drawLine(color, Offset(x, corner.y + pad.height * 0.28f), Offset(x, corner.y + pad.height * 0.72f), line.width * 0.8f, StrokeCap.Round)
+                }
+            }
         }
         KeyGlyph.STABILITY -> {
             // The ESC light: a car from behind with two snaking skid marks under it.
@@ -659,6 +804,29 @@ internal fun DrawScope.drawGlyph(glyph: KeyGlyph, color: Color) {
                 )
             }
         }
+        KeyGlyph.SLOW_MO -> {
+            // A stopwatch dial with a slow hand: slow motion.
+            drawCircle(color, r * 0.78f, Offset(c.x, c.y + r * 0.1f), style = line)
+            drawLine(color, Offset(c.x - r * 0.28f, c.y - r * 0.88f), Offset(c.x + r * 0.28f, c.y - r * 0.88f), line.width, StrokeCap.Round)
+            drawLine(color, Offset(c.x, c.y + r * 0.1f), Offset(c.x, c.y - r * 0.38f), line.width, StrokeCap.Round)
+            drawLine(color, Offset(c.x, c.y + r * 0.1f), Offset(c.x + r * 0.38f, c.y + r * 0.28f), line.width, StrokeCap.Round)
+        }
+        KeyGlyph.CRUISE -> {
+            // A speedometer arc with a pointer and a target arrow on the rim: cruise control.
+            val rr = r * 0.82f
+            drawArc(color, 150f, 240f, false, Offset(c.x - rr, c.y - rr + r * 0.12f), Size(rr * 2, rr * 2), style = line)
+            drawLine(color, Offset(c.x, c.y + r * 0.18f), Offset(c.x + r * 0.46f, c.y - r * 0.26f), line.width, StrokeCap.Round)
+            drawCircle(color, r * 0.14f, Offset(c.x, c.y + r * 0.18f))
+            // Small arrow pointing down onto the arc.
+            val tip = Offset(c.x + r * 0.62f, c.y - r * 0.56f)
+            val arrow = Path().apply {
+                moveTo(tip.x, tip.y)
+                lineTo(tip.x + r * 0.34f, tip.y - r * 0.32f)
+                lineTo(tip.x + r * 0.04f, tip.y - r * 0.44f)
+                close()
+            }
+            drawPath(arrow, color)
+        }
         KeyGlyph.MAP -> {
             // A folded map: three panels in a zigzag, and a pin.
             val fold = Path().apply {
@@ -690,52 +858,6 @@ internal fun DrawScope.drawGlyph(glyph: KeyGlyph, color: Color) {
             drawLine(color, Offset(c.x + r * 0.07f, c.y - r * 0.38f), Offset(c.x + r * 0.50f, c.y - r * 0.05f), line.width, StrokeCap.Round)
             drawLine(color, Offset(c.x + r * 0.07f, c.y - r * 0.38f), Offset(c.x - r * 0.38f, c.y - r * 0.12f), line.width, StrokeCap.Round)
         }
-        KeyGlyph.JUMP -> {
-            // An arrow leaving a line: off the ground.
-            drawLine(color, Offset(c.x - r * 0.8f, c.y + r * 0.85f), Offset(c.x + r * 0.8f, c.y + r * 0.85f), line.width, StrokeCap.Round)
-            drawLine(color, Offset(c.x, c.y + r * 0.5f), Offset(c.x, c.y - r * 0.75f), line.width * 1.2f, StrokeCap.Round)
-            val head = Path().apply {
-                moveTo(c.x, c.y - r * 1.0f); lineTo(c.x + r * 0.5f, c.y - r * 0.35f); lineTo(c.x - r * 0.5f, c.y - r * 0.35f); close()
-            }
-            drawPath(head, color)
-        }
-        KeyGlyph.CROUCH -> {
-            // An arrow pressing down onto a line.
-            drawLine(color, Offset(c.x - r * 0.8f, c.y + r * 0.85f), Offset(c.x + r * 0.8f, c.y + r * 0.85f), line.width, StrokeCap.Round)
-            drawLine(color, Offset(c.x, c.y - r * 0.9f), Offset(c.x, c.y + r * 0.1f), line.width * 1.2f, StrokeCap.Round)
-            val head = Path().apply {
-                moveTo(c.x, c.y + r * 0.6f); lineTo(c.x + r * 0.5f, c.y - r * 0.05f); lineTo(c.x - r * 0.5f, c.y - r * 0.05f); close()
-            }
-            drawPath(head, color)
-        }
-        KeyGlyph.SPRINT -> {
-            // Three chevrons pointing ahead: faster.
-            for (i in -1..1) {
-                val x = c.x + i * r * 0.5f
-                val p = Path().apply {
-                    moveTo(x - r * 0.3f, c.y - r * 0.6f); lineTo(x + r * 0.2f, c.y); lineTo(x - r * 0.3f, c.y + r * 0.6f)
-                }
-                drawPath(p, color, style = Stroke(line.width, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-        }
-        KeyGlyph.ENTER_CAR -> {
-            // A car from the side with an arrow going into it.
-            val body = Path().apply {
-                moveTo(c.x - r, c.y + r * 0.35f)
-                lineTo(c.x - r, c.y - r * 0.05f)
-                lineTo(c.x - r * 0.55f, c.y - r * 0.1f)
-                lineTo(c.x - r * 0.25f, c.y - r * 0.55f)
-                lineTo(c.x + r * 0.45f, c.y - r * 0.55f)
-                lineTo(c.x + r * 0.75f, c.y - r * 0.1f)
-                lineTo(c.x + r, c.y - r * 0.02f)
-                lineTo(c.x + r, c.y + r * 0.35f)
-                close()
-            }
-            drawPath(body, color, style = line)
-            drawCircle(color, r * 0.2f, Offset(c.x - r * 0.55f, c.y + r * 0.45f))
-            drawCircle(color, r * 0.2f, Offset(c.x + r * 0.55f, c.y + r * 0.45f))
-            drawLine(color, Offset(c.x, c.y - r * 1.0f), Offset(c.x, c.y - r * 0.7f), line.width, StrokeCap.Round)
-        }
         KeyGlyph.INTERACT -> {
             // A pointing tap: a ring, a dot, and short rays — "use this".
             drawCircle(color, r * 0.5f, c, style = line)
@@ -747,16 +869,41 @@ internal fun DrawScope.drawGlyph(glyph: KeyGlyph, color: Color) {
                 drawLine(color, Offset(c.x + dx * r * 0.72f, c.y + dy * r * 0.72f), Offset(c.x + dx * r * 1.0f, c.y + dy * r * 1.0f), line.width, StrokeCap.Round)
             }
         }
-        KeyGlyph.VIEW -> {
-            // A magnifying glass: zoom.
-            drawCircle(color, r * 0.55f, Offset(c.x - r * 0.15f, c.y - r * 0.15f), style = line)
-            drawLine(color, Offset(c.x + r * 0.25f, c.y + r * 0.25f), Offset(c.x + r * 0.85f, c.y + r * 0.85f), line.width * 1.4f, StrokeCap.Round)
-            drawLine(color, Offset(c.x - r * 0.42f, c.y - r * 0.15f), Offset(c.x + r * 0.12f, c.y - r * 0.15f), line.width * 0.8f, StrokeCap.Round)
-            drawLine(color, Offset(c.x - r * 0.15f, c.y - r * 0.42f), Offset(c.x - r * 0.15f, c.y + r * 0.12f), line.width * 0.8f, StrokeCap.Round)
-        }
         KeyGlyph.MENU -> {
             // Three lines: a menu.
             for (k in -1..1) drawLine(color, Offset(c.x - r * 0.8f, c.y + k * r * 0.55f), Offset(c.x + r * 0.8f, c.y + k * r * 0.55f), line.width * 1.1f, StrokeCap.Round)
+        }
+        KeyGlyph.ABS -> {
+            // The brake disc with its two shoes; the letters stand in it on a real dashboard too.
+            drawCircle(color, r * 0.66f, c, style = line)
+            drawArc(color, 135f, 90f, false, Offset(c.x - r * 1.04f, c.y - r * 1.04f), Size(r * 2.08f, r * 2.08f), style = line)
+            drawArc(color, -45f, 90f, false, Offset(c.x - r * 1.04f, c.y - r * 1.04f), Size(r * 2.08f, r * 2.08f), style = line)
+            drawLine(color, Offset(c.x, c.y - r * 0.3f), Offset(c.x, c.y + r * 0.06f), line.width * 1.1f, StrokeCap.Round)
+            drawCircle(color, line.width * 0.62f, Offset(c.x, c.y + r * 0.32f))
+        }
+        KeyGlyph.OIL -> {
+            // An oil can: body, spout with a drop, handle.
+            val can = Path().apply {
+                moveTo(c.x - r * 0.62f, c.y - r * 0.18f)
+                lineTo(c.x + r * 0.22f, c.y - r * 0.18f)
+                lineTo(c.x + r * 0.42f, c.y + r * 0.04f)
+                lineTo(c.x + r * 0.94f, c.y - r * 0.26f)
+                lineTo(c.x + r * 0.40f, c.y + r * 0.56f)
+                lineTo(c.x - r * 0.62f, c.y + r * 0.56f)
+                close()
+            }
+            drawPath(can, color, style = line)
+            drawLine(color, Offset(c.x - r * 0.2f, c.y - r * 0.18f), Offset(c.x - r * 0.2f, c.y - r * 0.48f), line.width, StrokeCap.Round)
+            drawLine(color, Offset(c.x - r * 0.46f, c.y - r * 0.5f), Offset(c.x + r * 0.06f, c.y - r * 0.5f), line.width, StrokeCap.Round)
+            drawLine(color, Offset(c.x - r * 0.62f, c.y - r * 0.02f), Offset(c.x - r * 1.02f, c.y - r * 0.2f), line.width, StrokeCap.Round)
+            drawCircle(color, r * 0.12f, Offset(c.x + r * 0.98f, c.y + r * 0.2f))
+        }
+        KeyGlyph.BATTERY -> {
+            drawRoundRect(color, Offset(c.x - r * 0.98f, c.y - r * 0.46f), Size(r * 1.96f, r * 1.16f), CornerRadius(r * 0.1f), style = line)
+            for (side in listOf(-1f, 1f)) drawLine(color, Offset(c.x + side * r * 0.72f, c.y - r * 0.62f), Offset(c.x + side * r * 0.42f, c.y - r * 0.62f), line.width * 1.4f)
+            drawLine(color, Offset(c.x - r * 0.7f, c.y + r * 0.12f), Offset(c.x - r * 0.26f, c.y + r * 0.12f), line.width * 0.9f)
+            drawLine(color, Offset(c.x + r * 0.26f, c.y + r * 0.12f), Offset(c.x + r * 0.7f, c.y + r * 0.12f), line.width * 0.9f)
+            drawLine(color, Offset(c.x + r * 0.48f, c.y - r * 0.1f), Offset(c.x + r * 0.48f, c.y + r * 0.34f), line.width * 0.9f)
         }
         KeyGlyph.MORE -> {
             for (i in -1..1) drawCircle(color, s * 0.085f, Offset(c.x + i * r * 0.72f, c.y))

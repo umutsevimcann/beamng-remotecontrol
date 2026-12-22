@@ -1,71 +1,54 @@
 package com.beamng.remotecontrol.ui.drive
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.beamng.remotecontrol.protocol.Receivepacket
-import com.beamng.remotecontrol.settings.SettingsManager
+import com.beamng.remotecontrol.ui.FitText
+import com.beamng.remotecontrol.ui.PartImage
 import com.beamng.remotecontrol.ui.theme.Graphite
 import com.beamng.remotecontrol.ui.theme.asSp
-import kotlin.math.atan2
-import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
+import com.beamng.remotecontrol.ui.theme.tracking
+
+/** How far a floored pedal leans back, and how much darker it gets down there. */
+private const val PEDAL_LEAN_DEG = 24f
+private const val PEDAL_SHADE = 0.28f
 
 /**
- * A drawn pedal. Digital by default (any touch = 1); with [analog] the value follows
- * the finger's height, never below 0.05 while touched. The plate travels down with
- * the value and the side meter fills. A lifted or cancelled gesture always reports 0.
+ * A pedal: an aluminium plate hinged at the floor. Digital by default (any touch = 1);
+ * with [analog] the value follows the finger's height on the plate, never below 0.05 while
+ * touched and 1 at the top edge and above. The plate leans back with the value and the side
+ * meter fills. A lifted or cancelled gesture always reports 0.
  */
 @Composable
 fun Pedal(
@@ -73,7 +56,8 @@ fun Pedal(
     tint: Color,
     width: Dp,
     height: Dp,
-    plateFraction: Float,
+    plate: PedalPlate,
+    style: PedalStyle,
     analog: Boolean,
     u: Dp,
     onValue: (Float) -> Unit,
@@ -81,13 +65,15 @@ fun Pedal(
     var level by remember { mutableFloatStateOf(0f) }
     val currentOnValue by rememberUpdatedState(onValue)
     val shown by animateFloatAsState(level, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessHigh), label = "pedal")
+    val plateHeight = minOf(width * plate.aspect, height)
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Canvas(
+        Box(
             Modifier
                 .size(width + u * 3, height)
-                .pointerInput(analog) {
-                    fun valueAt(y: Float) = if (analog) (1f - y / size.height).coerceIn(0.05f, 1f) else 1f
+                .pointerInput(analog, plateHeight) {
+                    val travel = plateHeight.toPx()
+                    fun valueAt(y: Float) = if (analog) ((size.height - y) / travel).coerceIn(0.05f, 1f) else 1f
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         try {
@@ -110,67 +96,36 @@ fun Pedal(
                         }
                     }
                 },
-        ) { drawPedal(shown, plateFraction, tint, u.toPx()) }
-        Spacer(Modifier.height(u * 1.4f))
-        Text(label, color = tint, fontSize = (u * 2.6f).asSp(), fontWeight = FontWeight.Bold, letterSpacing = (u * 0.7f).asSp())
+            contentAlignment = Alignment.BottomStart,
+        ) {
+            Canvas(Modifier.size(width + u * 3, plateHeight)) { drawMeter(shown, width.toPx(), tint, u.toPx()) }
+            PartShadow(style.picture(plate), u, Modifier.size(width, plateHeight)) { 1f - 0.7f * shown }
+            PartImage(
+                style.picture(plate),
+                Modifier.size(width, plateHeight).graphicsLayer {
+                    transformOrigin = TransformOrigin(0.5f, 1f)
+                    rotationX = PEDAL_LEAN_DEG * shown
+                    cameraDistance = 12f
+                },
+            ) {
+                if (shown < 0.01f) null else (1f - PEDAL_SHADE * shown).let { ColorFilter.lighting(Color(it, it, it), Color.Black) }
+            }
+        }
+        Spacer(Modifier.height(u * 0.9f))
+        FitText(
+            label, u * 3.6f, if (LocalPhysicalKeys.current) Color(0xFFE9EAEC) else Graphite.Text,
+            Modifier.width(width + u * 3), maxLines = 1, heading = true, align = TextAlign.Center,
+        )
     }
 }
 
-private fun DrawScope.drawPedal(press: Float, plateFraction: Float, tint: Color, u: Float) {
+/** The level meter beside the plate. */
+private fun DrawScope.drawMeter(press: Float, plateW: Float, tint: Color, u: Float) {
     val meterW = u * 1.2f
-    val plateW = size.width - u * 3f
-    val travel = size.height * 0.085f
-    val plateH = size.height * plateFraction
-    val plateTop = size.height - plateH - size.height * 0.16f + press * travel
-    val baseH = size.height * 0.085f
-
-    // Floor bracket.
-    drawRoundRect(Color(0xFF101114), Offset(-u, size.height - baseH), Size(plateW + u * 2f, baseH), CornerRadius(u * 1.2f))
-    drawRoundRect(Graphite.Edge, Offset(-u, size.height - baseH), Size(plateW + u * 2f, baseH), CornerRadius(u * 1.2f), style = Stroke(1.5f))
-
-    // Arm.
-    val armW = plateW * 0.16f
-    drawRoundRect(
-        Brush.horizontalGradient(listOf(Color(0xFF5E626A), Color(0xFFC9CCD2), Color(0xFF5E626A)), (plateW - armW) / 2f, (plateW + armW) / 2f),
-        Offset((plateW - armW) / 2f, plateTop + plateH * 0.7f), Size(armW, size.height - baseH * 0.5f - (plateTop + plateH * 0.7f)), CornerRadius(armW * 0.3f),
-    )
-
-    translate(0f, plateTop) {
-        // Shadow under the plate grows as it lifts back up.
-        drawRoundRect(Color.Black.copy(alpha = 0.5f), Offset(u * 0.6f, u * (1.6f - press)), Size(plateW, plateH), CornerRadius(u * 2.2f))
-        // Plate.
-        drawRoundRect(
-            Brush.linearGradient(listOf(Color(0xFFC9CDD3), Color(0xFF7B8088), Color(0xFFAEB2B9)), Offset.Zero, Offset(plateW, plateH)),
-            Offset.Zero, Size(plateW, plateH), CornerRadius(u * 2.2f),
-        )
-        // Rubber grip studs.
-        val inset = plateW * 0.1f
-        val cols = 3
-        val cell = (plateW - inset * 2f) / cols
-        val rows = ((plateH - inset * 2f) / cell).toInt().coerceAtLeast(1)
-        val cellH = (plateH - inset * 2f) / rows
-        for (row in 0 until rows) {
-            for (col in 0 until cols) {
-                drawRoundRect(
-                    Color(0xFF15161A),
-                    Offset(inset + col * cell + cell * 0.13f, inset + row * cellH + cellH * 0.13f),
-                    Size(cell * 0.74f, cellH * 0.74f), CornerRadius(cell * 0.16f),
-                )
-            }
-        }
-        // Edge highlight; tinted while pressed.
-        drawRoundRect(
-            if (press > 0.02f) tint.copy(alpha = 0.35f + 0.5f * press) else Color.White.copy(alpha = 0.2f),
-            Offset.Zero, Size(plateW, plateH), CornerRadius(u * 2.2f), style = Stroke(u * 0.35f),
-        )
-    }
-
-    // Level meter beside the pedal.
     val meterX = plateW + u * 1.4f
-    val meterTop = size.height - plateH - size.height * 0.16f
-    val meterH = plateH + travel
-    drawRoundRect(Color(0xFF1D2027), Offset(meterX, meterTop), Size(meterW, meterH), CornerRadius(meterW / 2f))
+    drawRoundRect(Graphite.Track, Offset(meterX, 0f), Size(meterW, size.height), CornerRadius(meterW / 2f))
     if (press > 0.01f) {
-        drawRoundRect(tint, Offset(meterX, meterTop + meterH * (1f - press)), Size(meterW, meterH * press), CornerRadius(meterW / 2f))
+        val filled = size.height * press.coerceAtMost(1f)
+        drawRoundRect(tint, Offset(meterX, size.height - filled), Size(meterW, filled), CornerRadius(meterW / 2f))
     }
 }

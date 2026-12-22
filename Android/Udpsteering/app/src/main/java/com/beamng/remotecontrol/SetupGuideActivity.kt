@@ -34,7 +34,7 @@ class SetupGuideActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        phoneIp = NetworkUtils.phoneIpv4String(this)
+        phoneIp = NetworkUtils.phoneIpv4String(this, (application as RemoteControlApplication).hostAddress)
     }
 
     companion object {

@@ -66,14 +66,13 @@ import kotlinx.coroutines.launch
 private fun ArrowButton(glyph: String, u: Dp, modifier: Modifier, onPress: (Boolean) -> Unit) {
     var pressed by remember { mutableStateOf(false) }
     val currentOnPress by rememberUpdatedState(onPress)
-    val shape = RoundedCornerShape(u * 3)
+    val big = u * 3.4f
+    val small = u * 0.6f
+    val left = glyph == "◀"
     Box(
         modifier
-            .background(
-                Brush.verticalGradient(if (pressed) listOf(Graphite.Selected, Graphite.Selected) else listOf(Graphite.PanelTop, Graphite.PanelBottom)),
-                shape,
-            )
-            .border(if (pressed) 2.dp else 1.dp, if (pressed) Graphite.Orange else Graphite.Edge, shape)
+            .background(if (pressed) com.beamng.remotecontrol.ui.MainButton else Graphite.Row,
+                if (left) RoundedCornerShape(big, small, small, big) else RoundedCornerShape(small, big, big, small))
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -92,7 +91,13 @@ private fun ArrowButton(glyph: String, u: Dp, modifier: Modifier, onPress: (Bool
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(glyph, color = if (pressed) Graphite.Orange else Graphite.Text, fontSize = (u * 11).asSp(), fontWeight = FontWeight.Bold)
+        val tint = if (pressed) Color.White else Graphite.Text
+        androidx.compose.foundation.Canvas(Modifier.size(u * 13)) {
+            val k = this.size.minDimension
+            val dir = if (left) -1f else 1f
+            val head = Path().apply { moveTo(k * (0.5f - dir * 0.17f), k * 0.12f); lineTo(k * (0.5f + dir * 0.21f), k * 0.5f); lineTo(k * (0.5f - dir * 0.17f), k * 0.88f) }
+            drawPath(head, tint, style = Stroke(k * 0.17f))
+        }
     }
 }
 
@@ -108,7 +113,7 @@ fun ArrowButtons(
 ) {
     Row(
         modifier.size(size),
-        horizontalArrangement = Arrangement.spacedBy(u * 3),
+        horizontalArrangement = Arrangement.spacedBy(u * 0.9f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ArrowButton("◀", u, Modifier.weight(1f).height(size * 0.7f), onLeft)

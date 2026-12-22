@@ -1,0 +1,229 @@
+package com.beamng.remotecontrol
+
+import android.content.Context
+import android.content.res.Configuration
+import android.util.DisplayMetrics
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import com.beamng.remotecontrol.network.UdpDiscovery.SweepPhase
+import com.beamng.remotecontrol.settings.SettingsManager
+import com.beamng.remotecontrol.ui.AppLanguage
+import com.beamng.remotecontrol.ui.GuideChapter
+import com.beamng.remotecontrol.ui.ManualCodeCard
+import com.beamng.remotecontrol.ui.SetupGuideScreen
+import com.beamng.remotecontrol.ui.dash.DashLayout
+import com.beamng.remotecontrol.ui.TelemetryUiState
+import com.beamng.remotecontrol.ui.drive.DriveScreen
+import com.beamng.remotecontrol.ui.drive.MenuPad
+import com.beamng.remotecontrol.ui.drive.ModControls
+import com.beamng.remotecontrol.ui.drive.PedalStyle
+import com.beamng.remotecontrol.ui.drive.ShiftStyle
+import com.beamng.remotecontrol.ui.drive.WalkScreen
+import com.beamng.remotecontrol.ui.drive.WheelStyle
+import com.beamng.remotecontrol.ui.menu.MainMenuScreen
+import com.beamng.remotecontrol.ui.menu.SearchUi
+import com.beamng.remotecontrol.ui.settings.SettingsScreen
+import com.beamng.remotecontrol.ui.settings.SettingsSection
+import com.beamng.remotecontrol.ui.tearsWord
+import com.beamng.remotecontrol.ui.theme.RemoteTheme
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.util.Locale
+
+/**
+ * No text may leave its place: every menu, settings page, guide chapter and control screen is laid out in
+ * every language and on every shape of screen, and each text on it is measured. A new
+ * translation or label that does not fit fails here, with its words in the message.
+ */
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w1200dp-h800dp-land-mdpi", application = android.app.Application::class)
+class OverflowTest(private val language: String) {
+
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private data class Screen(val name: String, val width: Int, val height: Int, val content: @Composable () -> Unit)
+
+    private var shown by mutableStateOf<Screen?>(null)
+
+    @Test fun everyTextStaysInItsPlace() {
+        val settings = SettingsManager.getInstance(ApplicationProvider.getApplicationContext<Context>())
+        settings.lastModVersion = "2.6.0"
+        val pages = buildList<Pair<String, @Composable () -> Unit>> {
+            add("menu, first run" to { Menu(null, null) })
+            add("menu, first run, USB" to { Menu(null, null, usb = true) })
+            add("menu, saved PC" to { Menu("192.168.100.100", "DESKTOP-9K2LQ7X") })
+            add("menu, saved PC, USB" to { Menu("192.168.100.100", null, usb = true, control = SettingsManager.CONTROL_BUTTONS) })
+            add("menu, trying the PC" to { Menu("192.168.1.2", null, search = SearchUi(SweepPhase.SAVED_PC, 0.5f)) })
+            add("menu, searching" to { Menu(null, null, search = SearchUi(SweepPhase.FULL_SEARCH, 0.5f), control = SettingsManager.CONTROL_GYROSCOPE) })
+            add("code card" to { ManualCodeCard({}, {}, {}) })
+            for (section in SettingsSection.entries) add("settings, $section" to { SettingsScreen(settings, {}, {}, section) })
+            for (chapter in GuideChapter.entries) add("guide, $chapter" to { SetupGuideScreen("192.168.100.100", {}, chapter) })
+            add("guide, two addresses" to { SetupGuideScreen("192.168.100.100\n192.168.42.129", {}) })
+            add("guide, no address" to { SetupGuideScreen(null, {}) })
+            add("drive, light keys" to { Drive() })
+            add("drive, vehicle keys" to { Drive(mod = MOD.copy(showLights = false), gForce = true) })
+            add("drive, game keys" to { Drive(mod = GAME_KEYS) })
+            add("drive, tilt" to { Drive(mod = GAME_KEYS, control = SettingsManager.CONTROL_GYROSCOPE, split = true) })
+            add("drive, arrows" to { Drive(control = SettingsManager.CONTROL_BUTTONS) })
+            add("drive, cabin" to { Drive(layout = DashLayout.CABIN) })
+            add("walking" to { WalkScreen(true, false, false, true, true, true, true, { _, _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {}) })
+            add("walking, left-handed" to { WalkScreen(true, true, true, true, false, false, true, { _, _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {}) })
+            add("menu pad" to { MenuPad(connected = true, onMenu = { _, _ -> }, onClose = {}) })
+        }
+        val faults = mutableListOf<String>()
+        compose.mainClock.autoAdvance = false
+        compose.setContent { shown?.let { key(it) { OnScreen(it) } } }
+        for ((shape, size) in SHAPES) {
+            for ((name, page) in pages) {
+                compose.runOnUiThread { shown = Screen(name, size.first, size.second, page) }
+                repeat(2) {
+                    compose.waitForIdle()
+                    compose.mainClock.advanceTimeByFrame()
+                }
+                compose.waitForIdle()
+                val root = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode()
+                val whole = Rect(0f, 0f, size.first.toFloat(), size.second.toFloat())
+                var texts = 0
+                visit(root, whole, scrolls = name == "code card") { fault, text ->
+                    texts++
+                    if (fault != null) faults += "$name, $shape: $fault: \"$text\""
+                }
+                assertTrue("$name shows no text", texts > 2)
+            }
+        }
+        assertTrue("$language: ${faults.size} texts do not fit\n" + faults.distinct().take(40).joinToString("\n"), faults.isEmpty())
+    }
+
+    /** Walks the tree; [room] is the nearest place around a node that clips or acts, [scrolls] lifts the limit downwards. */
+    private fun visit(node: SemanticsNode, room: Rect, scrolls: Boolean, report: (fault: String?, text: String) -> Unit) {
+        val here = Rect(node.positionInRoot.x, node.positionInRoot.y, node.positionInRoot.x + node.size.width, node.positionInRoot.y + node.size.height)
+        val config = node.config
+        config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text?.takeIf { it.isNotBlank() }?.let { text ->
+            val results = mutableListOf<TextLayoutResult>()
+            config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            val laidOut = results.firstOrNull()
+            report(
+                when {
+                    // A key's legend may be left out, but not on the phones most people have.
+                    laidOut == null -> if (node.size.width == 0 && (shown?.height ?: 0) > PHONE_HEIGHT) null else "not laid out"
+                    laidOut.isCut(node) -> "cut off"
+                    // Korean running text breaks between syllables on every Android phone.
+                    laidOut.tearsWord() && !(language == "ko" && laidOut.layoutInput.maxLines == Int.MAX_VALUE) -> "torn word"
+                    here.left < room.left - 1 || here.right > room.right + 1 -> "outside its place sideways"
+                    !scrolls && (here.top < room.top - 1 || here.bottom > room.bottom + 1) -> "outside its place"
+                    else -> null
+                },
+                text,
+            )
+        }
+        val scroller = SemanticsProperties.VerticalScrollAxisRange in config
+        val button = SemanticsActions.OnClick in config
+        for (child in node.children) {
+            visit(child, if (scroller || button) here else room, if (button) false else scrolls || scroller, report)
+        }
+    }
+
+    /** Measured from the lines: hasVisualOverflow is also true for a plain Text narrower than its room. */
+    private fun TextLayoutResult.isCut(node: SemanticsNode): Boolean =
+        (0 until lineCount).any { isLineEllipsized(it) || getLineRight(it) - getLineLeft(it) > node.size.width + 1 } ||
+            multiParagraph.didExceedMaxLines || multiParagraph.height > node.size.height + 1
+
+    /** The screen in a corner of a larger one, with the configuration a phone of that shape would have. */
+    @Composable
+    private fun OnScreen(screen: Screen) {
+        val base = LocalContext.current
+        val configuration = Configuration(base.resources.configuration).apply {
+            setLocale(Locale.forLanguageTag(language))
+            screenWidthDp = screen.width
+            screenHeightDp = screen.height
+            densityDpi = DisplayMetrics.DENSITY_MEDIUM
+        }
+        CompositionLocalProvider(
+            LocalContext provides base.createConfigurationContext(configuration), LocalConfiguration provides configuration,
+            LocalDensity provides Density(1f),
+        ) {
+            RemoteTheme { Box(Modifier.requiredSize(screen.width.dp, screen.height.dp)) { screen.content() } }
+        }
+    }
+
+    @Composable
+    private fun Menu(
+        ip: String?, name: String?, usb: Boolean = false, search: SearchUi? = null, control: Int = SettingsManager.CONTROL_SLIDER,
+    ) = MainMenuScreen(
+        savedPcIp = ip, savedPcName = name, layout = DashLayout.TELEMETRY, controlType = control, wheel = WheelStyle.SPORT,
+        search = search, usbCable = usb, onConnect = {}, onConnectUsb = {}, onNewPc = {}, onCancel = {}, onScanQr = {},
+        onEnterCode = {}, onDashboard = {}, onControls = {}, onSetupGuide = {}, onSettings = {},
+    )
+
+    @Composable
+    private fun Drive(
+        mod: ModControls = MOD, control: Int = SettingsManager.CONTROL_SLIDER, split: Boolean = false,
+        gForce: Boolean = false, layout: DashLayout = DashLayout.MODERN,
+    ) = DriveScreen(
+        telemetry = TelemetryUiState().apply { connected = true }, metricUnits = true, controlType = control, dashboardOnly = false,
+        perfTimerEnabled = false, showGForce = gForce, analogPedals = true, splitPedals = split, layout = layout, mirrored = false,
+        mod = mod, wheelLockDeg = 450f, wheelStyle = WheelStyle.SPORT, pedalStyle = PedalStyle.SPORT, shiftStyle = ShiftStyle.LEVER,
+        wheelScale = 1f, wheelRest = null, wheelRestStrength = { 1f }, wheelGameAngle = { null }, onWheelHeld = {}, onLookDrag = null,
+        steering = { 0f }, onThrottle = {}, onBrake = {}, onSteerLeft = {}, onSteerRight = {}, onWheel = {}, onWheelRelease = {},
+        onOpenSettings = {},
+    )
+
+    companion object {
+        /** In dp: a taller screen is a tablet or an unfolded phone. */
+        private const val PHONE_HEIGHT = 400
+
+        /** Every key there is. */
+        private val MOD = ModControls(
+            showShift = true, showHandbrake = true, showHorn = true, showLights = true, showDriveMode = true,
+            show4wd = true, showNitrous = true, showDoors = true, showLowRange = true, showDiffLock = true,
+            showCamera = true, showGearbox = true, showReset = true, showPause = true, showMap = true, showWalk = true,
+            showInteract = true, showMenu = true, showSlowMo = true, showCruise = true, showClutch = true,
+            onMenuPad = {}, handbrakeHold = false, hornOnHub = false, features = 0b1111, handbrakeOn = false,
+            onButton = { _, _ -> }, onHandbrake = {},
+        )
+
+        /** Without the light and vehicle keys the first page shows the game's. */
+        private val GAME_KEYS = MOD.copy(
+            showLights = false, showDriveMode = false, show4wd = false, showLowRange = false, showDiffLock = false,
+            showNitrous = false, showDoors = false,
+        )
+
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
+        fun languages(): List<Array<Any>> = AppLanguage.entries.map { arrayOf(it.tag) }
+
+        /** In dp: what is left of the screen beside a camera cutout counts, hence the narrow ones. */
+        private val SHAPES = listOf(
+            "phone 20:9" to (800 to 360), "small phone 16:9" to (640 to 360), "very long phone" to (915 to 375),
+            "tablet 16:10" to (1200 to 752), "unfolded phone" to (841 to 701),
+        )
+    }
+}

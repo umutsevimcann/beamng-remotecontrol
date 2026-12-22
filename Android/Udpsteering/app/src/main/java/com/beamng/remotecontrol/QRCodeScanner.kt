@@ -187,18 +187,20 @@ class QRCodeScanner : AppCompatActivity() {
             return
         }
         try {
-            // Broadcast address only — see WelcomeActivity.startAutoConnect (hotspot).
-            val broadcastAddress = NetworkUtils.broadcastAddress(
-                NetworkUtils.localInetAddress(NetworkUtils.wifiIpv4String(this)),
-            ) ?: throw IllegalStateException("No Wi-Fi or hotspot interface")
-            Log.i("Broadcast Address", broadcastAddress.hostAddress ?: "?")
+            val lans = NetworkUtils.gameLans(this)
+            check(lans.isNotEmpty()) { "No USB, Wi-Fi or hotspot interface" }
 
             connectingText.text = getString(R.string.connecting_dialog_title)
             connectingOverlay.visibility = View.VISIBLE
 
-            val network = NetworkUtils.wifiNetwork(this)
             discoveryJob = lifecycleScope.launch {
-                when (val result = UdpDiscovery.discover(broadcastAddress, code, network)) {
+                // USB cable first, then Wi-Fi: the first network the game answers on wins.
+                var result: UdpDiscovery.Result = UdpDiscovery.Result.Failed("Connection timeout.")
+                for (lan in lans) {
+                    result = UdpDiscovery.discover(lan.broadcast, code, lan.network)
+                    if (result is UdpDiscovery.Result.Connected) break
+                }
+                when (result) {
                     is UdpDiscovery.Result.Connected -> {
                         val app = application as RemoteControlApplication
                         app.hostAddress = result.host
