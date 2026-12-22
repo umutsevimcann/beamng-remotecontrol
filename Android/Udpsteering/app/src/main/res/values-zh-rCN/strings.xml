@@ -311,6 +311,8 @@
     <string name="menu_pad_close">返回驾驶</string>
     <string name="mod_what_10">用手机操控游戏菜单：方向键、选择、返回和标签页</string>
     <string name="mod_what_12">分屏模式：每部手机显示各自车辆的仪表和对应玩家的颜色</string>
+    <string name="mod_what_13">漂移仪表显示您自己车辆的俯视图：车漆、损坏、车灯和轮胎烟雾（模组 2.6）</string>
+    <string name="mod_what_14">巡航控制和慢动作按键（模组 2.6）</string>
     <string name="mod_what_11">无需在游戏中设置 OutGauge 或 MotionSim，即可使用仪表、振动和漂移角度表</string>
     <string name="guide_stream_mod">已安装 RemoteControlPro 模组（2.5 或更高版本）？那么此功能会自动运行，分屏模式下也一样，可以跳过这些步骤。这些步骤适用于不使用模组的情况。</string>
     <string name="mod_key_walk">步行</string>

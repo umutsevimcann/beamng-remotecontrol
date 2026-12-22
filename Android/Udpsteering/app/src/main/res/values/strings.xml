@@ -311,6 +311,8 @@
     <string name="menu_pad_close">Back to driving</string>
     <string name="mod_what_10">Steer the game\'s menus from the phone: arrows, select, back and tabs</string>
     <string name="mod_what_12">Split screen: each phone gets its own car\'s gauges and shows its player\'s colour</string>
+    <string name="mod_what_13">Drift dashboard with your own car from above: its paint, damage, lamps and tyre smoke (mod 2.6)</string>
+    <string name="mod_what_14">Cruise control and slow motion keys (mod 2.6)</string>
     <string name="mod_what_11">Gauges, vibration and drift meter without setting up OutGauge or MotionSim in the game</string>
     <string name="guide_stream_mod">Have the RemoteControlPro mod (2.5 or newer)? Then this works by itself, also in split screen, and you can skip these steps. They are for playing without the mod.</string>
     <string name="mod_key_walk">Walk</string>

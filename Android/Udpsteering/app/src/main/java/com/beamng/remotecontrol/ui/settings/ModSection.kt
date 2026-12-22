@@ -42,6 +42,7 @@ import com.beamng.remotecontrol.ui.theme.Graphite
 internal val MOD_FEATURES = listOf(
     R.string.mod_what_1, R.string.mod_what_2, R.string.mod_what_3, R.string.mod_what_4, R.string.mod_what_6, R.string.mod_what_5,
     R.string.mod_what_7, R.string.mod_what_8, R.string.mod_what_9, R.string.mod_what_10, R.string.mod_what_11, R.string.mod_what_12,
+    R.string.mod_what_13, R.string.mod_what_14,
 )
 internal val MOD_INSTALL_STEPS = listOf(R.string.mod_install_1, R.string.mod_install_2, R.string.mod_install_3)
 

@@ -15,6 +15,7 @@ from lupa.luajit21 import LuaRuntime
 ROOT = Path(__file__).resolve().parents[2]
 MOD = ROOT / "BeamNG-Mod"
 MAIN = MOD / "lua/ge/extensions/remotecontrolpro/main.lua"
+TELEMETRY = MOD / "lua/vehicle/extensions/remotecontrolpro/telemetry.lua"
 PROTOCOL_KT = ROOT / "Android/Udpsteering/app/src/main/java/com/beamng/remotecontrol/protocol/ModProtocol.kt"
 
 CRUISE, DOORS_OPEN, HORN = 1 << 26, 1 << 16, 1 << 2
@@ -29,6 +30,7 @@ class Game:
     def __init__(self):
         self.lua = LuaRuntime(encoding=None)
         self.lua.execute((Path(__file__).parent / "fake_game.lua").read_bytes())
+        self.lua.eval(b"function(p) package.path = p end")((MOD / "lua/?.lua").as_posix().encode())
         self.g = self.lua.globals()[b"G"]
         self.mod = self.lua.execute(MAIN.read_bytes())
         self.lua.globals()[b"remotecontrolpro_main"] = self.mod
@@ -279,6 +281,182 @@ class DoorsTest(unittest.TestCase):
         game.send(ip=B, buttons=DOORS_OPEN)
         self.assertEqual(0, len(game.queued(first, b"action:latchesOpen")))
         self.assertEqual(1, len(game.queued(second, b"action:latchesOpen")))
+
+
+class CarPictureTest(unittest.TestCase):
+    PNG = bytes(range(256)) * 9  # 2304 bytes: three pieces
+
+    def game(self, picture=True):
+        game = Game()
+        game.pictures = game.lua.eval(b"require('ge/extensions/remotecontrolpro/carpicture')")
+        game.lua.execute(b"PIC = nil require('ge/extensions/remotecontrolpro/carpicture').get = function() return PIC end")
+        game.vehicle = game.car(7, 0)
+        if picture:
+            self.picture(game, 300)
+        return game
+
+    def picture(self, game, number):
+        game.lua.eval(b"""function(id, png) PIC = {id = id, data = png, chunks = 3, funcs = {'lowbeam', 'signal_L'},
+            wheelIds = {0, 1}, info = 'RCPI|' .. id .. '|2304|480|1,2;3,4|0,1,2,ffffff,1'} end""")(number, self.PNG)
+
+    def hello(self, game, wants=b"|1"):
+        game.packet(b"RCP?|1|Phone|100" + wants)
+        game.frame()
+
+    def seconds(self, game, seconds):
+        for _ in range(round(seconds * 10)):
+            game.frame(100)
+
+    def test_only_a_phone_that_shows_the_car_gets_it(self):
+        for wants in (b"", b"|0"):
+            game = self.game()
+            self.hello(game, wants)
+            self.seconds(game, 2)
+            self.assertEqual([], game.sent(b"RCPI"))
+            self.assertEqual([], game.queued(game.vehicle, b"startCar"))
+
+    def test_the_offer_is_repeated_until_the_phone_has_it(self):
+        game = self.game()
+        self.hello(game)
+        self.seconds(game, 2)
+        self.assertGreaterEqual(len(game.sent(b"RCPI|300|")), 3)
+        game.packet(b"RCPG|300|-1|0")
+        game.frame()
+        offers = len(game.sent(b"RCPI"))
+        self.seconds(game, 2)
+        self.assertEqual(offers, len(game.sent(b"RCPI")))
+        self.picture(game, 301)
+        game.frame()
+        self.assertEqual(1, len(game.sent(b"RCPI|301|")))
+
+    def test_pieces_make_up_the_picture(self):
+        game = self.game()
+        self.hello(game)
+        game.packet(b"RCPG|300|0|32")
+        game.frame()
+        pieces = game.sent(b"RCPB")
+        self.assertEqual([(300, 0), (300, 1), (300, 2)], [struct.unpack("<IH", p[4:10]) for p in pieces])
+        self.assertEqual(self.PNG, b"".join(p[10:] for p in pieces))
+
+    def test_requests_that_make_no_sense_send_nothing(self):
+        game = self.game()
+        game.packet(b"RCPG|300|0|32")  # before any hello
+        self.hello(game)
+        for junk in (b"RCPG|299|0|32", b"RCPG|300|3|32", b"RCPG|300|0|0", b"RCPG|300|x|1", b"RCPG|300|0|32|1", b"RCPG|"):
+            game.packet(junk)
+        game.packet(b"RCPG|300|0|32", ip=B)
+        game.frame()
+        self.assertEqual([], game.sent(b"RCPB") + game.sent(b"RCPB", ip=B))
+
+    def test_no_picture_is_said_so_the_phone_draws_its_own_car(self):
+        game = self.game(picture=False)
+        self.hello(game)
+        self.seconds(game, 1)
+        self.assertIn(b"RCPI|0", game.sent(b"RCPI"))
+        self.picture(game, 300)
+        game.frame()
+        self.assertEqual(1, len(game.sent(b"RCPI|300|")))
+        game.lua.execute(b"PIC = nil")
+        game.frame()
+        self.assertEqual(b"RCPI|0", game.sent(b"RCPI")[-1])
+
+    def test_another_dashboard_stops_the_car_sending(self):
+        game = self.game()
+        self.hello(game)
+        self.assertEqual(1, len(game.queued(game.vehicle, b"startCar(\"192.168.1.10\", 5000, 300, {\"lowbeam\",\"signal_L\"}, {0,1})")))
+        self.hello(game, b"")
+        self.assertIn(b"stopCar", game.vehicle[b"queued"][len(game.vehicle[b"queued"])])
+
+    def test_a_new_drive_screen_gets_the_picture_again(self):
+        game = self.game()
+        self.hello(game)
+        game.packet(b"RCPG|300|-1|0")
+        game.frame()
+        before = len(game.sent(b"RCPI|300|"))
+        game.packet(b"RCP?|1|Phone|100|1", port=5001)
+        self.seconds(game, 1)
+        self.assertGreater(len(game.sent(b"RCPI|300|")), before)
+
+    def test_back_to_a_car_after_one_without_a_picture(self):
+        game = self.game()
+        self.hello(game)
+        game.packet(b"RCPG|300|-1|0")
+        game.frame()
+        before = len(game.sent(b"RCPI|300|"))
+        game.lua.execute(b"OLD = PIC PIC = nil")
+        game.frame()
+        game.lua.execute(b"PIC = OLD")
+        game.frame()
+        self.assertEqual(before + 1, len(game.sent(b"RCPI|300|")))
+
+    def test_when_a_picture_is_taken(self):
+        game = Game()
+        car = game.car(7, 0)
+        game.connect()
+        module = game.lua.eval(b"require('ge/extensions/remotecontrolpro/carpicture')")
+        jobs = lambda: game.g[b"jobs"] or 0
+        module[b"changed"](7, 1000)
+        module[b"get"](car, 2000)
+        self.assertEqual(0, jobs())  # its textures still load
+        module[b"get"](car, 6000)
+        module[b"get"](car, 20000)
+        self.assertEqual(1, jobs())  # one at a time
+
+
+class CarLiveTest(unittest.TestCase):
+    """The car's side: lamps and tyres as the phone reads them."""
+
+    def car(self):
+        lua = LuaRuntime(encoding=None)
+        lua.execute(b"""
+            sent, clock, closed = {}, 0, 0
+            socket = {udp = function() return {sendto = function(_, d, ip, port) sent[#sent + 1] = d end, close = function() closed = closed + 1 end} end}
+            HighPerfTimer = function() return {reset = function() end, stop = function() return clock end} end
+            electrics = {values = {}}
+            wheels = {wheelRotators = {}}
+            function wheel(id, slip, ground, load) wheels.wheelRotators[id] = {hasTire = true, lastSlip = slip, downForceRaw = load or 3000, contactMaterialID1 = 4, contactMaterialID2 = ground} end
+            log = function() end
+        """)
+        lua.globals()[b"T"] = lua.execute(TELEMETRY.read_bytes())
+        lua.execute(b"T.startCar('1.2.3.4', 5, 300, {'low', 'left', 'gone', 'on'}, {0, 1, 2, 3})")
+        return lua
+
+    def line(self, lua, ms=100):
+        lua.execute(b"clock = clock + %d T.updateGFX(0.016)" % ms)
+        return lua.eval(b"sent[#sent]").split(b"|")
+
+    def test_lamps(self):
+        lua = self.car()
+        lua.execute(b"electrics.values = {low = 1, left = 0.02, on = true}")
+        self.assertEqual([b"RCPL", b"300", b"9109", b"0000"], self.line(lua))
+        lua.execute(b"electrics.values = {low = 0/0, left = -3, on = false, gone = 1e30}")
+        self.assertEqual(b"0090", self.line(lua)[2])
+
+    def test_tyres(self):
+        lua = self.car()
+        lua.execute(b"wheel(0, 2, 10) wheel(1, 40, 10) wheel(2, 40, 15) wheel(3, 40, 10, 0)")
+        self.assertEqual(b"09j0", self.line(lua)[3])  # driving, sliding, sliding on earth, in the air
+        lua.execute(b"wheel(0, 0/0, 10) wheel(1, 3, 10)")
+        self.assertRegex(self.line(lua)[3], b"^0[1-3]j0$")
+
+    def test_two_phones_on_one_car_both_hear_it(self):
+        lua = self.car()
+        lua.execute(b"T.startCar('1.2.3.5', 5, 300, {'low'}, {0}) sent = {}")
+        self.line(lua)
+        self.assertEqual(2, lua.eval(b"#sent"))
+        lua.execute(b"T.stopCar('1.2.3.4') sent = {}")
+        self.line(lua, 1000)
+        self.assertEqual([b"RCPL|300|0|0"], list(lua.eval(b"sent").values()))
+
+    def test_it_sends_no_more_than_needed_and_stops(self):
+        lua = self.car()
+        lua.execute(b"for i = 1, 100 do clock = clock + 10 T.updateGFX(0.01) end")
+        self.assertTrue(3 <= lua.eval(b"#sent") <= 6, lua.eval(b"#sent"))
+        lua.execute(b"n = 0 for i = 1, 100 do clock = clock + 10 electrics.values.low = i % 2 T.updateGFX(0.01) end")
+        self.assertLessEqual(lua.eval(b"#sent"), 40)
+        lua.execute(b"T.stopCar() count = #sent clock = clock + 1000 T.updateGFX(0.01)")
+        self.assertEqual(lua.eval(b"count"), lua.eval(b"#sent"))
+        self.assertEqual(1, lua.eval(b"closed"))
 
 
 class SharedLayoutTest(unittest.TestCase):

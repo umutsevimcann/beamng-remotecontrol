@@ -311,6 +311,8 @@
     <string name="menu_pad_close">العودة للقيادة</string>
     <string name="mod_what_10">تحكم بقوائم اللعبة من الهاتف: أسهم واختيار ورجوع وتبويبات</string>
     <string name="mod_what_12">الشاشة المقسومة: يحصل كل هاتف على عدادات سيارته ويعرض لون لاعبه</string>
+    <string name="mod_what_13">لوحة الدريفت مع سيارتك أنت من الأعلى: لونها وأضرارها ومصابيحها ودخان إطاراتها (مود 2.6)</string>
+    <string name="mod_what_14">زرّا مثبت السرعة والحركة البطيئة (مود 2.6)</string>
     <string name="mod_what_11">العدادات والاهتزاز ومقياس الدريفت دون إعداد OutGauge أو MotionSim في اللعبة</string>
     <string name="guide_stream_mod">لديك مود RemoteControlPro\u200E (2.5 أو أحدث)؟ إذن يعمل هذا تلقائيًا، حتى في الشاشة المقسومة، ويمكنك تخطي هذه الخطوات. فهي للعب بدون المود.</string>
     <string name="mod_key_walk">مشي</string>

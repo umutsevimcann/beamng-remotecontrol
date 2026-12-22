@@ -311,6 +311,8 @@
     <string name="menu_pad_close">Wróć do jazdy</string>
     <string name="mod_what_10">Steruj menu gry z telefonu: strzałki, wybór, wstecz i karty</string>
     <string name="mod_what_12">Podzielony ekran: każdy telefon dostaje wskaźniki swojego auta i pokazuje kolor swojego gracza</string>
+    <string name="mod_what_13">Zegary Drift z twoim własnym autem widzianym z góry: lakier, uszkodzenia, światła i dym z opon (mod 2.6)</string>
+    <string name="mod_what_14">Przyciski tempomatu i zwolnionego tempa (mod 2.6)</string>
     <string name="mod_what_11">Wskaźniki, wibracje i miernik driftu bez ustawiania OutGauge ani MotionSim w grze</string>
     <string name="guide_stream_mod">Masz mod RemoteControlPro (2.5 lub nowszy)? Wtedy działa to samo, także na podzielonym ekranie, i możesz pominąć te kroki. Są do gry bez moda.</string>
     <string name="mod_key_walk">Chodź</string>

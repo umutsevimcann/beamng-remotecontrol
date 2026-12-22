@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.beamng.remotecontrol.protocol.CarLive
+import com.beamng.remotecontrol.ui.dash.CarView
 import com.beamng.remotecontrol.ui.dash.RpmScale
 
 /** Compose-observable snapshot of the game's OutGauge stream (UI-thread only). */
@@ -43,4 +45,8 @@ class TelemetryUiState {
 
     /** The game's cruise control is holding a speed (mod 2.6+). */
     var cruiseOn by mutableStateOf(false)
+
+    // The player's own car from above (mod 2.6+, Drift dashboard); null = the drawn car.
+    var car by mutableStateOf<CarView?>(null)
+    var carLive by mutableStateOf<CarLive?>(null)
 }

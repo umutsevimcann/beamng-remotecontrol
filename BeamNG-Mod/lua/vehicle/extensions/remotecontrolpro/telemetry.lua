@@ -14,6 +14,8 @@
 -- Loaded and driven by lua/ge/extensions/remotecontrolpro/main.lua:
 --   remotecontrolpro_telemetry.start(ip, outgaugePort, motionPort, wantOutgauge, wantMotion)
 --   remotecontrolpro_telemetry.stop()
+--   remotecontrolpro_telemetry.startCar(ip, port, pictureId, lampValues, wheelIndexes)
+--   remotecontrolpro_telemetry.stopCar(ip)   no ip = every phone
 
 local ffi = require('ffi')
 
@@ -37,8 +39,12 @@ local function define()
   local ok, err = pcall(function()
     outgauge = require('protocols/outgauge')
     motionSim = require('protocols/motionSim')
-    ffi.cdef('typedef struct ' .. OG_STRUCT .. ' {\n' .. outgauge.getStructDefinition() .. '} ' .. OG_STRUCT .. ';')
-    ffi.cdef('typedef struct ' .. MS_STRUCT .. ' {\n' .. motionSim.getStructDefinition() .. '} ' .. MS_STRUCT .. ';')
+    -- A type outlives the extension: loaded a second time in one car, it is still there.
+    for name, module in pairs({[OG_STRUCT] = outgauge, [MS_STRUCT] = motionSim}) do
+      if not pcall(ffi.typeof, name) then
+        ffi.cdef('typedef struct ' .. name .. ' {\n' .. module.getStructDefinition() .. '} ' .. name .. ';')
+      end
+    end
   end)
   if not ok then
     log('E', 'remotecontrolpro', 'telemetry: cannot use the game protocol layouts: ' .. tostring(err))
@@ -122,7 +128,73 @@ function M.start(ip, ogPort, msPort, wantOutgauge, wantMotion)
   target = {ip = ip, ogPort = ogPort, msPort = msPort, og = wantOutgauge and true or false, ms = wantMotion and true or false}
 end
 
+-- ==================== the car from above (mod 2.6) ====================
+-- What the phone's picture of the car needs from frame to frame: how bright each lamp is
+-- and how much each tyre smokes. Independent of the streams above, which stay off when
+-- the game sends them itself.
+-- Phone address -> what it gets; two phones may show the same car.
+local cars = {} -- {ip, port, id, funcs, wheels, udp, timer, next, sent, sentAt}
+-- Contact materials that throw up earth instead of tyre smoke (lua/vehicle/sounds.lua, "LOOSE").
+local LOOSE = {[13] = true, [14] = true, [15] = true, [16] = true, [18] = true, [19] = true, [20] = true, [22] = true}
+local RUBBER = 4
+-- Metres per second the tyre slides over the ground. Measured with ten cars: driving stays
+-- under 1 in all of them, a slide gives 5 to 40 depending on the car, so the steps get wider.
+local SLIP_FROM, SLIP_FULL = 2.5, 25
+
+local function slipChar(wheel)
+  if not wheel or not wheel.hasTire then return '0' end
+  local slip = tonumber(wheel.lastSlip) or 0
+  if not (slip > SLIP_FROM) or (wheel.downForceRaw or 0) <= 0 then return '0' end
+  local level = math.max(1, math.floor(9 * math.sqrt(math.min(1, (slip - SLIP_FROM) / (SLIP_FULL - SLIP_FROM))) + 0.5))
+  local ground = wheel.contactMaterialID1
+  if ground == RUBBER then ground = wheel.contactMaterialID2 end
+  return LOOSE[ground] and string.char(97 + level) or tostring(level)
+end
+
+local function lampChar(value)
+  if value == true then return '9' end
+  value = tonumber(value)
+  if not value or not (value > 0) then return '0' end
+  return tostring(math.max(1, math.floor(math.min(1, value) * 9 + 0.5)))
+end
+
+function M.stopCar(ip)
+  for key, car in pairs(cars) do
+    if not ip or key == ip then
+      car.udp:close()
+      cars[key] = nil
+    end
+  end
+end
+
+-- Idempotent, like start().
+function M.startCar(ip, port, id, funcs, wheelIds)
+  local car = cars[ip]
+  if car and car.port == port and car.id == id then return end
+  M.stopCar(ip)
+  local s = socket.udp()
+  if not s then return end
+  local t = HighPerfTimer()
+  t:reset()
+  cars[ip] = {ip = ip, port = port, id = id, funcs = funcs, wheels = wheelIds, udp = s, timer = t, next = 0, sentAt = 0}
+end
+
+local function updateCar(car)
+  local now = car.timer:stop() * 0.001
+  if now < car.next then return end
+  car.next = math.max(car.next + PERIOD, now)
+  local lamps, tyres = {}, {}
+  for i, func in ipairs(car.funcs) do lamps[i] = lampChar(electrics.values[func]) end
+  for i, id in ipairs(car.wheels) do tyres[i] = slipChar(wheels.wheelRotators[id]) end
+  local message = 'RCPL|' .. car.id .. '|' .. table.concat(lamps) .. '|' .. table.concat(tyres)
+  -- Unchanged, it is repeated now and then in case the change was lost.
+  if message == car.sent and now - car.sentAt < 0.25 then return end
+  car.sent, car.sentAt = message, now
+  car.udp:sendto(message, car.ip, car.port)
+end
+
 function M.updateGFX(dt)
+  for _, car in pairs(cars) do updateCar(car) end
   if not target or not udp or dt <= 0 then return end
   -- Smoothers run every frame like the game's; packets go out at RATE_HZ wall-clock.
   if target.ms then fillMotion(msPacket, dt) end
@@ -145,6 +217,7 @@ end
 
 function M.onExtensionUnloaded()
   M.stop()
+  M.stopCar()
 end
 
 return M

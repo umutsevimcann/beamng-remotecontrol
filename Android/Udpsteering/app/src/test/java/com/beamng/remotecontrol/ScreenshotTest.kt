@@ -25,6 +25,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.beamng.remotecontrol.network.UdpDiscovery.SweepPhase
+import com.beamng.remotecontrol.protocol.CarLamp
+import com.beamng.remotecontrol.protocol.CarLive
+import com.beamng.remotecontrol.protocol.CarPictureInfo
 import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.protocol.Receivepacket
 import com.beamng.remotecontrol.settings.SettingsManager
@@ -32,6 +35,7 @@ import com.beamng.remotecontrol.ui.GuideChapter
 import com.beamng.remotecontrol.ui.ManualCodeCard
 import com.beamng.remotecontrol.ui.SetupGuideScreen
 import com.beamng.remotecontrol.ui.TelemetryUiState
+import com.beamng.remotecontrol.ui.dash.CarView
 import com.beamng.remotecontrol.ui.dash.DashArea
 import com.beamng.remotecontrol.ui.dash.DashLayout
 import com.beamng.remotecontrol.ui.dash.RpmScale
@@ -79,7 +83,7 @@ class ScreenshotTest {
     private var started = false
 
     /** One activity per test; screens and languages are swapped inside it, which is far quicker than new ones. */
-    private fun shoot(name: String, content: @Composable () -> Unit) {
+    private fun shoot(name: String, rounds: Int = 3, content: @Composable () -> Unit) {
         assumeTrue("only with -Pscreens=<languages>", languages.isNotEmpty())
         // The drive screen redraws every frame and would never count as idle.
         compose.mainClock.autoAdvance = false
@@ -90,7 +94,7 @@ class ScreenshotTest {
         }
         for (language in languages) {
             compose.runOnUiThread { shown = language to content }
-            repeat(3) {
+            repeat(rounds) {
                 compose.mainClock.advanceTimeBy(200)
                 compose.waitForIdle()
                 Thread.sleep(60) // real time: the rendered parts are decoded on a background thread
@@ -186,7 +190,7 @@ class ScreenshotTest {
     private fun ui(light: Boolean, name: String, content: @Composable () -> Unit) {
         ThemeState.mode = if (light) ThemeMode.LIGHT else ThemeMode.DARK
         ThemeState.loaded = true
-        shoot((if (light) "light-" else "dark-") + name, content)
+        shoot((if (light) "light-" else "dark-") + name, content = content)
         ThemeState.mode = ThemeMode.DARK
     }
 
@@ -258,6 +262,63 @@ class ScreenshotTest {
                 DashArea(layout, sampleDashState(), 336.dp / 66, Modifier.fillMaxSize())
             }
         }
+    }
+
+    /** The car from above, straight on and in slides to both sides; positive = it travels to the right of its nose. */
+    @Test fun driftAngles() {
+        for (slip in listOf(0f, 25f, -25f, 60f, -110f)) shoot("drift-" + slip.toInt()) {
+            Box(Modifier.size(504.dp, 360.dp).background(screenBackground()).padding(12.dp)) {
+                DashArea(DashLayout.DRIFT, sampleDashState().apply { telemetry.driftDeg = slip }, 336.dp / 66, Modifier.fillMaxSize())
+            }
+        }
+    }
+
+    /**
+     * The player's own car. With -PcarPicture=<folder> a picture the game took (car.png and its
+     * "RCPI|..." line in car.txt), else a plain block: game artwork is not part of this repository.
+     */
+    @Test fun ownCar() {
+        val folder = System.getProperty("carPicture").orEmpty()
+        val (line, data) = if (folder.isNotEmpty()) {
+            File(folder, "car.txt").readText() to File(folder, "car.png").readBytes()
+        } else {
+            val bitmap = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+            Canvas(bitmap).drawRect(160f, 20f, 352f, 492f, android.graphics.Paint().apply { color = 0xFF7A8CA0.toInt() })
+            val png = java.io.ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+            "RCPI|1|${png.size}|460|-75,130;75,130;-75,-130;75,-130|0,-65,205,fff0dc,1;0,65,205,fff0dc,1;1,-70,-215,ff1000,0;1,70,-215,ff1000,0" to png
+        }
+        val info = CarPictureInfo.parse(line)!!
+        val car = CarView.decode(info, data)!!
+        val red = { l: CarLamp -> l.at.y < 0f && (l.rgb shr 8 and 0xFF) < 0x40 }
+        val signal = { l: CarLamp -> l.at.x < 0f && (l.rgb shr 8 and 0xFF) in 0x40..0x68 }
+        fun state(slip: Float, smoke: Float, loose: Boolean, lit: (CarLamp) -> Float) = sampleDashState().apply {
+            telemetry.driftDeg = slip
+            telemetry.car = car
+            val lamps = FloatArray(1 + (info.lamps.maxOfOrNull { it.value } ?: 0))
+            for (lamp in info.lamps) lamps[lamp.value] = lit(lamp)
+            telemetry.carLive = CarLive(
+                info.id, lamps,
+                FloatArray(info.wheels.size) { if (info.wheels[it].y < 0f) smoke else 0f }, BooleanArray(info.wheels.size) { loose },
+            )
+        }
+        for (mode in listOf(ThemeMode.DARK, ThemeMode.LIGHT)) {
+            ThemeState.mode = mode
+            ThemeState.loaded = true
+            for ((name, s) in listOf(
+                "off" to state(0f, 0f, false) { 0f },
+                "lit" to state(0f, 0f, false) { if (it.beam) 1f else if (red(it)) 0.3f else 0f },
+                "brake" to state(0f, 0f, false) { if (it.beam || red(it) || signal(it)) 1f else 0f },
+                "smoke" to state(38f, 1f, false) { if (it.beam) 1f else if (red(it)) 0.3f else 0f },
+                "dust" to state(-60f, 1f, true) { 0f },
+            )) {
+                shoot("car-${mode.name.lowercase()}-$name", rounds = 9) { // long enough for the smoke to build up
+                    Box(Modifier.size(504.dp, 360.dp).background(screenBackground()).padding(12.dp)) {
+                        DashArea(DashLayout.DRIFT, s, 336.dp / 66, Modifier.fillMaxSize())
+                    }
+                }
+            }
+        }
+        ThemeState.mode = ThemeMode.DARK
     }
 
     /** The daylight palette, where a colour made for the night shows itself. */

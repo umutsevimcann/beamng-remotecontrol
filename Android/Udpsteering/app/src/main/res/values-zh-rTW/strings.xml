@@ -311,6 +311,8 @@
     <string name="menu_pad_close">返回駕駛</string>
     <string name="mod_what_10">用手機操控遊戲選單：方向鍵、選取、返回和分頁</string>
     <string name="mod_what_12">分割畫面模式：每支手機顯示各自車輛的儀表和對應玩家的顏色</string>
+    <string name="mod_what_13">甩尾儀表顯示您自己車輛的俯視圖：車漆、損壞、車燈和輪胎煙霧（模組 2.6）</string>
+    <string name="mod_what_14">自動巡航和慢動作按鍵（模組 2.6）</string>
     <string name="mod_what_11">不用在遊戲中設定 OutGauge 或 MotionSim，就能使用儀表、震動和甩尾角度表</string>
     <string name="guide_stream_mod">已安裝 RemoteControlPro 模組（2.5 以上版本）？那麼此功能會自動運作，分割畫面模式也一樣，可以跳過這些步驟。這些步驟適用於不使用模組的情況。</string>
     <string name="mod_key_walk">步行</string>

@@ -311,6 +311,8 @@
     <string name="menu_pad_close">Tiếp tục lái</string>
     <string name="mod_what_10">Điều khiển menu của game từ điện thoại: mũi tên, chọn, quay lại và thẻ</string>
     <string name="mod_what_12">Chia đôi màn hình: mỗi điện thoại có đồng hồ của xe mình và hiện màu của người chơi</string>
+    <string name="mod_what_13">Bảng Drift với chính xe của bạn nhìn từ trên xuống: màu sơn, hư hỏng, đèn và khói lốp (mod 2.6)</string>
+    <string name="mod_what_14">Phím ga tự động và quay chậm (mod 2.6)</string>
     <string name="mod_what_11">Đồng hồ, rung và đo góc drift mà không cần thiết lập OutGauge hay MotionSim trong game</string>
     <string name="guide_stream_mod">Bạn đã có mod RemoteControlPro (2.5 trở lên)? Vậy phần này tự hoạt động, cả khi chia đôi màn hình, và bạn có thể bỏ qua các bước này. Chúng dành cho khi chơi không có mod.</string>
     <string name="mod_key_walk">Đi bộ</string>

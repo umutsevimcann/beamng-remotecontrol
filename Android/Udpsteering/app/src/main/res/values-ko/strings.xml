@@ -311,6 +311,8 @@
     <string name="menu_pad_close">주행으로 돌아가기</string>
     <string name="mod_what_10">휴대폰으로 게임 메뉴 조작: 화살표, 선택, 뒤로, 탭</string>
     <string name="mod_what_12">분할 화면: 휴대폰마다 자기 차의 게이지와 플레이어 색상을 표시</string>
+    <string name="mod_what_13">드리프트 계기판에 위에서 본 내 차를 표시: 도색, 파손, 램프, 타이어 연기 (모드 2.6)</string>
+    <string name="mod_what_14">크루즈 컨트롤과 슬로모션 키 (모드 2.6)</string>
     <string name="mod_what_11">게임에서 OutGauge나 MotionSim을 설정하지 않아도 게이지, 진동, 드리프트 미터 사용</string>
     <string name="guide_stream_mod">RemoteControlPro 모드(2.5 이상)가 있나요? 그러면 분할 화면에서도 자동으로 작동하므로 이 단계는 건너뛰어도 됩니다. 모드 없이 플레이할 때 필요한 단계입니다.</string>
     <string name="mod_key_walk">도보</string>

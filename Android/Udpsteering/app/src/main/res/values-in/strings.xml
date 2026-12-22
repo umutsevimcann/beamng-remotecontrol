@@ -311,6 +311,8 @@
     <string name="menu_pad_close">Kembali mengemudi</string>
     <string name="mod_what_10">Kendalikan menu game dari ponsel: panah, pilih, kembali, dan tab</string>
     <string name="mod_what_12">Layar terbagi: setiap ponsel mendapat indikator mobilnya sendiri dan menampilkan warna pemainnya</string>
+    <string name="mod_what_13">Dasbor Drift dengan mobil Anda sendiri dari atas: cat, kerusakan, lampu, dan asap bannya (mod 2.6)</string>
+    <string name="mod_what_14">Tombol cruise control dan gerak lambat (mod 2.6)</string>
     <string name="mod_what_11">Indikator, getaran, dan pengukur drift tanpa mengatur OutGauge atau MotionSim di game</string>
     <string name="guide_stream_mod">Sudah punya mod RemoteControlPro (2.5 atau lebih baru)? Ini akan berfungsi sendiri, juga di layar terbagi, jadi langkah-langkah ini bisa dilewati. Langkah ini untuk bermain tanpa mod.</string>
     <string name="mod_key_walk">Jalan</string>

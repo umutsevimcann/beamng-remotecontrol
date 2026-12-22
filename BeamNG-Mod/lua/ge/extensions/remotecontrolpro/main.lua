@@ -24,9 +24,10 @@
 --     optional systems (drive modes, 4WD, nitrous) the car has
 --
 -- Wire protocol (version 1), UDP port 4450; replies go to the sender's address:
---   phone -> mod   "RCP?|1|<deviceName>[|<wheelReturn>]"  hello (broadcast ok), ~every 3 s
+--   phone -> mod   "RCP?|1|<deviceName>[|<wheelReturn>[|<car>]]"  hello (broadcast ok), ~every 3 s
 --                    wheelReturn (2.2): 20..200, percent of the force feedback that
 --                    turns the released wheel (the "FFB strength" of a wheel set)
+--                    car (2.6): 1 = the phone shows the car from above, see RCPI
 --   mod   -> phone "RCP!|1|<pcName>|<modVersion>"         answer to every hello
 --   phone -> mod   28 or 36 bytes, little-endian          control, ~100 Hz
 --                    char[3] "RCP", uint8 version (1)
@@ -49,6 +50,18 @@
 --   mod   -> phone "RCPP|<n>|<#rrggbb>|<name>"   (2.5) the split-screen player this phone
 --                    drives (n from 1) in the colour the game gives that player;
 --                    "RCPP|0" outside split screen. On change and every 2 s.
+--   mod   -> phone "RCPI|<id>|<bytes>|<cm>|<wheels>|<lamps>"   (2.6) there is a picture of the
+--                    car: a PNG of that size showing a square with sides of <cm>, the car
+--                    in its middle, pointing up. wheels "x,y;..", lamps "v,x,y,rrggbb,beam;..":
+--                    centimetres from the middle, x right, y front; v = place of the lamp's
+--                    value in RCPL; beam 1 = a headlight. Every 0.5 s until the phone has it.
+--                    "RCPI|0" while there is none.
+--   phone -> mod   "RCPG|<id>|<first>|<count>"   (2.6) send these pieces (at most 32); with
+--                    first = -1 the phone has them all
+--   mod   -> phone "RCPB", uint32 id, uint16 index, up to 1024 bytes of the picture (2.6)
+--   mod   -> phone "RCPL|<id>|<values>|<wheels>"   (2.6) up to 30 Hz, sent by the car itself:
+--                    one character per lamp value, 0..9, and per wheel, 0..9 how much it
+--                    smokes on hard ground or a..j on loose ground
 --   mod   -> phone OutGauge on 4445 and MotionSim on 4446 (2.5): the game's own packets,
 --                    built from the phone's car by lua/vehicle/extensions/remotecontrolpro/
 --                    telemetry.lua, unless the game already sends that stream to the phone.
@@ -79,6 +92,8 @@ local MENU_NAV = {'menu', 'focus_u', 'focus_d', 'focus_l', 'focus_r', 'ok', 'bac
 local WALK_PERIOD = 0.033 -- seconds between walking updates sent to the character
 
 local min, max = math.min, math.max
+
+local carPicture = require('ge/extensions/remotecontrolpro/carpicture')
 
 local ffi = require_optional('ffi')
 local bit = require_optional('bit')
@@ -378,6 +393,29 @@ local function handleControl(phone, data)
   end
 end
 
+-- The phone asks for the pieces it misses, so a lost packet costs one more question and
+-- a slow link is never flooded.
+local function sendPieces(phone, data)
+  local id, first, count = data:match('^RCPG|(%d+)|(%-?%d+)|(%d+)$')
+  first, count = tonumber(first), tonumber(count)
+  if tonumber(id) ~= phone.picture.id or not first or not count then return end
+  if first < 0 then
+    phone.pictureDone = phone.picture.id
+    return
+  end
+  for index = first, first + min(count, 32) - 1 do
+    local piece = carPicture.chunk(phone.picture, index)
+    if not piece then return end
+    udpSocket:sendto(piece, phone.ip, phone.port)
+  end
+end
+
+-- Every drive screen opens a socket of its own and starts without a picture.
+local function setPort(phone, port)
+  if phone.port ~= port then phone.pictureDone = nil end
+  phone.port = port
+end
+
 local function receive(now)
   while true do
     local data, ip, port = udpSocket:receivefrom(256)
@@ -399,22 +437,26 @@ local function receive(now)
             log('I', logTag, 'phone back on its device: ' .. tostring(phone.name))
           end
           phone.lastSeen = now
-          phone.port = port
+          setPort(phone, port)
           local gain = min(2, max(0.2, (tonumber(args[4]) or 100) / 100))
           if gain ~= gain then gain = 1 end
           if gain ~= phone.wheelGain then
             phone.wheelGain = gain
             phone.wheelSent = nil -- tell the vehicle
           end
+          phone.wantsCar = args[5] == '1'
           udpSocket:sendto('RCP!|' .. PROTOCOL .. '|' .. pcName() .. '|' .. MOD_VERSION, ip, port)
         end
       end
+    elseif data:sub(1, 5) == 'RCPG|' then
+      local phone = phones[key]
+      if phone and phone.picture then sendPieces(phone, data) end
     elseif #data >= 28 and data:sub(1, 3) == 'RCP' then
       local phone = phones[key]
       if phone then
         phone.idle = false
         phone.lastSeen = now
-        phone.port = port -- vehicle info goes to the socket that drives
+        setPort(phone, port) -- vehicle info goes to the socket that drives
         handleControl(phone, data)
       end
     end
@@ -430,8 +472,9 @@ if #controller.getControllersByType('4wd') > 0 then f = f + 2 end
 if #controller.getControllersByType('nitrousOxideInjection') > 0 then f = f + 4 end
 if extensions.isExtensionLoaded('cruiseControl') and extensions.cruiseControl.getConfiguration().isEnabled then f = f + 8 end
 obj:queueGameEngineLua(string.format(
-  "if remotecontrolpro_main then remotecontrolpro_main.onVehicleInfo(%d, %f, %f, %d) end",
-  obj:getId(), (electrics.values.maxrpm or 0), ((v.data.input and v.data.input.steeringWheelLock) or 0), f))
+  "if remotecontrolpro_main then remotecontrolpro_main.onVehicleInfo(%d, %f, %f, %d, %f) end",
+  obj:getId(), (electrics.values.maxrpm or 0), ((v.data.input and v.data.input.steeringWheelLock) or 0), f,
+  (beamstate and beamstate.damage or 0)))
 ]]
 
 -- Runs in the vehicle's own Lua: holds the current speed, or lets go of it. The game
@@ -548,7 +591,8 @@ function telemetryOff(phone)
   if not phone.telVeh then return end
   local vehicle = getObjectByID(phone.telVeh)
   if vehicle then
-    vehicle:queueLuaCommand('if remotecontrolpro_telemetry then remotecontrolpro_telemetry.stop() end')
+    vehicle:queueLuaCommand(string.format(
+      'if remotecontrolpro_telemetry then remotecontrolpro_telemetry.stop() remotecontrolpro_telemetry.stopCar(%q) end', phone.ip))
   end
   phone.telVeh = nil
 end
@@ -565,6 +609,34 @@ local function syncTelemetry(phone, vehicle, player, force)
   vehicle:queueLuaCommand(string.format(
     'extensions.load("remotecontrolpro_telemetry") if remotecontrolpro_telemetry then remotecontrolpro_telemetry.start(%q, %d, %d, %s, %s) end',
     phone.ip, PHONE_OUTGAUGE_PORT, PHONE_MOTION_PORT, tostring(og), tostring(ms)))
+end
+
+-- The picture of the car from above, for a phone that shows it. The car itself sends what
+-- changes from frame to frame (lamps, tyres).
+local function syncCar(phone, vehicle, now, repeatIt)
+  if not phone.wantsCar or not vehicle then
+    if phone.picture and phone.telVeh then
+      local car = getObjectByID(phone.telVeh)
+      if car then car:queueLuaCommand(string.format('if remotecontrolpro_telemetry then remotecontrolpro_telemetry.stopCar(%q) end', phone.ip)) end
+    end
+    phone.picture, phone.pictureDone = nil, nil
+    return
+  end
+  local picture = carPicture.get(vehicle, now)
+  local new = picture ~= phone.picture
+  phone.picture = picture
+  if not (new or repeatIt) then return end
+  if not picture then
+    phone.pictureDone = nil -- the phone drops the one it had
+    udpSocket:sendto('RCPI|0', phone.ip, phone.port)
+    return
+  end
+  if phone.pictureDone ~= picture.id then udpSocket:sendto(picture.info, phone.ip, phone.port) end
+  local funcs = {}
+  for i, func in ipairs(picture.funcs) do funcs[i] = string.format('%q', func) end
+  vehicle:queueLuaCommand(string.format(
+    'extensions.load("remotecontrolpro_telemetry") if remotecontrolpro_telemetry then remotecontrolpro_telemetry.startCar(%q, %d, %d, {%s}, {%s}) end',
+    phone.ip, phone.port, picture.id, table.concat(funcs, ','), table.concat(picture.wheelIds, ',')))
 end
 
 -- "RCPP|<n>|<#rrggbb>|<name>": the split-screen player this phone drives, in the
@@ -648,8 +720,11 @@ local function requestVehicleInfo()
   end
 end
 
-local function onVehicleInfo(vehId, maxRpm, steeringLock, features)
+local function onVehicleInfo(vehId, maxRpm, steeringLock, features, damage)
   local vehicle = getObjectByID(vehId)
+  if vehicle and damage then
+    carPicture.damage(vehId, damage, vehicle:getVelocity():length(), Engine.Platform.getSystemTimeMS())
+  end
   local name = vehicle and vehicle:getJBeamFilename() or ''
   local safeName = tostring(name):gsub('[|\r\n]', '_')
   local info = string.format('RCPV|%d|%d|%s|%d', maxRpm or 0, steeringLock or 0, safeName, features or 0)
@@ -663,6 +738,7 @@ local function onVehicleInfo(vehId, maxRpm, steeringLock, features)
   end
 end
 
+local carTimer = 0 -- the picture is offered again every INFO_PERIOD
 local function onUpdate(dtReal)
   if not udpSocket then return end
   local now = Engine.Platform.getSystemTimeMS()
@@ -674,6 +750,8 @@ local function onUpdate(dtReal)
 
   receive(now)
 
+  if carTimer >= INFO_PERIOD then carTimer = 0 end
+  carTimer = carTimer + (dtReal or 0)
   for _, phone in pairs(phones) do
     if phone.idle then goto continue end
     local player = playerOf(phone)
@@ -688,6 +766,7 @@ local function onUpdate(dtReal)
       -- No force feedback or gauges on foot: the character is not a car.
       if phone.wheelVeh then wheelOff(phone) end
       telemetryOff(phone)
+      syncCar(phone, nil, now)
       walk(phone, vehicle, now)
       -- On foot the game always looks through the character's eyes; what it can do
       -- is zoom (55° to 27°, like binoculars). That only works in its walking camera.
@@ -699,6 +778,7 @@ local function onUpdate(dtReal)
       stopWalking(phone)
       if phone.wheelFree or phone.wheelWanted then syncWheel(phone, vehicle) end
       syncTelemetry(phone, vehicle, player, false)
+      syncCar(phone, vehicle, now, carTimer >= INFO_PERIOD)
       if phone.doorAction and vehicle and core_vehicleBridge then
         core_vehicleBridge.executeAction(vehicle, phone.doorAction)
       end
@@ -727,9 +807,15 @@ end
 
 local function onVehicleDestroyed(vehId)
   vehicleInfo[vehId] = nil
+  carPicture.forget(vehId)
   for _, phone in pairs(phones) do
     if phone.telVeh == vehId then phone.telVeh = nil end
   end
+end
+
+-- A car appeared, was rebuilt with other parts, or repainted.
+local function onCarChanged(vehId)
+  carPicture.changed(vehId, Engine.Platform.getSystemTimeMS())
 end
 
 -- Split screen on/off, players joining or leaving, OutGauge/MotionSim settings
@@ -759,6 +845,8 @@ M.onUpdate = onUpdate
 M.onExtensionLoaded = onExtensionLoaded
 M.onExtensionUnloaded = onExtensionUnloaded
 M.onVehicleDestroyed = onVehicleDestroyed
+M.onVehicleSpawned = onCarChanged
+M.onVehicleColorChanged = onCarChanged
 M.onVehicleInfo = onVehicleInfo
 M.onWheelAngle = onWheelAngle
 M.onSplitScreenChanged = refreshSoon

@@ -93,6 +93,9 @@ internal class Reading(
     val driftSigned: Float? get() = t.driftDeg?.takeIf { it.isFinite() }?.coerceIn(-180f, 180f)
     val drift: Float? get() = driftSigned?.let { abs(it) }
     val driftBest: Float? get() = t.driftMaxDeg?.takeIf { it.isFinite() }?.coerceIn(0f, 180f)
+    /** The player's own car, once the mod has sent its picture. */
+    val car get() = t.car
+    val carLive get() = t.carLive
     val timerOn = state.perfTimerEnabled
     /** Seconds of the running 0-100 run, else of the last one. */
     val timerNow: Float? get() = seconds(t.timerLiveSec) ?: seconds(t.timerLastSec)

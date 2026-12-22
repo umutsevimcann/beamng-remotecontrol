@@ -41,6 +41,9 @@ import com.beamng.remotecontrol.input.SliderInputHandler
 import com.beamng.remotecontrol.input.SteeringInputHandler
 import com.beamng.remotecontrol.network.NetworkUtils
 import com.beamng.remotecontrol.network.UdpDiscovery
+import com.beamng.remotecontrol.protocol.CarLive
+import com.beamng.remotecontrol.protocol.CarPictureInfo
+import com.beamng.remotecontrol.protocol.CarPictureLoader
 import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.feedback.HapticEngine
 import com.beamng.remotecontrol.input.GyroLook
@@ -53,6 +56,7 @@ import com.beamng.remotecontrol.protocol.Sendpacket
 import com.beamng.remotecontrol.protocol.SteeringCurve
 import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.ui.AppLanguage
+import com.beamng.remotecontrol.ui.dash.CarView
 import com.beamng.remotecontrol.ui.dash.DashLayout
 import com.beamng.remotecontrol.ui.dash.RpmScale
 import com.beamng.remotecontrol.ui.dash.RpmScaleTracker
@@ -736,12 +740,12 @@ class MainActivity : AppCompatActivity() {
             DatagramSocket().use { socket ->
                 NetworkUtils.bindForHost(this, host, socket)
                 socket.soTimeout = 500
-                val hello = ModProtocol.hello(UdpDiscovery.deviceName(), wheelReturnPercent)
                 coroutineScope {
-                    val reader = launch { readModReplies(socket) }
+                    val reader = launch { readModReplies(socket, host) }
                     val linkStartMs = SystemClock.elapsedRealtime()
                     lastModReplyMs = 0L
                     var tick = 0
+                    var askedForCar = false
                     var failing = false
                     try {
                         while (true) {
@@ -755,7 +759,10 @@ class MainActivity : AppCompatActivity() {
                                 }
                             }
                             try {
-                                if (tick++ % HEARTBEAT_EVERY_TICKS == 0) {
+                                val wantsCar = dashLayout == DashLayout.DRIFT
+                                if (tick++ % HEARTBEAT_EVERY_TICKS == 0 || wantsCar != askedForCar) {
+                                    askedForCar = wantsCar
+                                    val hello = ModProtocol.hello(UdpDiscovery.deviceName(), wheelReturnPercent, wantsCar)
                                     socket.send(DatagramPacket(hello, hello.size, host, Ports.MOD))
                                 }
                                 // The mod's inputmap is linear (linearity 1): no SteeringCurve here.
@@ -826,18 +833,41 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private suspend fun readModReplies(socket: DatagramSocket) {
-        val buf = ByteArray(256)
+    private suspend fun readModReplies(socket: DatagramSocket, host: InetAddress) {
+        val buf = ByteArray(1500)
         val packet = DatagramPacket(buf, buf.size)
+        val carPicture = CarPictureLoader { request ->
+            try {
+                socket.send(DatagramPacket(request, request.size, host, Ports.MOD))
+            } catch (e: IOException) {
+                // Asked again by the loader's own retry.
+            }
+        }
+        var lastCarLiveMs = 0L
+        // From the link before this one: the car may be gone, and nobody would put out its lamps.
+        withContext(Dispatchers.Main) { telemetry.carLive = null }
         while (coroutineContext.isActive) {
             try {
                 packet.length = buf.size
                 socket.receive(packet)
             } catch (e: SocketTimeoutException) {
+                carPicture.tick(SystemClock.elapsedRealtime())
+                lastCarLiveMs = dropOldLamps(lastCarLiveMs)
                 continue
             } catch (e: IOException) {
                 return // socket closed: the link is ending
             }
+            if (packet.length > 4 && buf[0] == 'R'.code.toByte() && buf[1] == 'C'.code.toByte() &&
+                buf[2] == 'P'.code.toByte() && buf[3] == 'B'.code.toByte()
+            ) {
+                if (packet.address != host) continue
+                val (info, data) = carPicture.onPiece(buf, packet.length, SystemClock.elapsedRealtime()) ?: continue
+                val view = CarView.decode(info, data)
+                withContext(Dispatchers.Main) { telemetry.car = view }
+                continue
+            }
+            carPicture.tick(SystemClock.elapsedRealtime())
+            lastCarLiveMs = dropOldLamps(lastCarLiveMs)
             val message = String(buf, 0, packet.length)
             if (message.startsWith("RCP")) {
                 lastModReplyMs = SystemClock.elapsedRealtime()
@@ -859,9 +889,33 @@ class MainActivity : AppCompatActivity() {
                 gameWheelAngleMs = SystemClock.elapsedRealtime()
                 continue
             }
+            if (message.startsWith("RCPL|")) {
+                if (packet.address != host) continue
+                val live = CarLive.parse(message) ?: continue
+                lastCarLiveMs = SystemClock.elapsedRealtime()
+                withContext(Dispatchers.Main) { telemetry.carLive = live }
+                continue
+            }
+            if (message.startsWith("RCPI|")) {
+                if (packet.address != host) continue
+                if (message == "RCPI|0") {
+                    carPicture.onNone()
+                    withContext(Dispatchers.Main) { telemetry.car = null }
+                } else {
+                    CarPictureInfo.parse(message)?.let { carPicture.onInfo(it, SystemClock.elapsedRealtime()) }
+                }
+                continue
+            }
             val info = ModProtocol.parseVehicleInfo(message) ?: continue
             withContext(Dispatchers.Main) { onVehicleInfo(info) }
         }
+    }
+
+    /** A car that went quiet has no lamps on and no smoking tyres. Returns when it was last heard, 0 = never. */
+    private suspend fun dropOldLamps(lastMs: Long): Long {
+        if (lastMs == 0L || SystemClock.elapsedRealtime() - lastMs < CAR_QUIET_MS) return lastMs
+        withContext(Dispatchers.Main) { telemetry.carLive = null }
+        return 0L
     }
 
     /** UI thread: look drag for the next packet; [y] is down-positive, flipped if the player inverted it. */
@@ -1156,6 +1210,7 @@ class MainActivity : AppCompatActivity() {
         private const val GAME_WHEEL_FRESH_MS = 250L // the mod reports the free wheel ~60 times a second
         private const val TELEMETRY_STALE_MS = 2000L
         private const val LINK_LOST_MS = 6000L
+        private const val CAR_QUIET_MS = 2000L // the car repeats its lamps every 0.25 s
         /** Three unanswered hellos in a row (one every ~3 s): a single lost packet is not a lost link. */
         private const val GAME_SILENT_MS = 10_000L
     }

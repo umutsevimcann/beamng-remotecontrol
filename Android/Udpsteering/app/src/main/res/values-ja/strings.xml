@@ -311,6 +311,8 @@
     <string name="menu_pad_close">運転に戻る</string>
     <string name="mod_what_10">スマホでゲームのメニューを操作：矢印、選択、戻る、タブ</string>
     <string name="mod_what_12">画面分割：それぞれのスマホに、自分の車のメーターとプレイヤーの色を表示</string>
+    <string name="mod_what_13">ドリフトメーターに自分の車を真上から表示：塗装、損傷、ライト、タイヤスモーク（MOD 2.6）</string>
+    <string name="mod_what_14">クルーズコントロールとスローモーションのキー（MOD 2.6）</string>
     <string name="mod_what_11">ゲームでOutGaugeやMotionSimを設定しなくても、メーター、振動、ドリフトメーターが使える</string>
     <string name="guide_stream_mod">RemoteControlPro MOD（2.5以降）を使っていますか？その場合は画面分割も含めて自動で動作するので、以下の手順は不要です。これはMODなしで遊ぶための手順です。</string>
     <string name="mod_key_walk">徒歩</string>

@@ -311,6 +311,8 @@
     <string name="menu_pad_close">Torna alla guida</string>
     <string name="mod_what_10">Gestisci i menu del gioco dal telefono: frecce, seleziona, indietro e schede</string>
     <string name="mod_what_12">Schermo diviso: ogni telefono riceve gli strumenti della propria auto e mostra il colore del proprio giocatore</string>
+    <string name="mod_what_13">Cruscotto Drift con la tua auto vista dall\'alto: vernice, danni, luci e fumo delle gomme (mod 2.6)</string>
+    <string name="mod_what_14">Tasti per cruise control e rallentatore (mod 2.6)</string>
     <string name="mod_what_11">Strumenti, vibrazione e indicatore di drift senza configurare OutGauge o MotionSim nel gioco</string>
     <string name="guide_stream_mod">Hai la mod RemoteControlPro (2.5 o successiva)? Allora funziona da solo, anche a schermo diviso, e puoi saltare questi passaggi. Servono per giocare senza la mod.</string>
     <string name="mod_key_walk">A piedi</string>

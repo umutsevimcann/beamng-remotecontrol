@@ -311,6 +311,8 @@
     <string name="menu_pad_close">Vissza a vezetéshez</string>
     <string name="mod_what_10">A játék menüit is irányíthatod a telefonról: nyilak, kiválasztás, vissza és fülek</string>
     <string name="mod_what_12">Osztott képernyő: minden telefon a saját autója műszereit kapja, és a játékosa színét mutatja</string>
+    <string name="mod_what_13">Drift műszerfal a saját autóddal felülnézetből: fényezés, sérülések, lámpák és gumifüst (2.6-os mod)</string>
+    <string name="mod_what_14">Tempomat és lassítás gomb (2.6-os mod)</string>
     <string name="mod_what_11">Műszerek, rezgés és driftmérő anélkül, hogy a játékban be kellene állítani az OutGauge-ot vagy a MotionSimet</string>
     <string name="guide_stream_mod">Megvan a RemoteControlPro mod (2.5 vagy újabb)? Akkor ez magától működik, osztott képernyőn is, és kihagyhatod ezeket a lépéseket. Ezek a mod nélküli játékhoz kellenek.</string>
     <string name="mod_key_walk">Gyalog</string>

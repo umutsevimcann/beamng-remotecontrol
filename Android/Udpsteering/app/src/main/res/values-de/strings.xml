@@ -311,6 +311,8 @@
     <string name="menu_pad_close">Zurück zum Fahren</string>
     <string name="mod_what_10">Die Spielmenüs vom Handy aus steuern: Pfeile, Auswählen, Zurück und Tabs</string>
     <string name="mod_what_12">Splitscreen: jedes Handy bekommt die Anzeigen seines eigenen Autos und zeigt die Farbe seines Spielers</string>
+    <string name="mod_what_13">Drift-Anzeige mit deinem eigenen Auto von oben: Lack, Schäden, Lampen und Reifenrauch (Mod 2.6)</string>
+    <string name="mod_what_14">Tasten für Tempomat und Zeitlupe (Mod 2.6)</string>
     <string name="mod_what_11">Anzeigen, Vibration und Driftmesser, ohne OutGauge oder MotionSim im Spiel einzurichten</string>
     <string name="guide_stream_mod">Du hast die RemoteControlPro-Mod (2.5 oder neuer)? Dann läuft das von selbst, auch im Splitscreen, und du kannst diese Schritte überspringen. Sie sind fürs Spielen ohne Mod.</string>
     <string name="mod_key_walk">Gehen</string>

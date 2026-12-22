@@ -14,6 +14,9 @@ end
 G = {now = 1000, inbox = {}, sent = {}, emitted = {}, ui = {}, blocked = {}, multiseat = false,
      walking = {}, vehicles = {}, seats = {}, players = {}, nextDevice = 0, devices = {}, logs = {}}
 
+-- The real module is loaded; a test hands it a car's picture instead of rendering one.
+core_jobsystem = {create = function(job) G.jobs = (G.jobs or 0) + 1 G.job = job end}
+
 function log(level, tag, msg) table.insert(G.logs, level .. ' ' .. tostring(msg)) end
 function require_optional(name) local ok, m = pcall(require, name) return ok and m or nil end
 function split(s, sep)
@@ -48,6 +51,7 @@ function G.addVehicle(id, player)
   local v = {id = id, queued = {}}
   function v:getId() return self.id end
   function v:queueLuaCommand(cmd) table.insert(self.queued, cmd) end
+  function v:getVelocity() return {length = function() return G.speed or 0 end} end
   function v:getJBeamFilename() return 'car' .. self.id end
   G.vehicles[id] = v
   if player then G.seats[player] = v end

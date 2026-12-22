@@ -311,6 +311,8 @@
     <string name="menu_pad_close">Zpět k řízení</string>
     <string name="mod_what_10">Ovládejte menu hry z telefonu: šipky, výběr, zpět a karty</string>
     <string name="mod_what_12">Rozdělená obrazovka: každý telefon dostane přístroje svého auta a ukazuje barvu svého hráče</string>
+    <string name="mod_what_13">Přístroje Drift s vaším vlastním autem shora: lak, poškození, světla a kouř z pneumatik (mod 2.6)</string>
+    <string name="mod_what_14">Tlačítka tempomatu a zpomalení času (mod 2.6)</string>
     <string name="mod_what_11">Přístroje, vibrace a měřič driftu bez nastavování OutGauge nebo MotionSim ve hře</string>
     <string name="guide_stream_mod">Máte mod RemoteControlPro (2.5 nebo novější)? Pak to funguje samo, i na rozdělené obrazovce, a tyto kroky můžete přeskočit. Jsou pro hraní bez modu.</string>
     <string name="mod_key_walk">Chůze</string>

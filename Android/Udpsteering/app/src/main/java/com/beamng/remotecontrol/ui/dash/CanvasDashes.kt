@@ -1,15 +1,20 @@
 package com.beamng.remotecontrol.ui.dash
 
 import android.graphics.Paint
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -34,6 +39,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 /*
  * Four layouts, each its own idea of a dashboard: Retro (an eighties display), Cockpit
@@ -363,38 +369,73 @@ private fun Board.tape(x: Float, value: Float, perUnit: Float, every: Int, redFr
 // ==================== Drift ====================
 
 private const val FAN_X = 70f
-private const val FAN_Y = 74f
-private const val FAN_R = 56f
+private const val FAN_Y = 78f
+private const val FAN_R = 60f
 private const val FAN_EDGE = 70
-private const val CAR_Y = 60f
+private const val CAR_Y = 62f
 private const val REV_LEFT = 30f
 private const val REV_RIGHT = 133f
 
-private fun skid(color: Color) = Brush.verticalGradient(listOf(color.copy(alpha = 0.33f), color.copy(alpha = 0f)), 76f, 100f)
+/** The most the car is turned; past it the game's angle means reversing. */
+private const val MAX_TURN = 120f
+/** The rear wheels of the drawn car, from its middle. */
+private const val REAR_X = 7.1f
+private const val REAR_Y = 9.8f
+/** Below this slip the tyres still grip and leave no rubber; from the second on the marks are at full strength. */
+private const val SKID_FROM = 6f
+private const val SKID_FULL = 20f
 
-private val NightSkid = skid(Color(0xFFCFD3D9))
+private fun skid(color: Color) = Brush.verticalGradient(listOf(color.copy(alpha = 0.5f), color.copy(alpha = 0f)), CAR_Y, 98f)
+
+private val NightSkid = skid(Color(0xFF8E949D))
 private val DaySkid = skid(Color(0xFF33363B))
-private val SkidStroke = Stroke(3f)
+private val SkidStroke = Stroke(1.5f)
 private val SkidPath = Path()
 
-/** "Drift": the car seen from above, turning with the slide under a fan of angles. */
+/**
+ * "Drift": the car seen from above. Up is where it travels, so the car turns with the
+ * slide, and the fan lights up on the side its nose points to.
+ */
 @Composable
 fun DriftDash(state: DashState, modifier: Modifier = Modifier) {
     Instrument(state, modifier, DriftFace, DriftLive) { v ->
         val type = rememberType()
-        // The car is recorded once; a slide only turns its layer.
-        Canvas(
-            Modifier.fillMaxSize().graphicsLayer {
-                val pivot = fieldPoint(size, FAN_X, CAR_Y)
-                transformOrigin = TransformOrigin(pivot.x / size.width.coerceAtLeast(1f), pivot.y / size.height.coerceAtLeast(1f))
-                rotationZ = -v.slip()
-            },
-        ) { onField(type) { translate(FAN_X, CAR_Y) { topCar() } } }
+        val turn = rememberTurn(v)
+        val turned = Modifier.graphicsLayer {
+            val pivot = fieldPoint(size, FAN_X, CAR_Y)
+            transformOrigin = TransformOrigin(pivot.x / size.width.coerceAtLeast(1f), pivot.y / size.height.coerceAtLeast(1f))
+            rotationZ = turn.value
+        }
+        val car = v.car
+        if (car != null) {
+            RealCar(car, { v.carLive }, FAN_X, CAR_Y, turn, turned)
+        } else {
+            // Under the car: the rubber lies on the road.
+            Canvas(Modifier.fillMaxSize()) { onField(type) { skidMarks(turn.value) } }
+            // The car is recorded once; a slide only turns its layer.
+            Canvas(Modifier.fillMaxSize().then(turned)) { onField(type) { translate(FAN_X, CAR_Y) { topCar() } } }
+        }
     }
 }
 
-/** The slip angle as far as the fan shows it. */
-private fun Reading.slip() = (driftSigned ?: 0f).coerceIn(-75f, 75f)
+/** Where the nose points, in degrees clockwise from the way the car travels. */
+private fun Reading.turn() = -(driftSigned ?: 0f).coerceIn(-MAX_TURN, MAX_TURN)
+
+/**
+ * [turn], followed almost at once during a slide. When the game stops giving an angle (too slow,
+ * or spun round) the car swings back to straight at a calmer pace.
+ */
+@Composable
+private fun rememberTurn(v: Reading): State<Float> {
+    val shown = remember(v) { Animatable(v.turn()) }
+    LaunchedEffect(shown) {
+        snapshotFlow { v.driftSigned }.collectLatest { slip ->
+            val stiffness = if (slip == null) Spring.StiffnessMediumLow else Spring.StiffnessHigh
+            shown.animateTo(v.turn(), spring(stiffness = stiffness, visibilityThreshold = 0.1f))
+        }
+    }
+    return shown.asState()
+}
 
 private fun Board.fanBlock(from: Int, color: Color) = arc(FAN_X, FAN_Y, FAN_R, 270.3f + from, 271.7f + from, 5f, color)
 
@@ -409,24 +450,23 @@ private val DriftFace: Sketch = { v, words ->
     for (x in floatArrayOf(7f, 133f)) line(x, 34f, x, 88f, 3.2f, Graphite.Track, round = true)
     textWithin(words.brake, 7f, 96f, 4.2f, Graphite.Muted, 1f, 18.5f)
     textWithin(words.gas, 133f, 96f, 4.2f, Graphite.Muted, 121.5f, 139f)
-    text(words.unitSmall, 34f, 77f, 4.8f, Graphite.Muted, room = 30f)
+    text(words.unitSmall, 30f, 77f, 4.8f, Graphite.Muted, room = 30f)
 }
 
 private val DriftLive: Sketch = { v, words ->
     val f = v.rpmFraction
     if (f > 0f) line(REV_LEFT, 5f, REV_LEFT + (REV_RIGHT - REV_LEFT) * f, 5f, 2.2f, if (v.overRev) Graphite.Red else Graphite.Text, round = true)
 
-    val slip = v.slip()
+    val turn = v.turn()
     for (d in 0 until FAN_EDGE step 2) {
-        if (d >= abs(slip)) break
+        if (d >= abs(turn)) break
         val color = if (d < 15) Graphite.Text else if (d < 45) Graphite.Amber else Graphite.Red
-        fanBlock(if (slip > 0f) d else -d - 2, color)
+        fanBlock(if (turn > 0f) d else -d - 2, color)
     }
-    if (v.drift != null) skidMarks(slip)
 
-    text(v.driftText, 106f, 88f, 17f, if (v.drift != null) Graphite.Amber else Graphite.Muted, heavy = true, room = 42f)
-    text(v.driftBest?.let { words.bestDrift(it) } ?: words.drift, 106f, 77f, 4.8f, Graphite.Muted, room = 40f)
-    text(v.speedText, 34f, 88f, 17f, Graphite.Text, heavy = true, room = 42f)
+    text(v.driftText, 110f, 88f, 17f, if (v.drift != null) Graphite.Amber else Graphite.Muted, heavy = true, room = 42f)
+    text(v.driftBest?.let { words.bestDrift(it) } ?: words.drift, 110f, 77f, 4.8f, Graphite.Muted, room = 40f)
+    text(v.speedText, 30f, 88f, 17f, Graphite.Text, heavy = true, room = 42f)
     text(v.gear, 16f, 13f, 15f * gearScale(v.gear), if (v.overRev) Graphite.Red else Graphite.Orange, heavy = true)
     pedal(7f, v.brake, Graphite.Red)
     pedal(133f, v.throttle, Graphite.Green)
@@ -436,19 +476,22 @@ private fun Board.pedal(x: Float, value: Float, color: Color) {
     if (value > 0.02f) line(x, 88f - 54f * value, x, 88f, 3.2f, color, round = true)
 }
 
-/** Two lines of rubber behind the rear wheels, bending the way the car slides. */
-private fun Board.skidMarks(slip: Float) {
-    val a = Math.toRadians(slip.toDouble())
+/** The rubber the rear tyres leave: back along the way the car came, with a slight bend to the inside of the corner. */
+private fun Board.skidMarks(turn: Float) {
+    val strength = ((abs(turn) - SKID_FROM) / (SKID_FULL - SKID_FROM)).coerceIn(0f, 1f)
+    if (strength == 0f) return
+    val a = Math.toRadians(turn.toDouble())
     val sin = sin(a).toFloat()
     val cos = cos(a).toFloat()
+    val bend = turn.coerceIn(-45f, 45f) * 0.12f
     SkidPath.rewind()
-    for (wheel in floatArrayOf(-6.5f, 6.5f)) {
-        val x = FAN_X + wheel * cos + 15f * sin
-        val y = CAR_Y - wheel * sin + 15f * cos
+    for (wheel in floatArrayOf(-REAR_X, REAR_X)) {
+        val x = FAN_X + wheel * cos - REAR_Y * sin
+        val y = CAR_Y + wheel * sin + REAR_Y * cos
         SkidPath.moveTo(x, y)
-        SkidPath.quadraticTo(x + slip * 0.1f, y + 16f, x + slip * 0.5f, y + 40f)
+        SkidPath.quadraticTo(x, (y + 98f) / 2f, x + bend, 98f)
     }
-    clipRect(14f, 10f, 126f, 98f) { drawPath(SkidPath, if (Graphite.isDark) NightSkid else DaySkid, style = SkidStroke) }
+    drawPath(SkidPath, if (Graphite.isDark) NightSkid else DaySkid, alpha = strength, style = SkidStroke)
 }
 
 // ==================== Telemetry ====================

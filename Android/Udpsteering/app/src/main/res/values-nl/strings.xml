@@ -311,6 +311,8 @@
     <string name="menu_pad_close">Terug naar rijden</string>
     <string name="mod_what_10">Bedien de menu\'s van het spel met de telefoon: pijlen, kiezen, terug en tabbladen</string>
     <string name="mod_what_12">Splitscreen: elke telefoon krijgt de meters van zijn eigen auto en toont de kleur van zijn speler</string>
+    <string name="mod_what_13">Drift-dashboard met je eigen auto van boven: lak, schade, lampen en bandenrook (mod 2.6)</string>
+    <string name="mod_what_14">Toetsen voor cruisecontrol en slow motion (mod 2.6)</string>
     <string name="mod_what_11">Meters, trillingen en driftmeter zonder OutGauge of MotionSim in het spel in te stellen</string>
     <string name="guide_stream_mod">Heb je de RemoteControlPro-mod (2.5 of nieuwer)? Dan werkt dit vanzelf, ook in splitscreen, en kun je deze stappen overslaan. Ze zijn bedoeld voor spelen zonder de mod.</string>
     <string name="mod_key_walk">Lopen</string>

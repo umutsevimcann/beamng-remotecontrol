@@ -311,6 +311,8 @@
     <string name="menu_pad_close">Retour à la conduite</string>
     <string name="mod_what_10">Pilotez les menus du jeu depuis le téléphone : flèches, valider, retour et onglets</string>
     <string name="mod_what_12">Écran partagé : chaque téléphone reçoit les compteurs de sa propre voiture et affiche la couleur de son joueur</string>
+    <string name="mod_what_13">Tableau de bord Drift avec votre propre voiture vue du dessus : peinture, dégâts, feux et fumée des pneus (mod 2.6)</string>
+    <string name="mod_what_14">Touches régulateur de vitesse et ralenti (mod 2.6)</string>
     <string name="mod_what_11">Compteurs, vibrations et mesure du drift sans régler OutGauge ni MotionSim dans le jeu</string>
     <string name="guide_stream_mod">Vous avez le mod RemoteControlPro (2.5 ou plus récent) ? Alors cela fonctionne tout seul, aussi en écran partagé, et vous pouvez sauter ces étapes. Elles servent à jouer sans le mod.</string>
     <string name="mod_key_walk">Marche</string>

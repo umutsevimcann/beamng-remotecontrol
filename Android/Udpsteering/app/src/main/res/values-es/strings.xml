@@ -311,6 +311,8 @@
     <string name="menu_pad_close">Volver a conducir</string>
     <string name="mod_what_10">Maneja los menús del juego desde el móvil: flechas, seleccionar, atrás y pestañas</string>
     <string name="mod_what_12">Pantalla dividida: cada móvil recibe los indicadores de su propio coche y muestra el color de su jugador</string>
+    <string name="mod_what_13">Panel Drift con tu propio coche visto desde arriba: su pintura, daños, luces y humo de los neumáticos (mod 2.6)</string>
+    <string name="mod_what_14">Teclas de control de crucero y cámara lenta (mod 2.6)</string>
     <string name="mod_what_11">Indicadores, vibración y medidor de drift sin configurar OutGauge ni MotionSim en el juego</string>
     <string name="guide_stream_mod">¿Tienes el mod RemoteControlPro (2.5 o más reciente)? Entonces esto funciona solo, también en pantalla dividida, y puedes saltarte estos pasos. Son para jugar sin el mod.</string>
     <string name="mod_key_walk">Caminar</string>

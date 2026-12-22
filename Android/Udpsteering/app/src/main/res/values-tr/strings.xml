@@ -311,6 +311,8 @@
     <string name="menu_pad_close">Sürüşe dön</string>
     <string name="mod_what_10">Oyunun menülerini telefondan yönet: yön tuşları, seç, geri ve sekmeler</string>
     <string name="mod_what_12">Bölünmüş ekran: her telefon kendi arabasının göstergelerini alır ve oyuncusunun rengini gösterir</string>
+    <string name="mod_what_13">Drift göstergesinde kendi arabanın üstten görünüşü: boyası, hasarı, lambaları ve lastik dumanı (mod 2.6)</string>
+    <string name="mod_what_14">Hız sabitleyici ve ağır çekim tuşları (mod 2.6)</string>
     <string name="mod_what_11">Oyunda OutGauge veya MotionSim ayarlamadan göstergeler, titreşim ve drift metre</string>
     <string name="guide_stream_mod">RemoteControlPro modu (2.5 ve üstü) sende var mı? O zaman bu kendiliğinden çalışır, bölünmüş ekranda da; aşağıdaki adımları atlayabilirsin. Adımlar modsuz oynamak içindir.</string>
     <string name="mod_key_walk">Yürü</string>

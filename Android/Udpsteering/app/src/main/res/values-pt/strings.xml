@@ -311,6 +311,8 @@
     <string name="menu_pad_close">Voltar a dirigir</string>
     <string name="mod_what_10">Controle os menus do jogo pelo celular: setas, selecionar, voltar e abas</string>
     <string name="mod_what_12">Tela dividida: cada celular recebe o painel do próprio carro e mostra a cor do seu jogador</string>
+    <string name="mod_what_13">Painel Drift com o seu próprio carro visto de cima: pintura, danos, luzes e fumaça dos pneus (mod 2.6)</string>
+    <string name="mod_what_14">Teclas de controle de cruzeiro e câmera lenta (mod 2.6)</string>
     <string name="mod_what_11">Painel, vibração e medidor de drift sem configurar OutGauge ou MotionSim no jogo</string>
     <string name="guide_stream_mod">Tem o mod RemoteControlPro (2.5 ou mais novo)? Então isto funciona sozinho, também em tela dividida, e você pode pular estes passos. Eles são para jogar sem o mod.</string>
     <string name="mod_key_walk">Andar</string>
