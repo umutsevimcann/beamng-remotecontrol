@@ -22,8 +22,8 @@ android {
         applicationId 'com.beamng.remotecontrol'
         minSdk 21
         targetSdk 35
-        versionCode 18
-        versionName '3.0.7'
+        versionCode 19
+        versionName '3.0.8'
     }
 
     signingConfigs {
@@ -79,6 +79,7 @@ android {
             maxHeapSize = '2g'
             if (project.hasProperty('screens')) {
                 systemProperty 'screens', project.property('screens')
+                systemProperty 'carPicture', project.findProperty('carPicture') ?: ''
                 outputs.upToDateWhen { false }
             } else {
                 filter.excludeTestsMatching '*ScreenshotTest'

@@ -14,13 +14,14 @@ A modernized, actively maintained fork of the archived official Remote Control
 app, rewritten in 100% Kotlin and Jetpack Compose for modern Android phones and
 BeamNG.drive v0.40+.
 
-➡️ **[Download the latest APK (v3.0.7)](https://github.com/umutsevimcann/beamng-remotecontrol/releases/latest)** · **[BeamNG Forum Thread](https://www.beamng.com/threads/108007/)** · Android 5.0+ (minSdk 21)
+➡️ **[Download the latest APK (v3.0.8)](https://github.com/umutsevimcann/beamng-remotecontrol/releases/latest)** · **[BeamNG Forum Thread](https://www.beamng.com/threads/108007/)** · Android 5.0+ (minSdk 21)
 
 https://github.com/user-attachments/assets/907fce23-bb84-4afc-a005-b18feb657afe
 
 <details>
-<summary><b>Version history (v3.0 → v3.0.7)</b></summary>
+<summary><b>Version history (v3.0 → v3.0.8)</b></summary>
 
+* **v3.0.8 (mod 2.6):** New look after the game's own menus, the Cabin dashboard, your own car from above on the Drift dashboard, rendered wheels with six pedal sets and seven shifters, play over a USB cable, drive presets, cruise control and slow motion keys, and 11 more languages (20 in all). The drift angle and the G meter now match the game.
 * **v3.0.7 (mod 2.5):** Full split-screen support (each phone gets its own car's gauges, vibration, drift meter and player colour border), zero-setup gauges with the mod, resizable on-screen wheel (60–100%), Overpass typography & `#FF6600` BeamNG orange accents, and persistent in-app language on Android 12 and below.
 * **v3.0.6 (mod 2.4):** Menu control from the phone (D-pad, OK, back, tabs) and paged key row.
 * **v3.0.5 (mod 2.3):** Walking screen on foot (stick, drag/gyro look, jump, crouch, interact, zoom), finer haptics and layout choices.
@@ -113,15 +114,21 @@ https://github.com/user-attachments/assets/77b22b10-aeb1-48f3-8e72-13b49a472fa5
 
 * **Auto-Connect** — camera-free pairing over Wi-Fi; no QR needed, works on any
   phone (scanning the QR or entering the code by hand are still available).
+* **USB cable** — play without Wi-Fi: turn on USB tethering and the app finds the
+  PC through the cable. See [Play over a USB cable](#play-over-a-usb-cable).
 * **Steering, throttle & brake** from the phone — tilt the phone, turn an on-screen
   wheel, or use arrow keys. Steering is linear: the app cancels the game's own
   steering curve, so a small turn is a small turn.
 * **Nine dashboard designs** — Modern, Classic, Race, Minimal, Retro (LCD
-  digits), Cockpit (aircraft tapes), Drift (the car from above), Telemetry
+  digits), Cockpit (aircraft tapes), Drift (your own car from above, with its lamps and tyre smoke; mod 2.6+), Telemetry
   (a rolling graph) and Cabin (real dials in a leather dashboard) — plus light, dark and follow-the-system themes, and a
   mirrored layout for left-handers.
 * **Eight steering wheels** — Sport, GT, Formula, Classic, Drift, Truck, Yoke
   and Retro, with a **resizable on-screen wheel (60%–100%)** to fit your thumb.
+* **Six pedal sets and seven shifters** — chosen on their own or matched to the
+  wheel. Shifters need the mod.
+* **Drive presets** — Daily, Drift, Race and Off-road set dashboard, wheel, pedals,
+  shifter and keys with one tap.
 * **Split-screen multiplayer (BeamNG.drive 0.40+, mod 2.5)** — connect multiple
   phones and assign each to a player; every phone drives its own car, gets its
   own live gauges, vibration and drift meter, and shows its player's colour.
@@ -130,7 +137,8 @@ https://github.com/user-attachments/assets/77b22b10-aeb1-48f3-8e72-13b49a472fa5
   both, every mod key switched on or off on its own.
 * **RemoteControlPro mod (optional)** — pairs in about a second with no code, and
   adds shift up/down, handbrake, horn, headlights, fog lights, turn signals,
-  hazards and recover, analog pedals, force-feedback steering, keys for drive
+  hazards and recover, analog pedals, force-feedback steering, cruise control,
+  slow motion, keys for drive
   mode / ESC, 4WD, low range, diff lock, nitrous, doors, camera, gearbox mode,
   reset, pause, map and interact, a rev counter and steering wheel that match
   the car you are driving, and a **walking screen** on foot. See [The optional mod](#the-optional-mod-remotecontrolpro).
@@ -140,7 +148,9 @@ https://github.com/user-attachments/assets/77b22b10-aeb1-48f3-8e72-13b49a472fa5
   turbo boost (auto-shown on turbo cars), and real dashboard warning lights
   (turn signals, high beam, handbrake, ABS, TC, oil, battery).
 * **Drift meter** — live slip angle above the speedometer plus a session record
-  (uses the game's MotionSim stream).
+  (uses the game's MotionSim stream). With mod 2.6 the Drift dashboard shows the
+  car you are driving from above, in its own paint and with its damage: the lamps
+  light up as in the game and smoke rises from the tyres that slide.
 * **0-100 timer** — optional; times launches from standstill and keeps your best.
 * **Dashboard-only mode** — hide the controls and use the phone as a pure gauge
   cluster (great with a wheel/keyboard).
@@ -151,9 +161,10 @@ https://github.com/user-attachments/assets/77b22b10-aeb1-48f3-8e72-13b49a472fa5
   being backgrounded.
 * **In-app Setup Guide** — a personalized how-to that shows *your* phone's IP and
   the exact ports, so nothing gets mistyped into the game.
-* **Languages** — English, Türkçe, Deutsch, Русский, Українська, Polski, Français,
-  Português (BR) and Español, switched in the app. (The six newest are unreviewed
-  by native speakers — corrections are welcome.)
+* **20 languages** — English, Türkçe, Deutsch, Русский, Українська, Polski, Français,
+  Português (BR), Español, 简体中文, 繁體中文, 日本語, 한국어, Italiano, Nederlands,
+  Čeština, Magyar, Bahasa Indonesia, Tiếng Việt and العربية, switched in the app.
+  Most are not reviewed by native speakers. Corrections are welcome.
 
 ## Setup Guide (for players)
 
@@ -176,6 +187,16 @@ https://github.com/user-attachments/assets/77b22b10-aeb1-48f3-8e72-13b49a472fa5
 > Prefer scanning? **SCAN QR CODE** and **READ QR FROM A PHOTO** are still there,
 > and you can type the 5-digit code by hand. The in-app Setup Guide explains each
 > method, including where to find that code.
+
+#### Play over a USB cable
+
+1. Connect the phone to the PC with a cable that carries data.
+2. On the phone, turn on **USB tethering** (in the hotspot settings).
+3. Tap **Connect via USB** in the app. The button appears while the cable is in use.
+
+> To have USB tethering turn on by itself with every cable, set **Default USB
+> configuration** to **USB tethering** in Android's Developer options, on phones
+> that have this setting. If the phone's Wi-Fi is off, the PC may use its mobile data.
 
 ### 2. Live dashboard (optional — speed / RPM / gear / lights)
 
@@ -212,6 +233,8 @@ remote cannot:
 | Let go of the on-screen wheel and it returns by estimate | The car turns it with the game's own force feedback, as on a wheel set |
 | — | Drive mode / ESC, 4WD, low range, diff lock, nitrous, doors (shown only on cars that have them) |
 | — | Camera, automatic/manual gearbox, reset, pause, big map, interact (start missions and jobs) |
+| — | Cruise control and slow motion (mod 2.6) |
+| The Drift dashboard shows a drawn grey car | It shows your own car from above, with its paint, damage, lamps and tyre smoke (mod 2.6) |
 | — | Drag the gauges to look around from the car |
 | — | **Menu control**: open the game's menu and steer it from the phone like a gamepad (D-pad, select, back, tabs) |
 | — | **Walking screen**: get out and walk with a stick, drag (or turn the phone) to look, jump, crouch, zoom, get back in |
@@ -230,7 +253,10 @@ The mod follows BeamNG's modding rules: it replaces no game file, runs next to t
 stock phone remote on its own UDP port (4450) with its own input device, and is
 removed by deleting the zip. From 2.5 it also sends each phone the gauges and
 motion data of its own car, in the game's own OutGauge and MotionSim formats, unless
-the game already sends them to that phone (set up as in steps 2 and 3).
+the game already sends them to that phone (set up as in steps 2 and 3). From 2.6 your
+game takes the picture for the Drift dashboard itself. It pauses for about 0.05 s each
+time: for a new car, after a crash or a repair, and only while a phone shows that
+dashboard.
 Source: [`BeamNG-Mod/`](BeamNG-Mod/).
 
 #### Split screen (BeamNG.drive 0.40+, mod 2.5)
@@ -330,18 +356,25 @@ All communication is UDP on the local network.
   8 recover, 9 reset, 10 drive mode/ESC, 11 4WD, 12 low range, 13 diff lock,
   14 nitrous, 15 nitrous hold, 16 doors open, 17 doors close, 18 camera,
   19 gearbox mode, 20 pause, 21 big map, 22 walking mode, 23 interact,
-  24 zoom on foot; bit 31 is a flag, "nobody holds the on-screen
+  24 zoom on foot, 25 slow motion, 26 cruise control; bit 31 is a flag, "nobody holds the on-screen
   wheel"). On foot the mod reads the same axes as walking: forward = throttle −
   brake, sideways = steering, handbrake = sprint, shift up = jump, shift down =
   crouch. The mod sends back
   `RCPV|<maxRpm>|<steeringLockDeg>|<vehicle>|<features>` about twice a second
-  (features: 1 drive modes/ESC, 2 4WD, 4 nitrous) and, while the wheel is
-  free, `RCPS|<angle>` about 30 times a second: the angle its force feedback
+  (features: 1 drive modes/ESC, 2 4WD, 4 nitrous, 8 cruise control on) and, while
+  the wheel is free, `RCPS|<angle>` about 60 times a second: the angle its force feedback
   has turned the wheel to. The hello may end with `|<wheelReturn%>` (20..200).
   `RCPW|1` / `RCPW|0` says the player got out of the car / back in; the
   phone swaps screens on it. `RCPP|<n>|<#rrggbb>|<name>` (mod 2.5) is the
   split-screen player the phone drives, in the game's colour for that player;
   `RCPP|0` outside split screen.
+* **Picture of the car (mod 2.6):** a hello that ends with `|<wheelReturn%>|1` asks for
+  it. The mod offers `RCPI|<id>|<bytes>|<side in cm>|<wheels>|<lamps>` (`RCPI|0` =
+  none), the phone asks for pieces with `RCPG|<id>|<first>|<count>`, each comes as
+  `RCPB`, uint32 id, uint16 index and up to 1024 bytes of a PNG. The car sends
+  `RCPL|<id>|<lamps>|<wheels>`: how bright each lamp is and how much each tyre smokes.
+  The header of [`main.lua`](BeamNG-Mod/lua/ge/extensions/remotecontrolpro/main.lua)
+  has the details.
 * **Telemetry (game → app, port 4445):** the standard 96-byte OutGauge struct,
   sent by BeamNG's built-in `protocols_outgauge` (Options → Advanced → Protocols),
   or from mod 2.5 by the mod itself, from the phone's own car, in the same format.
