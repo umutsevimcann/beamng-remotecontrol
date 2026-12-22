@@ -175,6 +175,7 @@ object ModProtocol {
     }
 
     /** Steering centred, everything released, no buttons — sent when the drive screen pauses. */
+    /** Touches nothing in the game, not even the released wheel: see [FLAG_WHEEL_FREE]. */
     fun neutral(): ByteArray = control(0f, 0f, 0f, 0f, 0f, 0)
 
     fun parseVehicleInfo(message: String): VehicleInfo? {

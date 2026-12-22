@@ -270,7 +270,7 @@ class MainActivity : AppCompatActivity() {
         setContent {
             RemoteTheme(forceDark = dashLayout == DashLayout.CABIN) {
               Box(Modifier.fillMaxSize()) {
-                if (modLinked && menuPad) {
+                if (modLinked && menuPad && !dashboardOnly) {
                     MenuPad(
                         connected = telemetry.connected,
                         onMenu = { bit, pressed ->
@@ -380,7 +380,7 @@ class MainActivity : AppCompatActivity() {
                         if (SystemClock.elapsedRealtime() - gameWheelAngleMs < GAME_WHEEL_FRESH_MS) gameWheelAngle else null
                     },
                     wheelGameTurnsIt = { modHasWheelFeedback && wheelFeedbackWanted },
-                    onLookDrag = if (lookDrag && modHasMapKey) {
+                    onLookDrag = if (lookDrag && modHasMapKey && !dashboardOnly) {
                         { dx, dy -> addLook(dx * LOOK_UNITS_PER_DP * walkLookSpeed, dy * LOOK_UNITS_PER_DP * walkLookSpeed) }
                     } else {
                         null
@@ -448,6 +448,11 @@ class MainActivity : AppCompatActivity() {
 
         metricUnits = settingsManager.useMetricUnits()
         dashboardOnly = settingsManager.isDashboardOnly
+        if (dashboardOnly) {
+            // Or it would grab the car again when the controls come back.
+            handbrakeOn = false
+            handbrakeValue = 0f
+        }
         controlType = settingsManager.controlType
         perfTimer = settingsManager.isPerfTimerEnabled
         showGForce = settingsManager.showGForce
@@ -766,7 +771,11 @@ class MainActivity : AppCompatActivity() {
                                     socket.send(DatagramPacket(hello, hello.size, host, Ports.MOD))
                                 }
                                 // The mod's inputmap is linear (linearity 1): no SteeringCurve here.
-                                val buffer = if (walkingNow) {
+                                val buffer = if (dashboardOnly) {
+                                    // A display only: whatever is touched here, the car, the camera
+                                    // and the menus belong to the devices on the PC.
+                                    ModProtocol.neutral()
+                                } else if (walkingNow) {
                                     // On foot the stick walks; the mod reads it from the same axes.
                                     val w = ModProtocol.walkAxes(stickX, stickY, stickSprint || sprintKey)
                                     val look = synchronized(lookLock) {

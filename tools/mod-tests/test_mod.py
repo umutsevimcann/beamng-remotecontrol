@@ -272,6 +272,33 @@ class ReleasedWheelTest(unittest.TestCase):
         self.assertTrue(45 <= vehicle.eval("sent") <= 65, vehicle.eval("sent"))
 
 
+class SteeringOwnerTest(unittest.TestCase):
+    """While the virtual wheel is on, the game ignores the keyboard and every other wheel."""
+
+    def test_a_phone_that_only_shows_gauges_leaves_the_steering_alone(self):
+        game = Game()
+        car = game.car(7, 0)
+        game.connect()
+        for _ in range(50):
+            game.send()
+        self.assertEqual([], game.queued(car, b"enableVirtualWheel(true"))
+
+    def test_a_new_drive_screen_gives_the_steering_back(self):
+        game = Game()
+        car = game.car(7, 0)
+        game.connect()
+        game.send(buttons=1 << 31)
+        self.assertEqual(1, len(game.queued(car, b"enableVirtualWheel(true")))
+        for _ in range(5):
+            game.packet(control(), port=5001)
+            game.frame()
+        self.assertEqual(1, len(game.queued(car, b"enableVirtualWheel(false")))
+        self.assertEqual(1, len(game.queued(car, b"enableVirtualWheel(true")))
+        game.packet(control(buttons=1 << 31), port=5001)
+        game.frame()
+        self.assertEqual(2, len(game.queued(car, b"enableVirtualWheel(true")))
+
+
 class DoorsTest(unittest.TestCase):
     def test_doors_open_on_the_phones_own_car(self):
         game = Game()

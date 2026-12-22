@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -148,17 +149,6 @@ fun DriveScreen(
                 verticalArrangement = Arrangement.spacedBy(u * 2.2f),
             ) {
                 WarningRow(telemetry, u, Modifier.fillMaxWidth().height(u * 7))
-                val look = onLookDrag
-                val lookModifier = if (look == null) Modifier else Modifier.pointerInput(Unit) {
-                    val density = this.density
-                    detectDragGestures { change, drag ->
-                        change.consume()
-                        look(drag.x / density, drag.y / density)
-                    }
-                }
-                val dashTapModifier = if (onNextDash == null) Modifier else Modifier.pointerInput(onNextDash) {
-                    detectTapGestures(onDoubleTap = { onNextDash() })
-                }
                 Row(
                     Modifier.fillMaxWidth().weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(u * 2f),
@@ -168,7 +158,7 @@ fun DriveScreen(
                         layout,
                         DashState(telemetry, metricUnits, perfTimerEnabled, telemetry.rpmScale),
                         u,
-                        Modifier.weight(1f).fillMaxHeight().then(lookModifier).then(dashTapModifier),
+                        Modifier.weight(1f).fillMaxHeight().gaugeTouch(onLookDrag, onNextDash),
                     )
                     if (showGForce && telemetry.hasMotion) {
                         GForceMeter(telemetry.gLat, telemetry.gLong, telemetry.gPeak, u) { telemetry.gPeak = 0f }
@@ -325,3 +315,23 @@ fun DriveScreen(
 @Composable
 internal fun SettingsGear(u: Dp, onClick: () -> Unit, modifier: Modifier) =
     GearButton(u * 11, onClick, modifier.padding(end = u * 1.5f, top = u * 0.8f))
+
+/**
+ * Touch on the gauges: a drag looks around ([onLook], in dp), a double tap shows the next
+ * dashboard. Drags are watched even with nothing to look at: a tap counts wherever the finger
+ * comes up, so two quick swipes would otherwise pass for a double tap.
+ */
+@Composable
+internal fun Modifier.gaugeTouch(onLook: ((Float, Float) -> Unit)?, onDoubleTap: (() -> Unit)?): Modifier {
+    val look by rememberUpdatedState(onLook)
+    val next by rememberUpdatedState(onDoubleTap)
+    return pointerInput(Unit) {
+        val density = this.density
+        detectDragGestures { change, drag ->
+            change.consume()
+            look?.invoke(drag.x / density, drag.y / density)
+        }
+    }.pointerInput(Unit) {
+        detectTapGestures(onDoubleTap = { next?.invoke() })
+    }
+}

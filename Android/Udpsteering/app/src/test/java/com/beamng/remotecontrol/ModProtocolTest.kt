@@ -18,6 +18,14 @@ class ModProtocolTest {
         assertEquals("RCP?|1|a_b_c", String(ModProtocol.hello("a|b\nc")))
     }
 
+    /** All a phone sends that only shows gauges; the wheel flag alone would lock the PC's steering. */
+    @Test
+    fun neutral_touchesNothing() {
+        val packet = ModProtocol.neutral()
+        assertEquals(ModProtocol.CONTROL_SIZE, packet.size)
+        assertArrayEquals(ByteArray(packet.size - 4), packet.copyOfRange(4, packet.size))
+    }
+
     @Test
     fun helloReply_isParsed() {
         val info = ModProtocol.parseHelloReply("RCP!|1|UMUT-PC|2.0.0")

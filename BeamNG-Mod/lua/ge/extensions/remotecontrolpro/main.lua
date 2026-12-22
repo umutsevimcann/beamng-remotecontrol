@@ -410,9 +410,14 @@ local function sendPieces(phone, data)
   end
 end
 
--- Every drive screen opens a socket of its own and starts without a picture.
+-- Every drive screen opens a socket of its own and starts without a picture. It may also
+-- be a pure display after one with a wheel: the steering goes back to the game's own devices.
 local function setPort(phone, port)
-  if phone.port ~= port then phone.pictureDone = nil end
+  if phone.port ~= port then
+    phone.pictureDone = nil
+    phone.wheelWanted = nil
+    wheelOff(phone)
+  end
   phone.port = port
 end
 
