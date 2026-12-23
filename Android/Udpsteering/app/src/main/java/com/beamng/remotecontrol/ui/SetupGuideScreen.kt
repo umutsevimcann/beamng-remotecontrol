@@ -9,15 +9,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import com.beamng.remotecontrol.R
+import com.beamng.remotecontrol.input.hasOnlyAccelerometer
 import com.beamng.remotecontrol.protocol.Ports
 import com.beamng.remotecontrol.ui.settings.MOD_FEATURES
 import com.beamng.remotecontrol.ui.settings.MOD_INSTALL_STEPS
@@ -35,6 +38,8 @@ enum class GuideChapter { CONNECT, DASHBOARD, DRIFT, MOD, TROUBLE }
  */
 @Composable
 fun SetupGuideScreen(phoneIp: String?, onBack: () -> Unit, initialChapter: GuideChapter = GuideChapter.CONNECT) {
+    val context = LocalContext.current
+    val noGyroscope = remember { hasOnlyAccelerometer(context) }
     var chapter by rememberSaveable { mutableStateOf(initialChapter) }
     val tabs = listOf(
         PageTab(GuideChapter.CONNECT, GameIcon.LINK, stringResource(R.string.guide_tab_connect)),
@@ -55,7 +60,7 @@ fun SetupGuideScreen(phoneIp: String?, onBack: () -> Unit, initialChapter: Guide
                 R.string.guide_drift_s1, R.string.guide_drift_s2, R.string.guide_drift_s3,
             )
             GuideChapter.MOD -> ModChapter(u)
-            GuideChapter.TROUBLE -> TroubleChapter(u)
+            GuideChapter.TROUBLE -> TroubleChapter(u, noGyroscope)
         }
     }
 }
@@ -126,9 +131,11 @@ private fun ModChapter(u: Dp) {
 }
 
 @Composable
-private fun TroubleChapter(u: Dp) {
+internal fun TroubleChapter(u: Dp, noGyroscope: Boolean) {
     SectionTitle(stringResource(R.string.guide_trouble_title), u)
-    val items = listOf(
+    val items = listOfNotNull(
+        // Its answer is a setting that other phones do not have.
+        R.string.guide_trouble_tilt.takeIf { noGyroscope },
         R.string.guide_trouble_9, R.string.guide_trouble_10, R.string.guide_trouble_7, R.string.guide_trouble_8,
         R.string.guide_trouble_1, R.string.guide_trouble_2, R.string.guide_trouble_3,
         R.string.guide_trouble_4, R.string.guide_trouble_5, R.string.guide_trouble_6,

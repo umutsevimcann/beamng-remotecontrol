@@ -48,6 +48,9 @@ import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.feedback.HapticEngine
 import com.beamng.remotecontrol.input.GyroLook
 import com.beamng.remotecontrol.input.GyroLookSmoother
+import com.beamng.remotecontrol.input.TiltLook
+import com.beamng.remotecontrol.input.hasOnlyAccelerometer
+import com.beamng.remotecontrol.input.sidewaysDegrees
 import com.beamng.remotecontrol.protocol.MotionPacket
 import com.beamng.remotecontrol.protocol.SelfAlign
 import com.beamng.remotecontrol.protocol.Ports
@@ -181,6 +184,8 @@ class MainActivity : AppCompatActivity() {
     private var walkGyroSpeed = 1f
     private var walkGyroSmoothing = 0.35f
     private val gyroSmoother = GyroLookSmoother()
+    private val tiltLook = TiltLook()
+    private var tiltGap = 0f
     // Aim by turning the phone on foot: gravity says which way is up.
     private val gravityNow = FloatArray(3)
     private var lastGyroNs = 0L
@@ -478,6 +483,8 @@ class MainActivity : AppCompatActivity() {
         walkGyroSpeed = settingsManager.walkGyroSpeed
         walkGyroSmoothing = settingsManager.walkGyroSmoothing
         gyroSmoother.reset()
+        tiltLook.reset()
+        tiltGap = settingsManager.tiltSensorGap
         setGyroAim(walkGyroAim && modLinked)
         walkLookSpeed = settingsManager.walkLookSpeed
         wheelFeedbackWanted = wheelSelfAlign && controlType == SettingsManager.CONTROL_SLIDER
@@ -953,6 +960,14 @@ class MainActivity : AppCompatActivity() {
                     val (x, y) = gyroSmoother.filter(rawX, rawY, walkGyroSmoothing)
                     addLook(x, y)
                 }
+                // Only registered on a phone without a gyroscope.
+                Sensor.TYPE_ACCELEROMETER -> {
+                    if (!walkingNow) return tiltLook.reset()
+                    @Suppress("DEPRECATION")
+                    val rotation = windowManager.defaultDisplay.rotation
+                    val degrees = sidewaysDegrees(rotation, event.values[0], event.values[1], event.values[2]) ?: return
+                    addLook(tiltLook.turn(degrees, event.timestamp, tiltGap, walkGyroSpeed), 0f)
+                }
             }
         }
 
@@ -961,7 +976,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun setGyroAim(on: Boolean) {
         val sm = getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        if (on && !gyroListening) {
+        if (on && !gyroListening && hasOnlyAccelerometer(this)) {
+            val accelerometer = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
+            sm.registerListener(gyroAimListener, accelerometer, SensorManager.SENSOR_DELAY_GAME)
+            gyroListening = true
+        } else if (on && !gyroListening) {
             val gyro = sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE) ?: return
             val gravity = sm.getDefaultSensor(Sensor.TYPE_GRAVITY) ?: return
             lastGyroNs = 0L

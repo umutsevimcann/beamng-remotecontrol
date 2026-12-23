@@ -57,6 +57,31 @@ class SettingsManager private constructor(context: Context) {
             .let { if (it.isFinite()) it.coerceIn(0f, 0.9f) else DEFAULT_STEERING_SMOOTHING }
         set(v) = prefs.edit().putFloat(KEY_STEERING_SMOOTHING, v.coerceIn(0f, 0.9f)).apply()
 
+    /** Tilt in degrees that this phone's accelerometer hides, learned while driving; 0 = none. */
+    var tiltSensorGap: Float
+        get() = prefs.getFloat(KEY_TILT_SENSOR_GAP, 0f).let { if (it.isFinite()) it.coerceIn(0f, 12f) else 0f }
+        set(v) = prefs.edit().putFloat(KEY_TILT_SENSOR_GAP, v).apply()
+
+    /**
+     * Phones without a gyroscope: fit [steeringSmoothing] to the sensor after each drive.
+     * Off from the start for a player who already chose a smoothing by hand.
+     */
+    var isTiltAutoLearn: Boolean
+        get() = prefs.getBoolean(KEY_TILT_AUTO_LEARN, !prefs.contains(KEY_STEERING_SMOOTHING))
+        set(on) = prefs.edit().putBoolean(KEY_TILT_AUTO_LEARN, on).apply()
+
+    /** A smoothing found by the app: unlike one set by hand it leaves [isTiltAutoLearn] on. */
+    fun setLearnedSmoothing(value: Float) {
+        val auto = isTiltAutoLearn
+        steeringSmoothing = value
+        isTiltAutoLearn = auto
+    }
+
+    /** The question how to set up a phone without a gyroscope was answered. */
+    var isTiltIntroSeen: Boolean
+        get() = prefs.getBoolean(KEY_TILT_INTRO_SEEN, false)
+        set(seen) = prefs.edit().putBoolean(KEY_TILT_INTRO_SEEN, seen).apply()
+
     // ==================== G-FORCE METER ====================
 
     var showGForce: Boolean
@@ -351,6 +376,9 @@ class SettingsManager private constructor(context: Context) {
         get() = prefs.getString(KEY_LAST_MOD_VERSION, "") ?: ""
         set(v) = prefs.edit().putString(KEY_LAST_MOD_VERSION, v).apply()
 
+    /** Forgets everything: each setting reads its default again and no PC is saved. */
+    fun resetAll() = prefs.edit().clear().apply()
+
     // ==================== NETWORK ====================
 
     var lastIP: String
@@ -374,6 +402,9 @@ class SettingsManager private constructor(context: Context) {
         const val KEY_LAST_IP = "last_ip"
         const val KEY_USB_AUTO_CONNECT = "usb_auto_connect"
         const val KEY_DEAD_ZONE = "dead_zone"
+        const val KEY_TILT_SENSOR_GAP = "tilt_sensor_gap"
+        const val KEY_TILT_AUTO_LEARN = "tilt_auto_learn"
+        const val KEY_TILT_INTRO_SEEN = "tilt_intro_seen"
         const val KEY_STEERING_SMOOTHING = "steering_smoothing"
         const val KEY_SHOW_GFORCE = "show_gforce"
         const val KEY_DASHBOARD_ONLY = "dashboard_only"

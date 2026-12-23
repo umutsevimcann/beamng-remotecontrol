@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -20,13 +21,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.beamng.remotecontrol.R
+import com.beamng.remotecontrol.input.hasOnlyAccelerometer
 import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.ui.BodyText
+import com.beamng.remotecontrol.ui.ButtonLook
 import com.beamng.remotecontrol.ui.ControlPicture
+import com.beamng.remotecontrol.ui.GameButton
 import com.beamng.remotecontrol.ui.GameIcon
 import com.beamng.remotecontrol.ui.PageTab
 import com.beamng.remotecontrol.ui.PagesScreen
@@ -54,6 +59,14 @@ fun SettingsScreen(
     settings: SettingsManager, onBack: () -> Unit, onSetupGuide: () -> Unit,
     initialSection: SettingsSection = SettingsSection.DRIVING,
 ) {
+    val context = LocalContext.current
+    // Everything about learning the phone hangs on this: with a gyroscope none of it exists.
+    val noGyroscope = remember { hasOnlyAccelerometer(context) }
+    var learning by rememberSaveable { mutableStateOf(false) }
+    if (noGyroscope && learning) {
+        TiltWizard(settings) { learning = false }
+        return
+    }
     var section by rememberSaveable { mutableStateOf(initialSection) }
     val tabs = listOf(
         PageTab(SettingsSection.DRIVING, GameIcon.WHEEL, stringResource(R.string.settings_sec_driving)),
@@ -65,12 +78,12 @@ fun SettingsScreen(
     )
     PagesScreen(stringResource(R.string.settings_heading), onBack, tabs, section, { section = it }) { u ->
         when (section) {
-            SettingsSection.DRIVING -> DrivingSection(settings, u)
+            SettingsSection.DRIVING -> DrivingSection(settings, u, noGyroscope) { learning = true }
             SettingsSection.DASHBOARD -> DashboardSection(settings, u)
             SettingsSection.FEEDBACK -> FeedbackSection(settings, u)
             SettingsSection.MOD -> ModSection(settings, u)
-            SettingsSection.WALK -> WalkSection(settings, u)
-            SettingsSection.GENERAL -> GeneralSection(settings, u, onSetupGuide)
+            SettingsSection.WALK -> WalkSection(settings, u, noGyroscope)
+            SettingsSection.GENERAL -> GeneralSection(settings, u, onSetupGuide, onReset = onBack)
         }
     }
 }
@@ -79,7 +92,7 @@ fun SettingsScreen(
 internal fun percent(value: Float): String = stringResource(R.string.percent_value, value.roundToInt())
 
 @Composable
-private fun DrivingSection(settings: SettingsManager, u: Dp) {
+private fun DrivingSection(settings: SettingsManager, u: Dp, noGyroscope: Boolean, onLearn: () -> Unit) {
     var presetTick by remember { mutableIntStateOf(0) }
     // Read back from the settings, so the highlight goes out when one of them is changed by hand.
     var activePreset by remember { mutableStateOf(DrivePreset.active(settings.presetSetup)) }
@@ -106,11 +119,11 @@ private fun DrivingSection(settings: SettingsManager, u: Dp) {
         }
     }
     // A preset writes several of the settings below: they are read again after it.
-    key(presetTick) { DrivingControls(settings, u) }
+    key(presetTick) { DrivingControls(settings, u, noGyroscope, onLearn) }
 }
 
 @Composable
-internal fun DrivingControls(settings: SettingsManager, u: Dp) {
+internal fun DrivingControls(settings: SettingsManager, u: Dp, noGyroscope: Boolean = false, onLearn: () -> Unit = {}) {
     var controlType by remember { mutableIntStateOf(settings.controlType) }
     var wheelStyle by remember { mutableStateOf(settings.wheelStyle) }
 
@@ -132,6 +145,14 @@ internal fun DrivingControls(settings: SettingsManager, u: Dp) {
 
     // These only shape tilt steering; elsewhere they would be dead controls.
     if (controlType == SettingsManager.CONTROL_GYROSCOPE) {
+        var autoTick by remember { mutableIntStateOf(0) }
+        if (noGyroscope) {
+            TiltIntro(settings, onLearn)
+            SettingRow(stringResource(R.string.tilt_learn), stringResource(R.string.tilt_learn_sub), u) {
+                GameButton(stringResource(R.string.tilt_learn_start), u, Modifier.width(u * 30), ButtonLook.MAIN, onClick = onLearn)
+            }
+            key(autoTick) { settingToggle(R.string.tilt_auto, R.string.tilt_auto_sub, settings::isTiltAutoLearn, u) }
+        }
         SettingSlider(
             R.string.settings_lock_angle, R.string.settings_lock_angle_sub, settings.steeringLockDeg, 30f..120f, u, { "${it.roundToInt()}°" },
         ) { settings.steeringLockDeg = it }
@@ -140,7 +161,14 @@ internal fun DrivingControls(settings: SettingsManager, u: Dp) {
         ) { settings.deadZone = it }
         SettingSlider(
             R.string.settings_steering_smoothing, R.string.settings_steering_smoothing_sub, settings.steeringSmoothing, 0f..0.9f, u, { percent(it * 100) },
-        ) { settings.steeringSmoothing = it }
+        ) {
+            // Set by hand, it must not be changed again after the next drive.
+            if (noGyroscope && settings.isTiltAutoLearn) {
+                settings.isTiltAutoLearn = false
+                autoTick++
+            }
+            settings.steeringSmoothing = it
+        }
     }
     // Arrow keys draw no wheel.
     if (controlType != SettingsManager.CONTROL_BUTTONS) {
@@ -261,7 +289,7 @@ private fun FeedbackSection(settings: SettingsManager, u: Dp) {
 
 /** On foot (mod 2.3+): the walking screen that replaces the drive screen when you get out. */
 @Composable
-private fun WalkSection(settings: SettingsManager, u: Dp) {
+internal fun WalkSection(settings: SettingsManager, u: Dp, noGyroscope: Boolean) {
     // Said first and plainly: none of this exists without the mod.
     NoteCard(stringResource(R.string.walk_title), stringResource(R.string.walk_mod_note), Graphite.Orange, u, stringResource(R.string.walk_note))
 
@@ -281,7 +309,14 @@ private fun WalkSection(settings: SettingsManager, u: Dp) {
     SectionTitle(stringResource(R.string.walk_look_heading), u)
     SettingSlider(R.string.walk_look, R.string.walk_look_sub, settings.walkLookSpeed, 0.3f..3f, u, { "×%.1f".format(it) }) { settings.walkLookSpeed = it }
     settingToggle(R.string.walk_invert, R.string.walk_invert_sub, settings::isWalkInvertLook, u)
-    if (settingToggle(R.string.walk_gyro, R.string.walk_gyro_sub, settings::isWalkGyroAim, u)) {
+    if (noGyroscope) {
+        // The same setting, but such a phone feels only a tilt: see TiltLook.
+        if (settingToggle(R.string.walk_tilt, R.string.walk_tilt_sub, settings::isWalkGyroAim, u)) {
+            SettingSlider(
+                R.string.walk_gyro_speed, R.string.walk_tilt_speed_sub, settings.walkGyroSpeed, 0.3f..3f, u, { "×%.1f".format(it) },
+            ) { settings.walkGyroSpeed = it }
+        }
+    } else if (settingToggle(R.string.walk_gyro, R.string.walk_gyro_sub, settings::isWalkGyroAim, u)) {
         SettingSlider(
             R.string.walk_gyro_speed, R.string.walk_gyro_speed_sub, settings.walkGyroSpeed, 0.3f..3f, u, { "×%.1f".format(it) },
         ) { settings.walkGyroSpeed = it }

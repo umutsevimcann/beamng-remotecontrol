@@ -5,7 +5,11 @@ import android.content.res.Configuration
 import android.util.DisplayMetrics
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -33,8 +37,8 @@ import com.beamng.remotecontrol.ui.AppLanguage
 import com.beamng.remotecontrol.ui.GuideChapter
 import com.beamng.remotecontrol.ui.ManualCodeCard
 import com.beamng.remotecontrol.ui.SetupGuideScreen
-import com.beamng.remotecontrol.ui.dash.DashLayout
 import com.beamng.remotecontrol.ui.TelemetryUiState
+import com.beamng.remotecontrol.ui.dash.DashLayout
 import com.beamng.remotecontrol.ui.drive.DriveScreen
 import com.beamng.remotecontrol.ui.drive.MenuPad
 import com.beamng.remotecontrol.ui.drive.ModControls
@@ -44,10 +48,17 @@ import com.beamng.remotecontrol.ui.drive.WalkScreen
 import com.beamng.remotecontrol.ui.drive.WheelStyle
 import com.beamng.remotecontrol.ui.menu.MainMenuScreen
 import com.beamng.remotecontrol.ui.menu.SearchUi
+import com.beamng.remotecontrol.ui.settings.DrivingControls
+import com.beamng.remotecontrol.ui.settings.ResetCard
 import com.beamng.remotecontrol.ui.settings.SettingsScreen
 import com.beamng.remotecontrol.ui.settings.SettingsSection
+import com.beamng.remotecontrol.ui.settings.TiltIntroCard
+import com.beamng.remotecontrol.ui.settings.TiltWizard
+import com.beamng.remotecontrol.ui.settings.WalkSection
+import com.beamng.remotecontrol.ui.TroubleChapter
 import com.beamng.remotecontrol.ui.tearsWord
 import com.beamng.remotecontrol.ui.theme.RemoteTheme
+import java.util.Locale
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -55,7 +66,6 @@ import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.Locale
 
 /**
  * No text may leave its place: every menu, settings page, guide chapter and control screen is laid out in
@@ -76,6 +86,9 @@ class OverflowTest(private val language: String) {
     @Test fun everyTextStaysInItsPlace() {
         val settings = SettingsManager.getInstance(ApplicationProvider.getApplicationContext<Context>())
         settings.lastModVersion = "2.6.0"
+        settings.controlType = SettingsManager.CONTROL_GYROSCOPE
+        settings.isTiltIntroSeen = true
+        settings.isWalkGyroAim = true
         val pages = buildList<Pair<String, @Composable () -> Unit>> {
             add("menu, first run" to { Menu(null, null) })
             add("menu, first run, USB" to { Menu(null, null, usb = true) })
@@ -85,6 +98,17 @@ class OverflowTest(private val language: String) {
             add("menu, searching" to { Menu(null, null, search = SearchUi(SweepPhase.FULL_SEARCH, 0.5f), control = SettingsManager.CONTROL_GYROSCOPE) })
             add("code card" to { ManualCodeCard({}, {}, {}) })
             for (section in SettingsSection.entries) add("settings, $section" to { SettingsScreen(settings, {}, {}, section) })
+            add("reset question" to { ResetCard({}, {}) })
+            add("tilt question" to { TiltIntroCard({}, {}) })
+            add("tilt settings without a gyroscope" to {
+                val u = minOf(LocalConfiguration.current.screenHeightDp / 100f, LocalConfiguration.current.screenWidthDp / 165f).dp
+                Column(Modifier.width(u * 101).verticalScroll(rememberScrollState())) {
+                    DrivingControls(settings, u, noGyroscope = true)
+                    WalkSection(settings, u, noGyroscope = true)
+                    TroubleChapter(u, noGyroscope = true)
+                }
+            })
+            for (moment in tiltMoments()) add("tilt wizard, ${moment.step} ${moment.hint}" to { TiltWizard(settings, moment, live = false) {} })
             for (chapter in GuideChapter.entries) add("guide, $chapter" to { SetupGuideScreen("192.168.100.100", {}, chapter) })
             add("guide, two addresses" to { SetupGuideScreen("192.168.100.100\n192.168.42.129", {}) })
             add("guide, no address" to { SetupGuideScreen(null, {}) })
@@ -112,7 +136,7 @@ class OverflowTest(private val language: String) {
                 val root = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode()
                 val whole = Rect(0f, 0f, size.first.toFloat(), size.second.toFloat())
                 var texts = 0
-                visit(root, whole, scrolls = name == "code card") { fault, text ->
+                visit(root, whole, scrolls = name == "code card" || name.endsWith("question")) { fault, text ->
                     texts++
                     if (fault != null) faults += "$name, $shape: $fault: \"$text\""
                 }

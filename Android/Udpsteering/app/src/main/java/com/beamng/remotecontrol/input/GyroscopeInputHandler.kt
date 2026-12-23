@@ -32,38 +32,36 @@ class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEven
     private var lastRotation = -1
 
     private val rotationMatrix = FloatArray(9)
-    private val accelSamples = FloatArray(8)
-    private var accelSampleIndex = 0
-    private var accelSampleCount = 0
+    private val accelTilt = AccelerometerTilt()
+    private val recording = TiltRecording()
 
     override fun getSteeringValue(): Float = currentSteering
 
     override fun start() {
         smoothedRoll = 0f
+        accelTilt.reset()
+        recording.clear()
+        accelTilt.gapDegrees = settings.tiltSensorGap
         currentSteering = 0f
 
-        // Try best sensor first, fallback to accelerometer-only for phones without gyro
-        var sensor = sensorManager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
-        if (sensor == null) {
-            sensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-        }
-        if (sensor != null) {
-            useAccelerometerFallback = false
-            sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
-        } else {
-            // No gyro on this phone — use raw accelerometer
-            useAccelerometerFallback = true
-            val accel = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-            if (accel != null) {
-                sensorManager.registerListener(this, accel, SensorManager.SENSOR_DELAY_GAME)
-            }
-        }
+        val sensor = tiltSensor(sensorManager) ?: return
+        useAccelerometerFallback = sensor.type == Sensor.TYPE_ACCELEROMETER
+        val period = if (useAccelerometerFallback) AccelerometerTilt.SAMPLE_PERIOD_US else SensorManager.SENSOR_DELAY_GAME
+        sensorManager.registerListener(this, sensor, period)
     }
 
     override fun stop() {
         sensorManager.unregisterListener(this)
+        learnFromDrive()
         currentSteering = 0f
         smoothedRoll = 0f
+    }
+
+    /** Between drives, so that the wheel never changes its feel while it is turned. */
+    private fun learnFromDrive() {
+        if (!useAccelerometerFallback || !settings.isTiltAutoLearn || recording.size < DRIVE_SAMPLES) return
+        recording.leastSmoothing(accelTilt.gapDegrees, settings.deadZone)?.let(settings::setLearnedSmoothing)
+        recording.clear()
     }
 
     override fun onSensorChanged(event: SensorEvent) {
@@ -74,6 +72,7 @@ class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEven
         if (rotation != lastRotation) {
             lastRotation = rotation
             smoothedRoll = 0f
+            accelTilt.reset()
         }
 
         // "Up" (opposite of gravity) in device coordinates. Both sensor paths
@@ -97,33 +96,20 @@ class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEven
             return
         }
 
-        // Steering = how far the screen's left/right edge dips: the sideways share
-        // of "up", as an angle. This is the one measure that behaves the same
-        // however the phone is held — flat like a tray, tilted back, or upright
-        // like a wheel — with neutral at 0° and no singularity. (An in-screen-plane
-        // atan2 was tried and breaks when the phone lies flat-ish: tiny tilts read
-        // as ±90° there.) Positive = right.
-        var magnitude = kotlin.math.sqrt(upX * upX + upY * upY + upZ * upZ)
-        if (magnitude < 0.1f) magnitude = 1f
-        val side = tiltSide(rotation, upX / magnitude, upY / magnitude).coerceIn(-1f, 1f)
-        var rollDegrees = Math.toDegrees(kotlin.math.asin(side.toDouble())).toFloat()
-
-        if (useAccelerometerFallback) {
-            // Rolling average for noise reduction (raw accelerometer is jittery)
-            accelSamples[accelSampleIndex] = rollDegrees
-            accelSampleIndex = (accelSampleIndex + 1) % 8
-            if (accelSampleCount < 8) accelSampleCount++
-
-            var avg = 0f
-            for (i in 0 until accelSampleCount) avg += accelSamples[i]
-            rollDegrees = avg / accelSampleCount
-        }
+        val rollDegrees = sidewaysDegrees(rotation, upX, upY, upZ) ?: return
 
         // No "first reading = center" calibration: this angle is absolute (0° =
         // screen level side to side), so level is always straight ahead. The old
         // auto-calibration latched whatever tilt the phone had when the screen
         // opened, which shifted the centre and left one direction short of full
         // lock (reported on device: left easy, right weak).
+        if (useAccelerometerFallback) {
+            recording.add(rollDegrees, event.timestamp)
+            smoothedRoll = accelTilt.filter(rollDegrees, event.timestamp, settings.steeringSmoothing, settings.deadZone)
+            if (accelTilt.gapDegrees != settings.tiltSensorGap) settings.tiltSensorGap = accelTilt.gapDegrees
+            currentSteering = accelTilt.steering(smoothedRoll, settings.steeringLockDeg)
+            return
+        }
         var rawAngle = rollDegrees
 
         // Dead zone with smooth transition
@@ -148,6 +134,11 @@ class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEven
     }
 
     override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {
+    }
+
+    private companion object {
+        /** 20 s at 100 Hz: less says little about how the phone is held. */
+        const val DRIVE_SAMPLES = 2000
     }
 }
 

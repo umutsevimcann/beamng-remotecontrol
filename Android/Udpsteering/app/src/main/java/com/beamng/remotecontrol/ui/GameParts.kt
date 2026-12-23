@@ -59,6 +59,7 @@ import com.beamng.remotecontrol.ui.theme.isArabic
 internal val MainButton = Color(0xFFDA5706)
 internal val SecondButton = Color(0xFF2B475D)
 internal val Chosen = Color(0xFFC24A06)
+internal val DangerButton = Color(0xFFC62828)
 internal val TileBase = Color(0xFF08192A)
 internal val OnPhoto = Color(0xFFF5F5F5)
 private val Stripe = Color(0xFFFF6600)
@@ -129,7 +130,8 @@ fun SectionTitle(text: String, u: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-enum class ButtonLook { PLAIN, MAIN, SECOND }
+/** [DANGER] is for what cannot be undone. */
+enum class ButtonLook { PLAIN, MAIN, SECOND, DANGER }
 
 /** A button; without a height in [modifier] it is as tall as a thumb needs. */
 @Composable
@@ -147,6 +149,7 @@ fun GameButton(
                     ButtonLook.PLAIN -> Graphite.Glass
                     ButtonLook.MAIN -> MainButton
                     ButtonLook.SECOND -> SecondButton
+                    ButtonLook.DANGER -> DangerButton
                 },
             )
             .clickable(role = Role.Button, onClick = onClick)

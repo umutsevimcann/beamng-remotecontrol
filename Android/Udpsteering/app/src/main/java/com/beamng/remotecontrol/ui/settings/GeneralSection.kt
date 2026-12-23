@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,9 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,17 +31,26 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.beamng.remotecontrol.R
 import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.ui.AppLanguage
+import com.beamng.remotecontrol.ui.BodyText
+import com.beamng.remotecontrol.ui.ButtonLook
 import com.beamng.remotecontrol.ui.Chosen
 import com.beamng.remotecontrol.ui.FitText
+import com.beamng.remotecontrol.ui.GameButton
 import com.beamng.remotecontrol.ui.GameIcon
 import com.beamng.remotecontrol.ui.SectionTitle
 import com.beamng.remotecontrol.ui.rowCard
@@ -48,10 +61,11 @@ import com.beamng.remotecontrol.ui.theme.Palette
 import com.beamng.remotecontrol.ui.theme.ThemeMode
 import com.beamng.remotecontrol.ui.theme.ThemeState
 import com.beamng.remotecontrol.ui.theme.asSp
+import com.beamng.remotecontrol.ui.theme.isArabic
 import androidx.compose.foundation.background
 
 @Composable
-internal fun GeneralSection(settings: SettingsManager, u: Dp, onSetupGuide: () -> Unit) {
+internal fun GeneralSection(settings: SettingsManager, u: Dp, onSetupGuide: () -> Unit, onReset: () -> Unit) {
     SectionTitle(stringResource(R.string.settings_language), u)
     var current by remember { mutableStateOf(AppLanguage.current()) }
     for (languages in AppLanguage.entries.chunked(3)) {
@@ -88,11 +102,52 @@ internal fun GeneralSection(settings: SettingsManager, u: Dp, onSetupGuide: () -
         stringResource(R.string.guide_title), stringResource(R.string.settings_guide_sub), u,
         Modifier.clip(RoundedCornerShape(u * 1.1f)).clickable(role = Role.Button, onClick = onSetupGuide),
     ) { GameIcon(GameIcon.FORWARD, Graphite.Orange, u * 6.4f) }
+    var asking by remember { mutableStateOf(false) }
+    SettingRow(
+        stringResource(R.string.reset_all), stringResource(R.string.reset_all_sub), u,
+        Modifier.clip(RoundedCornerShape(u * 1.1f)).clickable(role = Role.Button) { asking = true },
+    ) { GameIcon(GameIcon.FORWARD, Graphite.Red, u * 6.4f) }
+    if (asking) {
+        Dialog(onDismissRequest = { asking = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            ResetCard(onCancel = { asking = false }) {
+                asking = false
+                settings.resetAll()
+                ThemeState.mode = settings.themeMode
+                AppLanguage.followSystem()
+                // The open page still holds the old values, so it is left.
+                onReset()
+            }
+        }
+    }
     val context = LocalContext.current
     val version = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
     }
     SettingRow("BeamNG Remote $version", stringResource(R.string.settings_about_sub), u) {}
+}
+
+/** The question before everything is reset, on its own so that it can be drawn without a second window. */
+@Composable
+internal fun ResetCard(onCancel: () -> Unit, onReset: () -> Unit) {
+    val screen = LocalConfiguration.current
+    val u = minOf(screen.screenHeightDp / 100f, screen.screenWidthDp / 165f).dp
+    CompositionLocalProvider(LocalLayoutDirection provides if (isArabic()) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        Column(
+            Modifier
+                .width(u * 140)
+                .background(Graphite.PanelBottom, RoundedCornerShape(u * 2.2f))
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = u * 4, vertical = u * 3),
+            verticalArrangement = Arrangement.spacedBy(u * 2),
+        ) {
+            SectionTitle(stringResource(R.string.reset_all_ask), u)
+            BodyText(stringResource(R.string.reset_all_text), u)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 1.4f)) {
+                GameButton(stringResource(R.string.manual_cancel), u, Modifier.weight(1f).height(u * 13), ButtonLook.SECOND, onClick = onCancel)
+                GameButton(stringResource(R.string.reset_all_yes), u, Modifier.weight(1f).height(u * 13), ButtonLook.DANGER, onClick = onReset)
+            }
+        }
+    }
 }
 
 @Composable

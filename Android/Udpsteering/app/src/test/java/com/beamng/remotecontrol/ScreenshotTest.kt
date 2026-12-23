@@ -1,5 +1,13 @@
 package com.beamng.remotecontrol
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.beamng.remotecontrol.ui.settings.WalkSection
+import org.robolectric.shadows.ShadowSensor
+import org.robolectric.Shadows.shadowOf
+import android.hardware.SensorManager
+import android.hardware.Sensor
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -18,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -42,19 +51,25 @@ import com.beamng.remotecontrol.ui.dash.RpmScale
 import com.beamng.remotecontrol.ui.dash.sampleDashState
 import com.beamng.remotecontrol.ui.drive.DriveScreen
 import com.beamng.remotecontrol.ui.drive.MenuPad
-import com.beamng.remotecontrol.ui.drive.WalkScreen
 import com.beamng.remotecontrol.ui.drive.ModControls
 import com.beamng.remotecontrol.ui.drive.PedalStyle
 import com.beamng.remotecontrol.ui.drive.ShiftStyle
+import com.beamng.remotecontrol.ui.drive.WalkScreen
 import com.beamng.remotecontrol.ui.drive.WheelStyle
 import com.beamng.remotecontrol.ui.menu.MainMenuScreen
 import com.beamng.remotecontrol.ui.menu.SearchUi
+import com.beamng.remotecontrol.ui.settings.DrivingControls
+import com.beamng.remotecontrol.ui.settings.ResetCard
 import com.beamng.remotecontrol.ui.settings.SettingsScreen
 import com.beamng.remotecontrol.ui.settings.SettingsSection
+import com.beamng.remotecontrol.ui.settings.TiltIntroCard
+import com.beamng.remotecontrol.ui.settings.TiltWizard
 import com.beamng.remotecontrol.ui.theme.RemoteTheme
 import com.beamng.remotecontrol.ui.theme.ThemeMode
 import com.beamng.remotecontrol.ui.theme.ThemeState
 import com.beamng.remotecontrol.ui.theme.screenBackground
+import java.io.File
+import java.util.Locale
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -62,8 +77,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.util.Locale
 
 /**
  * Not a check but a camera: draws the screens to app/build/screens/<language>/ for a
@@ -335,6 +348,10 @@ class ScreenshotTest {
 
     @Test fun menuPad() = shoot("menu-pad") { MenuPad(connected = true, onMenu = { _, _ -> }, onClose = {}) }
 
+    @Test fun resetQuestion() {
+        for (light in listOf(false, true)) ui(light, "reset") { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ResetCard({}, {}) } }
+    }
+
     @Test fun settings() {
         val settings = SettingsManager.getInstance(ApplicationProvider.getApplicationContext<Context>())
         settings.controlType = SettingsManager.CONTROL_SLIDER
@@ -342,6 +359,21 @@ class ScreenshotTest {
         for (section in SettingsSection.entries) {
             shoot("settings-" + section.name.lowercase()) { SettingsScreen(settings, onBack = {}, onSetupGuide = {}, initialSection = section) }
         }
+    }
+
+    /** What only a phone without a gyroscope shows. */
+    @Test fun tiltLearning() {
+        val settings = SettingsManager.getInstance(ApplicationProvider.getApplicationContext<Context>())
+        settings.controlType = SettingsManager.CONTROL_GYROSCOPE
+        settings.isTiltIntroSeen = true
+        shoot("tilt-question") { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TiltIntroCard({}, {}) } }
+        for ((i, moment) in tiltMoments().withIndex()) shoot("tilt-$i") { TiltWizard(settings, moment, live = false) {} }
+        settings.isWalkGyroAim = true
+        val manager = ApplicationProvider.getApplicationContext<Context>().getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        shadowOf(manager).addSensor(ShadowSensor.newInstance(Sensor.TYPE_ACCELEROMETER))
+        shoot("tilt-guide") { SetupGuideScreen(phoneIp = "192.168.1.5", onBack = {}, initialChapter = GuideChapter.TROUBLE) }
+        shoot("tilt-walk") { Column(Modifier.background(Color(0xFF151820)).verticalScroll(rememberScrollState(900))) { WalkSection(settings, 3.6.dp, noGyroscope = true) } }
+        shoot("tilt-settings") { Column { DrivingControls(settings, 3.6.dp, noGyroscope = true) } }
     }
 
     @Test fun guide() {

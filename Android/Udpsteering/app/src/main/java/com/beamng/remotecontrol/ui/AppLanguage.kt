@@ -80,6 +80,9 @@ enum class AppLanguage(val tag: String, val nativeName: String, val flag: String
             )
         }
 
+        /** Drops the choice: the app speaks the phone's language again. */
+        fun followSystem() = AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+
         /**
          * The explicit per-app choice as language tags; empty = follow the system.
          * An activity keeps the value it was created with and recreates itself when
