@@ -14,13 +14,14 @@ A modernized, actively maintained fork of the archived official Remote Control
 app, rewritten in 100% Kotlin and Jetpack Compose for modern Android phones and
 BeamNG.drive v0.40+.
 
-➡️ **[Download the latest APK (v3.0.8)](https://github.com/umutsevimcann/beamng-remotecontrol/releases/latest)** · **[BeamNG Forum Thread](https://www.beamng.com/threads/108007/)** · Android 5.0+ (minSdk 21)
+➡️ **[Download the latest APK (v3.0.9)](https://github.com/umutsevimcann/beamng-remotecontrol/releases/latest)** · **[BeamNG Forum Thread](https://www.beamng.com/threads/108007/)** · Android 5.0+ (minSdk 21)
 
 https://github.com/user-attachments/assets/907fce23-bb84-4afc-a005-b18feb657afe
 
 <details>
-<summary><b>Version history (v3.0 → v3.0.8)</b></summary>
+<summary><b>Version history (v3.0 → v3.0.9)</b></summary>
 
+* **v3.0.9 (mod 2.6):** Tilt steering on phones without a gyroscope reacts sooner and adapts to the phone, with a short setup and automatic learning. On foot, these phones look around by tilting. Settings can be reset with one button.
 * **v3.0.8 (mod 2.6):** New look after the game's own menus, the Cabin dashboard, your own car from above on the Drift dashboard, rendered wheels with six pedal sets and seven shifters, play over a USB cable, drive presets, cruise control and slow motion keys, and 11 more languages (20 in all). The drift angle and the G meter now match the game.
 * **v3.0.7 (mod 2.5):** Full split-screen support (each phone gets its own car's gauges, vibration, drift meter and player colour border), zero-setup gauges with the mod, resizable on-screen wheel (60–100%), Overpass typography & `#FF6600` BeamNG orange accents, and persistent in-app language on Android 12 and below.
 * **v3.0.6 (mod 2.4):** Menu control from the phone (D-pad, OK, back, tabs) and paged key row.
@@ -104,7 +105,7 @@ https://github.com/user-attachments/assets/93dbda0b-95aa-44bd-abad-19ad16a2d579
 </details>
 
 <details>
-<summary><b>10. Haptics, Layout Settings & 9 Languages</b></summary>
+<summary><b>10. Haptics, Layout Settings & Languages</b></summary>
 
 https://github.com/user-attachments/assets/77b22b10-aeb1-48f3-8e72-13b49a472fa5
 
@@ -119,6 +120,10 @@ https://github.com/user-attachments/assets/77b22b10-aeb1-48f3-8e72-13b49a472fa5
 * **Steering, throttle & brake** from the phone — tilt the phone, turn an on-screen
   wheel, or use arrow keys. Steering is linear: the app cancels the game's own
   steering curve, so a small turn is a small turn.
+* **Tilt steering without a gyroscope** — such phones have only an accelerometer, which
+  is slower and coarser. The app adapts to it: **Get to know my phone** sets full lock, dead
+  zone and smoothing in about 20 seconds, **Learn automatically** adjusts the smoothing after
+  each drive. Both appear only on phones without a gyroscope.
 * **Nine dashboard designs** — Modern, Classic, Race, Minimal, Retro (LCD
   digits), Cockpit (aircraft tapes), Drift (your own car from above, with its lamps and tyre smoke; mod 2.6+), Telemetry
   (a rolling graph) and Cabin (real dials in a leather dashboard) — plus light, dark and follow-the-system themes, and a
@@ -275,7 +280,8 @@ screen returns.
 * **Stick** on the left half (it appears where your thumb lands): walk; push
   it to the edge to sprint, or use a separate sprint key.
 * **Drag the right half** to look around, like a mouse. Optionally turn the
-  phone to aim, and invert the up/down look.
+  phone to aim, and invert the up/down look. On a phone without a gyroscope,
+  tilt it right or left to turn the camera instead.
 * **Keys**: jump, crouch (held or latched), use / interact, zoom (like
   binoculars), get back in, and the map.
 * **Left-handed?** Put the stick on the right in Settings → Walking.
@@ -296,6 +302,10 @@ The game's own phone remote cannot walk; all of this needs the mod.
 * **Gauges frozen?** Re-check the IP in the app (routers reassign it), then Ctrl+R.
 * **Nothing arrives?** Allow BeamNG.drive through the Windows Firewall, and confirm
   phone + PC share the same network (guest Wi-Fi often isolates devices).
+* **Tilt steering stutters or reacts late?** If the phone has no gyroscope, run
+  **Get to know my phone** in Settings → Driving, with **Tilt phone** selected.
+* **Settings mixed up?** Settings → General → **Reset all settings** takes the app back to its
+  first launch. The saved PC is removed too, so connect again afterwards.
 * **Throttle/brake feel on/off rather than gradual?** That's stock game behavior —
   it treats them as buttons. Install the optional mod (above) for analog pedals.
 * **Using the phone's hotspot instead of a router?** Supported: connect the PC to
