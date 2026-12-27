@@ -53,6 +53,8 @@ android {
     
     // The licences of the font and the menu photos have to travel with every copy of the app.
     sourceSets.main.assets.srcDirs += '../../../docs/licenses'
+    // The list of what is new, the same file the app reads from GitHub.
+    sourceSets.main.assets.srcDirs += '../../../docs/news'
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

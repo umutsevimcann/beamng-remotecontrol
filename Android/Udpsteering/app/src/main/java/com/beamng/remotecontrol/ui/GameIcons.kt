@@ -38,6 +38,8 @@ enum class GameIcon(private val path: String, private val mirrored: Boolean = fa
     FORWARD("M9 5l7 7-7 7", mirrored = true),
     UP("M5 15l7-7 7 7"),
     DOWN("M5 9l7 7 7-7"),
+    NEWS("M12 4v10M7.5 10l4.5 4.5 4.5-4.5M4.5 19.5h15"),
+    CLOSE("M6.5 6.5l11 11M17.5 6.5l-11 11"),
     PHOTO("M4 6h16v13H4zM4 16l5-5 4 4 3-3 4 4" + circle(15.5f, 9.5f, 1.2f));
 
     val vector: ImageVector by lazy {

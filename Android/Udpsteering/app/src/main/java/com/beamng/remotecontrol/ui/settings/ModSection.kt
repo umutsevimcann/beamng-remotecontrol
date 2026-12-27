@@ -1,37 +1,20 @@
 package com.beamng.remotecontrol.ui.settings
 
-import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import com.beamng.remotecontrol.R
 import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.ui.BodyText
 import com.beamng.remotecontrol.ui.ButtonLook
-import com.beamng.remotecontrol.ui.FitText
 import com.beamng.remotecontrol.ui.GameButton
-import com.beamng.remotecontrol.ui.GameIcon
 import com.beamng.remotecontrol.ui.NumberedStep
 import com.beamng.remotecontrol.ui.PointList
 import com.beamng.remotecontrol.ui.SectionTitle
@@ -42,7 +25,7 @@ import com.beamng.remotecontrol.ui.theme.Graphite
 internal val MOD_FEATURES = listOf(
     R.string.mod_what_1, R.string.mod_what_2, R.string.mod_what_3, R.string.mod_what_4, R.string.mod_what_6, R.string.mod_what_5,
     R.string.mod_what_7, R.string.mod_what_8, R.string.mod_what_9, R.string.mod_what_10, R.string.mod_what_11, R.string.mod_what_12,
-    R.string.mod_what_13, R.string.mod_what_14,
+    R.string.mod_what_13, R.string.mod_what_14, R.string.mod_what_15,
 )
 internal val MOD_INSTALL_STEPS = listOf(R.string.mod_install_1, R.string.mod_install_2, R.string.mod_install_3)
 
@@ -51,7 +34,7 @@ internal val MOD_INSTALL_STEPS = listOf(R.string.mod_install_1, R.string.mod_ins
  * the drive screen shows (a switch for each), what it adds and how to install it.
  */
 @Composable
-internal fun ModSection(settings: SettingsManager, u: Dp) {
+internal fun ModSection(settings: SettingsManager, u: Dp, onArrange: () -> Unit) {
     val modVersion = settings.lastModVersion
     if (modVersion.isNotEmpty()) {
         val seen = stringResource(R.string.mod_status_seen, settings.lastPcName.ifEmpty { "PC" }, modVersion)
@@ -61,7 +44,10 @@ internal fun ModSection(settings: SettingsManager, u: Dp) {
     }
 
     SectionTitle(stringResource(R.string.mod_keys_title), u)
+    ArrangeRow(u, onArrange)
+    settingToggle(R.string.mod_show_start, R.string.mod_show_start_sub, settings::modShowStart, u)
     settingToggle(R.string.mod_show_shift, R.string.mod_show_shift_sub, settings::modShowShift, u)
+    settingToggle(R.string.mod_volume_shift, R.string.mod_volume_shift_sub, settings::isVolumeShift, u)
     settingToggle(R.string.mod_show_lights, R.string.mod_show_lights_sub, settings::modShowLights, u)
     // Each key's own choice sits right under its switch.
     if (settingToggle(R.string.mod_show_handbrake, R.string.mod_show_handbrake_sub, settings::modShowHandbrake, u)) {
@@ -98,8 +84,7 @@ internal fun ModSection(settings: SettingsManager, u: Dp) {
     settingToggle(R.string.mod_show_menu, R.string.mod_show_menu_sub, settings::modShowMenu, u)
     settingToggle(R.string.mod_show_slow_mo, R.string.mod_show_slow_mo_sub, settings::modShowSlowMo, u)
     settingToggle(R.string.mod_show_cruise, R.string.mod_show_cruise_sub, settings::modShowCruise, u)
-    SectionTitle(stringResource(R.string.mod_key_order_title), u)
-    KeyOrder(settings, u)
+    settingToggle(R.string.mod_show_damage, R.string.mod_show_damage_sub, settings::modShowDamage, u)
 
     // Not a key: dragging the gauges turns the camera.
     SectionTitle(stringResource(R.string.mod_look_heading), u)
@@ -113,47 +98,11 @@ internal fun ModSection(settings: SettingsManager, u: Dp) {
     BodyText(stringResource(R.string.mod_install_note), u, Modifier.padding(horizontal = u), soft = true)
 }
 
-/** The player's own order of the game keys: the first ones stay on the first page of the key row. */
+/** The way to the screen where the keys and parts are moved. */
 @Composable
-private fun KeyOrder(settings: SettingsManager, u: Dp) {
-    var order by remember { mutableStateOf(settings.gameKeyOrder) }
-    fun save(next: List<String>) {
-        order = next
-        settings.gameKeyOrder = next
-    }
-    fun move(from: Int, to: Int) = save(order.toMutableList().apply { add(to, removeAt(from)) })
-
-    BodyText(stringResource(R.string.mod_key_order_sub), u, Modifier.padding(horizontal = u), soft = true)
-    order.forEachIndexed { i, id ->
-        val name = stringResource(gameKeyName(id))
-        Row(Modifier.fillMaxWidth().rowCard(u).padding(start = u * 2.6f, end = u), verticalAlignment = Alignment.CenterVertically) {
-            FitText("${i + 1}", u * 4.6f, Graphite.Orange, Modifier.width(u * 6), maxLines = 1, heading = true)
-            BodyText(name, u, Modifier.weight(1f), weight = FontWeight.Bold)
-            MoveKey(GameIcon.UP, "$name ▲", i > 0, u) { move(i, i - 1) }
-            MoveKey(GameIcon.DOWN, "$name ▼", i < order.lastIndex, u) { move(i, i + 1) }
-        }
-    }
-    GameButton(stringResource(R.string.mod_key_order_reset), u, Modifier.fillMaxWidth(), ButtonLook.SECOND) { save(SettingsManager.DEFAULT_GAME_KEY_ORDER) }
-}
-
-@Composable
-private fun MoveKey(icon: GameIcon, label: String, active: Boolean, u: Dp, onClick: () -> Unit) = Box(
-    Modifier.size(u * 12).clip(CircleShape).clickable(enabled = active, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
-    contentAlignment = Alignment.Center,
-) { GameIcon(icon, if (active) Graphite.Text else Graphite.Off, u * 6.4f) }
-
-@StringRes
-private fun gameKeyName(id: String): Int = when (id) {
-    SettingsManager.GAME_KEY_CAMERA -> R.string.mod_show_camera
-    SettingsManager.GAME_KEY_GEARBOX -> R.string.mod_show_gearbox
-    SettingsManager.GAME_KEY_RESET -> R.string.mod_show_reset
-    SettingsManager.GAME_KEY_PAUSE -> R.string.mod_show_pause
-    SettingsManager.GAME_KEY_SLOW_MO -> R.string.mod_show_slow_mo
-    SettingsManager.GAME_KEY_CRUISE -> R.string.mod_show_cruise
-    SettingsManager.GAME_KEY_MAP -> R.string.mod_show_map
-    SettingsManager.GAME_KEY_WALK -> R.string.mod_show_walk
-    SettingsManager.GAME_KEY_INTERACT -> R.string.mod_show_interact
-    else -> R.string.mod_show_menu
+internal fun ArrangeRow(u: Dp, onArrange: () -> Unit) {
+    BodyText(stringResource(R.string.arrange_open_sub), u, Modifier.padding(horizontal = u), soft = true)
+    GameButton(stringResource(R.string.arrange_open), u, Modifier.fillMaxWidth(), ButtonLook.SECOND, onClick = onArrange)
 }
 
 /** A card with a title, one line that matters in [ink], and more in the usual ink. */

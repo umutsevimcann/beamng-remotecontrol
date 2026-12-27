@@ -2,6 +2,7 @@ package com.beamng.remotecontrol.ui.menu
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -24,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import com.beamng.remotecontrol.R
@@ -42,12 +46,16 @@ import com.beamng.remotecontrol.ui.TilePhoto
 import com.beamng.remotecontrol.ui.dash.DashLayout
 import com.beamng.remotecontrol.ui.dash.DashPreview
 import com.beamng.remotecontrol.ui.dash.sampleDashState
+import com.beamng.remotecontrol.ui.drive.Slant
 import com.beamng.remotecontrol.ui.drive.WheelStyle
 import com.beamng.remotecontrol.ui.photoShadow
 import com.beamng.remotecontrol.ui.theme.Graphite
 
 /** A search in progress, shown on the computer's tile. [progress] is 0..1 of the current pass. */
 data class SearchUi(val phase: SweepPhase, val progress: Float)
+
+/** A newer version to announce, and the one on this phone. */
+data class UpdateUi(val version: String, val installed: String)
 
 /**
  * The main menu, laid out like the game's: three large tiles (the computer, the gauges, the
@@ -73,9 +81,16 @@ fun MainMenuScreen(
     onControls: () -> Unit,
     onSetupGuide: () -> Unit,
     onSettings: () -> Unit,
+    update: UpdateUi? = null,
+    onDownload: () -> Unit = {},
+    onHideUpdate: () -> Unit = {},
 ) = GameScreen(quiet = false) { u ->
     val gap = Arrangement.spacedBy(u * 2.2f)
-    ScreenTitle("BeamNG Remote", u)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        ScreenTitle("BeamNG Remote", u)
+        // During a search the way out to the browser would only end it.
+        if (update != null && search == null) UpdateNotice(update, u, onDownload, onHideUpdate)
+    }
     Spacer(Modifier.height(u * 2.6f))
     Row(Modifier.fillMaxWidth().weight(1.72f), horizontalArrangement = gap) {
         ComputerTile(savedPcIp, savedPcName, search, usbCable, onConnect, onConnectUsb, onCancel, u, Modifier.weight(4.4f).fillMaxHeight())
@@ -110,6 +125,28 @@ fun MainMenuScreen(
             GameButton(stringResource(R.string.settings_heading), u, Modifier.fillMaxWidth().weight(1f), icon = GameIcon.SETTINGS, onClick = onSettings)
         }
     }
+}
+
+/** One line in the empty corner beside the title; the cross hides this version for good. */
+@Composable
+private fun UpdateNotice(update: UpdateUi, u: Dp, onDownload: () -> Unit, onHide: () -> Unit) = Row(
+    Modifier.width(u * 88).height(u * 11.5f).clip(RoundedCornerShape(u * 1.1f)).background(Graphite.Glass).padding(start = u * 2.4f),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Slant(Graphite.Blue, Modifier.width(u * 1.9f).height(u * 5.4f))
+    Column(Modifier.weight(1f).padding(start = u * 2.6f, end = u * 2)) {
+        FitText(stringResource(R.string.update_ready), u * 4.1f, Graphite.Text, maxLines = 1)
+        FitText(
+            stringResource(R.string.update_versions, update.version, update.installed), u * 3.2f, Graphite.Soft,
+            maxLines = 1, weight = FontWeight.SemiBold,
+        )
+    }
+    GameButton(stringResource(R.string.update_download), u, Modifier.width(u * 28).height(u * 8.6f), ButtonLook.MAIN, onClick = onDownload)
+    val hide = stringResource(R.string.update_hide)
+    Box(
+        Modifier.width(u * 10).fillMaxHeight().clickable(role = Role.Button, onClick = onHide).semantics { contentDescription = hide },
+        contentAlignment = Alignment.Center,
+    ) { GameIcon(GameIcon.CLOSE, Graphite.Soft, u * 5.6f) }
 }
 
 @Composable

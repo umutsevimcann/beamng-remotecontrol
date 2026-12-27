@@ -48,7 +48,7 @@ import com.beamng.remotecontrol.ui.drive.WheelStyle
 import com.beamng.remotecontrol.ui.theme.Graphite
 import kotlin.math.roundToInt
 
-enum class SettingsSection { DRIVING, DASHBOARD, FEEDBACK, MOD, WALK, GENERAL }
+enum class SettingsSection { DRIVING, DASHBOARD, FEEDBACK, MOD, WALK, GENERAL, NEWS }
 
 /**
  * The settings, laid out like the game's options: sections on the left, the open one on
@@ -57,7 +57,9 @@ enum class SettingsSection { DRIVING, DASHBOARD, FEEDBACK, MOD, WALK, GENERAL }
 @Composable
 fun SettingsScreen(
     settings: SettingsManager, onBack: () -> Unit, onSetupGuide: () -> Unit,
-    initialSection: SettingsSection = SettingsSection.DRIVING,
+    initialSection: SettingsSection = SettingsSection.DRIVING, onBackup: () -> Unit = {}, onRestore: () -> Unit = {},
+    /** Opens the arranging screen. [visit] goes up on the way back: that screen changes settings shown here. */
+    onArrange: () -> Unit = {}, visit: Int = 0,
 ) {
     val context = LocalContext.current
     // Everything about learning the phone hangs on this: with a gyroscope none of it exists.
@@ -75,15 +77,17 @@ fun SettingsScreen(
         PageTab(SettingsSection.MOD, GameIcon.MOD, stringResource(R.string.settings_sec_mod)),
         PageTab(SettingsSection.WALK, GameIcon.WALK, stringResource(R.string.settings_sec_walk)),
         PageTab(SettingsSection.GENERAL, GameIcon.GENERAL, stringResource(R.string.settings_sec_general)),
+        PageTab(SettingsSection.NEWS, GameIcon.NEWS, stringResource(R.string.settings_sec_news)),
     )
     PagesScreen(stringResource(R.string.settings_heading), onBack, tabs, section, { section = it }) { u ->
         when (section) {
-            SettingsSection.DRIVING -> DrivingSection(settings, u, noGyroscope) { learning = true }
+            SettingsSection.DRIVING -> DrivingSection(settings, u, noGyroscope, visit, onArrange) { learning = true }
             SettingsSection.DASHBOARD -> DashboardSection(settings, u)
             SettingsSection.FEEDBACK -> FeedbackSection(settings, u)
-            SettingsSection.MOD -> ModSection(settings, u)
+            SettingsSection.MOD -> ModSection(settings, u, onArrange)
             SettingsSection.WALK -> WalkSection(settings, u, noGyroscope)
-            SettingsSection.GENERAL -> GeneralSection(settings, u, onSetupGuide, onReset = onBack)
+            SettingsSection.GENERAL -> GeneralSection(settings, u, onSetupGuide, onReset = onBack, onBackup, onRestore)
+            SettingsSection.NEWS -> NewsSection(settings, u)
         }
     }
 }
@@ -92,7 +96,7 @@ fun SettingsScreen(
 internal fun percent(value: Float): String = stringResource(R.string.percent_value, value.roundToInt())
 
 @Composable
-private fun DrivingSection(settings: SettingsManager, u: Dp, noGyroscope: Boolean, onLearn: () -> Unit) {
+private fun DrivingSection(settings: SettingsManager, u: Dp, noGyroscope: Boolean, visit: Int, onArrange: () -> Unit, onLearn: () -> Unit) {
     var presetTick by remember { mutableIntStateOf(0) }
     // Read back from the settings, so the highlight goes out when one of them is changed by hand.
     var activePreset by remember { mutableStateOf(DrivePreset.active(settings.presetSetup)) }
@@ -119,11 +123,11 @@ private fun DrivingSection(settings: SettingsManager, u: Dp, noGyroscope: Boolea
         }
     }
     // A preset writes several of the settings below: they are read again after it.
-    key(presetTick) { DrivingControls(settings, u, noGyroscope, onLearn) }
+    key(presetTick, visit) { DrivingControls(settings, u, noGyroscope, onArrange, onLearn) }
 }
 
 @Composable
-internal fun DrivingControls(settings: SettingsManager, u: Dp, noGyroscope: Boolean = false, onLearn: () -> Unit = {}) {
+internal fun DrivingControls(settings: SettingsManager, u: Dp, noGyroscope: Boolean = false, onArrange: () -> Unit = {}, onLearn: () -> Unit = {}) {
     var controlType by remember { mutableIntStateOf(settings.controlType) }
     var wheelStyle by remember { mutableStateOf(settings.wheelStyle) }
 
@@ -156,6 +160,12 @@ internal fun DrivingControls(settings: SettingsManager, u: Dp, noGyroscope: Bool
         SettingSlider(
             R.string.settings_lock_angle, R.string.settings_lock_angle_sub, settings.steeringLockDeg, 30f..120f, u, { "${it.roundToInt()}°" },
         ) { settings.steeringLockDeg = it }
+        if (settingToggle(R.string.settings_speed_limit, R.string.settings_speed_limit_sub, settings::isSteeringSpeedLimited, u)) {
+            SettingSlider(
+                R.string.settings_lock_time, R.string.settings_lock_time_sub, settings.fullLockSeconds,
+                SettingsManager.FULL_LOCK_SECONDS_MIN..SettingsManager.FULL_LOCK_SECONDS_MAX, u, { stringResource(R.string.seconds_value, it) },
+            ) { settings.fullLockSeconds = it }
+        }
         SettingSlider(
             R.string.settings_dead_zone, R.string.settings_dead_zone_sub, settings.deadZone, 0f..10f, u, { "${it.roundToInt()}°" },
         ) { settings.deadZone = it }
@@ -183,7 +193,7 @@ internal fun DrivingControls(settings: SettingsManager, u: Dp, noGyroscope: Bool
                 }
             }
         }
-        SettingSlider(
+        if (!settings.isFreeLayout) SettingSlider(
             R.string.settings_wheel_size, R.string.settings_wheel_size_sub, settings.wheelSizePercent.toFloat(),
             SettingsManager.WHEEL_SIZE_MIN.toFloat()..SettingsManager.WHEEL_SIZE_MAX.toFloat(), u, { percent(it) },
         ) { settings.wheelSizePercent = it.roundToInt() }
@@ -240,7 +250,8 @@ internal fun DrivingControls(settings: SettingsManager, u: Dp, noGyroscope: Bool
         }
     }
     SectionTitle(stringResource(R.string.settings_layout_heading), u)
-    settingToggle(R.string.settings_mirrored, R.string.settings_mirrored_sub, settings::isMirrored, u)
+    if (!settings.isFreeLayout) settingToggle(R.string.settings_mirrored, R.string.settings_mirrored_sub, settings::isMirrored, u)
+    ArrangeRow(u, onArrange)
 }
 
 @Composable

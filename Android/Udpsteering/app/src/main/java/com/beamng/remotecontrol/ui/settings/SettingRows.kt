@@ -79,13 +79,16 @@ private fun RowWords(title: String, subtitle: String, u: Dp) {
 
 /** An on/off setting: the whole row is the target. Returns whether it is on. */
 @Composable
-internal fun settingToggle(@StringRes title: Int, @StringRes subtitle: Int, setting: KMutableProperty0<Boolean>, u: Dp): Boolean {
+internal fun settingToggle(
+    @StringRes title: Int, @StringRes subtitle: Int, setting: KMutableProperty0<Boolean>, u: Dp, onChange: (Boolean) -> Unit = {},
+): Boolean {
     var on by remember(setting.name) { mutableStateOf(setting.get()) }
     SettingRow(
         stringResource(title), stringResource(subtitle), u,
         Modifier.clip(RoundedCornerShape(u * 1.1f)).toggleable(on, role = Role.Switch) {
             on = it
             setting.set(it)
+            onChange(it)
         },
     ) { GameSwitch(on, u) }
     return on

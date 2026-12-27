@@ -15,7 +15,7 @@ import com.beamng.remotecontrol.settings.SettingsManager
  * Tilt-based steering using Android's fused rotation vector sensor.
  * Uses GAME_ROTATION_VECTOR (accel+gyro fusion, no magnetometer).
  * Pipeline: rotation vector → world-up vector → sideways tilt angle
- *           → dead zone → smoothing → linear map to the full-lock tilt
+ *           → dead zone → smoothing → linear map to the full-lock tilt → speed limit, if on
  */
 class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEventListener {
 
@@ -34,6 +34,7 @@ class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEven
     private val rotationMatrix = FloatArray(9)
     private val accelTilt = AccelerometerTilt()
     private val recording = TiltRecording()
+    private val speedLimit = SteeringSpeedLimit()
 
     override fun getSteeringValue(): Float = currentSteering
 
@@ -41,6 +42,7 @@ class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEven
         smoothedRoll = 0f
         accelTilt.reset()
         recording.clear()
+        speedLimit.reset()
         accelTilt.gapDegrees = settings.tiltSensorGap
         currentSteering = 0f
 
@@ -107,7 +109,7 @@ class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEven
             recording.add(rollDegrees, event.timestamp)
             smoothedRoll = accelTilt.filter(rollDegrees, event.timestamp, settings.steeringSmoothing, settings.deadZone)
             if (accelTilt.gapDegrees != settings.tiltSensorGap) settings.tiltSensorGap = accelTilt.gapDegrees
-            currentSteering = accelTilt.steering(smoothedRoll, settings.steeringLockDeg)
+            currentSteering = limited(accelTilt.steering(smoothedRoll, settings.steeringLockDeg), event.timestamp)
             return
         }
         var rawAngle = rollDegrees
@@ -130,8 +132,11 @@ class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEven
         // 2.5 in bngremotectrlv1.json); stacking a second curve here made small
         // tilts do nothing and the last few degrees do everything.
         val lockAngle = settings.steeringLockDeg
-        currentSteering = (smoothedRoll / lockAngle).coerceIn(-1f, 1f)
+        currentSteering = limited((smoothedRoll / lockAngle).coerceIn(-1f, 1f), event.timestamp)
     }
+
+    private fun limited(steering: Float, timestampNanos: Long): Float =
+        speedLimit.follow(steering, timestampNanos, if (settings.isSteeringSpeedLimited) settings.fullLockSeconds else 0f)
 
     override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {
     }

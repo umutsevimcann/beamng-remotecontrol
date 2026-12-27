@@ -44,7 +44,11 @@ enum class AppLanguage(val tag: String, val nativeName: String, val flag: String
         /** Effective language: explicit per-app choice, else system, else English. */
         fun current(): AppLanguage {
             val applied = AppCompatDelegate.getApplicationLocales()
-            val locale = if (!applied.isEmpty) applied[0] else Locale.getDefault()
+            return of(if (!applied.isEmpty) applied[0] else Locale.getDefault())
+        }
+
+        /** The app's language for [locale]; English where there is none. */
+        fun of(locale: Locale?): AppLanguage {
             if (locale == null) return ENGLISH
             val full = locale.toLanguageTag()
             // Exact BCP-47 tag first (distinguishes zh-CN from zh-TW), then base language.

@@ -31,13 +31,20 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import com.beamng.remotecontrol.network.News
 import com.beamng.remotecontrol.network.UdpDiscovery.SweepPhase
+import com.beamng.remotecontrol.protocol.DamageKind
+import com.beamng.remotecontrol.protocol.DamageReport
+import com.beamng.remotecontrol.protocol.ModProtocol
+import com.beamng.remotecontrol.settings.DriveArrangement
 import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.ui.AppLanguage
 import com.beamng.remotecontrol.ui.GuideChapter
 import com.beamng.remotecontrol.ui.ManualCodeCard
 import com.beamng.remotecontrol.ui.SetupGuideScreen
 import com.beamng.remotecontrol.ui.TelemetryUiState
+import com.beamng.remotecontrol.ui.arrange.ArrangeLook
+import com.beamng.remotecontrol.ui.arrange.ArrangeScreen
 import com.beamng.remotecontrol.ui.dash.DashLayout
 import com.beamng.remotecontrol.ui.drive.DriveScreen
 import com.beamng.remotecontrol.ui.drive.MenuPad
@@ -48,7 +55,10 @@ import com.beamng.remotecontrol.ui.drive.WalkScreen
 import com.beamng.remotecontrol.ui.drive.WheelStyle
 import com.beamng.remotecontrol.ui.menu.MainMenuScreen
 import com.beamng.remotecontrol.ui.menu.SearchUi
+import com.beamng.remotecontrol.ui.menu.UpdateUi
+import com.beamng.remotecontrol.ui.settings.CheckState
 import com.beamng.remotecontrol.ui.settings.DrivingControls
+import com.beamng.remotecontrol.ui.settings.NewsSection
 import com.beamng.remotecontrol.ui.settings.ResetCard
 import com.beamng.remotecontrol.ui.settings.SettingsScreen
 import com.beamng.remotecontrol.ui.settings.SettingsSection
@@ -88,6 +98,7 @@ class OverflowTest(private val language: String) {
         settings.lastModVersion = "2.6.0"
         settings.controlType = SettingsManager.CONTROL_GYROSCOPE
         settings.isTiltIntroSeen = true
+        settings.isSteeringSpeedLimited = true
         settings.isWalkGyroAim = true
         val pages = buildList<Pair<String, @Composable () -> Unit>> {
             add("menu, first run" to { Menu(null, null) })
@@ -96,8 +107,15 @@ class OverflowTest(private val language: String) {
             add("menu, saved PC, USB" to { Menu("192.168.100.100", null, usb = true, control = SettingsManager.CONTROL_BUTTONS) })
             add("menu, trying the PC" to { Menu("192.168.1.2", null, search = SearchUi(SweepPhase.SAVED_PC, 0.5f)) })
             add("menu, searching" to { Menu(null, null, search = SearchUi(SweepPhase.FULL_SEARCH, 0.5f), control = SettingsManager.CONTROL_GYROSCOPE) })
+            add("menu, new version" to { Menu("192.168.1.2", "DESKTOP-9K2LQ7X", usb = true, update = UpdateUi("3.10.10", "3.0.10")) })
             add("code card" to { ManualCodeCard({}, {}, {}) })
             for (section in SettingsSection.entries) add("settings, $section" to { SettingsScreen(settings, {}, {}, section) })
+            for (state in CheckState.entries) for (found in listOf("", "99.10.10")) add("news, $state $found" to {
+                settings.latestVersion = found
+                settings.newsFile = News.bundled(LocalContext.current).replace("3.0.10", "99.10.10")
+                val u = minOf(LocalConfiguration.current.screenHeightDp / 100f, LocalConfiguration.current.screenWidthDp / 165f).dp
+                Column(Modifier.width(u * 101).verticalScroll(rememberScrollState())) { NewsSection(settings, u, state) }
+            })
             add("reset question" to { ResetCard({}, {}) })
             add("tilt question" to { TiltIntroCard({}, {}) })
             add("tilt settings without a gyroscope" to {
@@ -118,6 +136,15 @@ class OverflowTest(private val language: String) {
             add("drive, tilt" to { Drive(mod = GAME_KEYS, control = SettingsManager.CONTROL_GYROSCOPE, split = true) })
             add("drive, arrows" to { Drive(control = SettingsManager.CONTROL_BUTTONS) })
             add("drive, cabin" to { Drive(layout = DashLayout.CABIN) })
+            for (part in DamageKind.entries.chunked(5)) add("damage, ${part.first()}" to { Drive(damage = part) })
+            for (free in listOf(false, true)) {
+                val a = DriveArrangement(free = free)
+                add("arranging, free $free" to { ArrangeScreen(a, arrangeLook(), {}, {}) })
+                add("arranging, tilt, free $free" to { ArrangeScreen(a, arrangeLook(SettingsManager.CONTROL_GYROSCOPE), {}, {}) })
+            }
+            add("arranging, no mod" to { ArrangeScreen(DriveArrangement(mirrored = true), arrangeLook(mod = null), {}, {}) })
+            add("damage, tilt" to { Drive(control = SettingsManager.CONTROL_GYROSCOPE, split = true, damage = DamageKind.entries) })
+            add("damage button, tilt" to { Drive(control = SettingsManager.CONTROL_GYROSCOPE, split = true, damage = DamageKind.entries, open = false) })
             add("walking" to { WalkScreen(true, false, false, true, true, true, true, { _, _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {}) })
             add("walking, left-handed" to { WalkScreen(true, true, true, true, false, false, true, { _, _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {}) })
             add("menu pad" to { MenuPad(connected = true, onMenu = { _, _ -> }, onClose = {}) })
@@ -201,24 +228,37 @@ class OverflowTest(private val language: String) {
     @Composable
     private fun Menu(
         ip: String?, name: String?, usb: Boolean = false, search: SearchUi? = null, control: Int = SettingsManager.CONTROL_SLIDER,
+        update: UpdateUi? = null,
     ) = MainMenuScreen(
         savedPcIp = ip, savedPcName = name, layout = DashLayout.TELEMETRY, controlType = control, wheel = WheelStyle.SPORT,
         search = search, usbCable = usb, onConnect = {}, onConnectUsb = {}, onNewPc = {}, onCancel = {}, onScanQr = {},
-        onEnterCode = {}, onDashboard = {}, onControls = {}, onSetupGuide = {}, onSettings = {},
+        onEnterCode = {}, onDashboard = {}, onControls = {}, onSetupGuide = {}, onSettings = {}, update = update,
     )
 
     @Composable
     private fun Drive(
         mod: ModControls = MOD, control: Int = SettingsManager.CONTROL_SLIDER, split: Boolean = false,
         gForce: Boolean = false, layout: DashLayout = DashLayout.MODERN,
+        damage: List<DamageKind>? = null, open: Boolean = true,
     ) = DriveScreen(
-        telemetry = TelemetryUiState().apply { connected = true }, metricUnits = true, controlType = control, dashboardOnly = false,
+        telemetry = TelemetryUiState().apply { connected = true; engine = ModProtocol.EngineState.RUNNING; this.damage = damage?.let(::damageReport) }, metricUnits = true, controlType = control, dashboardOnly = false,
         perfTimerEnabled = false, showGForce = gForce, analogPedals = true, splitPedals = split, layout = layout, mirrored = false,
         mod = mod, wheelLockDeg = 450f, wheelStyle = WheelStyle.SPORT, pedalStyle = PedalStyle.SPORT, shiftStyle = ShiftStyle.LEVER,
         wheelScale = 1f, wheelRest = null, wheelRestStrength = { 1f }, wheelGameAngle = { null }, onWheelHeld = {}, onLookDrag = null,
         steering = { 0f }, onThrottle = {}, onBrake = {}, onSteerLeft = {}, onSteerRight = {}, onWheel = {}, onWheelRelease = {},
-        onOpenSettings = {},
+        onOpenSettings = {}, showDamage = true, damageOpen = open,
     )
+
+    private fun arrangeLook(control: Int = SettingsManager.CONTROL_SLIDER, mod: ModControls? = MOD) = ArrangeLook(
+        control, true, DashLayout.MODERN, WheelStyle.SPORT, PedalStyle.SPORT, ShiftStyle.LEVER, metric = true, gForce = false, mod = mod,
+    )
+
+    /** Every one of [kinds], wheels and body at their longest names. */
+    private fun damageReport(kinds: List<DamageKind>): DamageReport {
+        val wheel = kinds.sumOf { when (it) { DamageKind.WHEEL_OFF -> 2; DamageKind.TIRE -> 1; DamageKind.BRAKE -> 4; DamageKind.BRAKE_HOT -> 8; else -> 0 }.toInt() }
+        val body = (if (DamageKind.BODY_HEAVY in kinds) "9" else "0") + "000" + (if (DamageKind.BODY in kinds) "1" else "0") + "0"
+        return DamageReport.parse("RCPD|$body|FL0,FR0,RL0,RR${wheel.toString(16)}|" + kinds.mapNotNull { it.word }.joinToString(","))!!
+    }
 
     companion object {
         /** In dp: a taller screen is a tablet or an unfolded phone. */
@@ -229,7 +269,7 @@ class OverflowTest(private val language: String) {
             showShift = true, showHandbrake = true, showHorn = true, showLights = true, showDriveMode = true,
             show4wd = true, showNitrous = true, showDoors = true, showLowRange = true, showDiffLock = true,
             showCamera = true, showGearbox = true, showReset = true, showPause = true, showMap = true, showWalk = true,
-            showInteract = true, showMenu = true, showSlowMo = true, showCruise = true, showClutch = true,
+            showInteract = true, showMenu = true, showSlowMo = true, showCruise = true, showClutch = true, showStart = true,
             onMenuPad = {}, handbrakeHold = false, hornOnHub = false, features = 0b1111, handbrakeOn = false,
             onButton = { _, _ -> }, onHandbrake = {},
         )

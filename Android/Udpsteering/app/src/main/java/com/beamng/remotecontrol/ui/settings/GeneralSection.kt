@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.beamng.remotecontrol.R
+import com.beamng.remotecontrol.network.UpdateCheck
 import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.ui.AppLanguage
 import com.beamng.remotecontrol.ui.BodyText
@@ -65,7 +66,9 @@ import com.beamng.remotecontrol.ui.theme.isArabic
 import androidx.compose.foundation.background
 
 @Composable
-internal fun GeneralSection(settings: SettingsManager, u: Dp, onSetupGuide: () -> Unit, onReset: () -> Unit) {
+internal fun GeneralSection(
+    settings: SettingsManager, u: Dp, onSetupGuide: () -> Unit, onReset: () -> Unit, onBackup: () -> Unit, onRestore: () -> Unit,
+) {
     SectionTitle(stringResource(R.string.settings_language), u)
     var current by remember { mutableStateOf(AppLanguage.current()) }
     for (languages in AppLanguage.entries.chunked(3)) {
@@ -93,6 +96,7 @@ internal fun GeneralSection(settings: SettingsManager, u: Dp, onSetupGuide: () -
             }) { ThemePicture(mode) }
         }
     }
+    settingToggle(R.string.settings_color_blind, R.string.settings_color_blind_sub, settings::isColorBlind, u) { ThemeState.colorBlind = it }
 
     SectionTitle("USB", u)
     settingToggle(R.string.settings_usb_auto, R.string.settings_usb_auto_sub, settings::isUsbAutoConnect, u)
@@ -102,6 +106,12 @@ internal fun GeneralSection(settings: SettingsManager, u: Dp, onSetupGuide: () -
         stringResource(R.string.guide_title), stringResource(R.string.settings_guide_sub), u,
         Modifier.clip(RoundedCornerShape(u * 1.1f)).clickable(role = Role.Button, onClick = onSetupGuide),
     ) { GameIcon(GameIcon.FORWARD, Graphite.Orange, u * 6.4f) }
+    SettingRow(stringResource(R.string.backup_title), stringResource(R.string.backup_sub), u) {
+        Column(Modifier.width(u * 32), verticalArrangement = Arrangement.spacedBy(u)) {
+            GameButton(stringResource(R.string.backup_save), u, Modifier.fillMaxWidth(), ButtonLook.SECOND, onClick = onBackup)
+            GameButton(stringResource(R.string.backup_load), u, Modifier.fillMaxWidth(), ButtonLook.SECOND, onClick = onRestore)
+        }
+    }
     var asking by remember { mutableStateOf(false) }
     SettingRow(
         stringResource(R.string.reset_all), stringResource(R.string.reset_all_sub), u,
@@ -113,6 +123,7 @@ internal fun GeneralSection(settings: SettingsManager, u: Dp, onSetupGuide: () -
                 asking = false
                 settings.resetAll()
                 ThemeState.mode = settings.themeMode
+                ThemeState.colorBlind = settings.isColorBlind
                 AppLanguage.followSystem()
                 // The open page still holds the old values, so it is left.
                 onReset()
@@ -120,9 +131,7 @@ internal fun GeneralSection(settings: SettingsManager, u: Dp, onSetupGuide: () -
         }
     }
     val context = LocalContext.current
-    val version = remember {
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
-    }
+    val version = remember { UpdateCheck.installed(context) }
     SettingRow("BeamNG Remote $version", stringResource(R.string.settings_about_sub), u) {}
 }
 

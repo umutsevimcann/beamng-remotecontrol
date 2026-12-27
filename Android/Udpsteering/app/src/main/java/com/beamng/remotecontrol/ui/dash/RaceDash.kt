@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.translate
 import com.beamng.remotecontrol.ui.theme.DarkPalette
+import com.beamng.remotecontrol.ui.theme.Graphite
 import kotlin.math.roundToInt
 
 /*
@@ -18,18 +19,27 @@ private const val LAMPS = 15
 private const val BARS = 80
 private const val HEADER = 6f
 
-private val Lit = listOf(Color(0xFF28E070), Color(0xFFFFD02E), Color(0xFFFF3535))
+/** The three stages of the shift lights: early, near the redline, at it. */
+private val Stages = listOf(Color(0xFF28E070), Color(0xFFFFD02E), Color(0xFFFF3535))
+private val ColorBlindStages = listOf(Color(0xFF38A6FF), Color(0xFFFF7A1F), Color(0xFFFFD84A))
+private val Lit get() = if (Graphite.colorBlind) ColorBlindStages else Stages
 private val Speed = Color(0xFF38C6FF)
-private val Yellow = Lit[1]
-private val Red = Lit[2]
+private val Yellow = Color(0xFFFFD02E)
+private val Near get() = Lit[1]
+private val Red get() = Lit[2]
 private val Extra = Color(0xFFFF8A1F)
-private val Green = Lit[0]
+private val Green get() = Lit[0]
 private val Silver = Color(0xFFE6E8EB)
 private val DimBar = Color(0xFF1B1D21)
-private val DimRed = Color(0xFF3A1214)
+private val DimRed get() = if (Graphite.colorBlind) Color(0xFF3A300F) else Color(0xFF3A1214)
+private val RedPrint get() = if (Graphite.colorBlind) ColorBlindStages[2] else Color(0xFFFF6B6B)
 
 /** The light a lit lamp throws around itself, drawn around the origin. */
-private val Halo = Lit.map { Brush.radialGradient(0.45f to it.copy(alpha = 0.55f), 1f to Color.Transparent, center = Offset.Zero, radius = HALO) }
+private val Halos = Stages.map(::halo)
+private val ColorBlindHalos = ColorBlindStages.map(::halo)
+private val Halo get() = if (Graphite.colorBlind) ColorBlindHalos else Halos
+private fun halo(color: Color) =
+    Brush.radialGradient(0.45f to color.copy(alpha = 0.55f), 1f to Color.Transparent, center = Offset.Zero, radius = HALO)
 private const val HALO = 5f
 
 /** "Race": a racing wheel's display. Shift lights, a rev bar, a very large gear and boxed numbers. */
@@ -43,7 +53,7 @@ private val RaceFace: Sketch = { v, words ->
     rect(3f, 12f, 134f, 85f, Color.Black)
     for (i in 0 until BARS) bar(i, if (i / BARS.toFloat() >= v.redFraction) DimRed else DimBar)
     v.scale.eachThousand { k, at ->
-        text("$k", 6.6f + at * 126.8f, 28f, 4.6f, if (at >= v.redFraction) Color(0xFFFF6B6B) else DarkPalette.muted)
+        text("$k", 6.6f + at * 126.8f, 28f, 4.6f, if (at >= v.redFraction) RedPrint else DarkPalette.muted)
     }
     header(5f, 33f, 44f, words.unitSmall, Speed)
     header(5f, 67f, 44f, words.rpm, Yellow)
@@ -66,7 +76,7 @@ private val RaceLive: Sketch = { v, words ->
     for (i in 0 until BARS) {
         val p = i / BARS.toFloat()
         if (p >= f) break
-        bar(i, if (p >= red) Red else if (p > red - 0.1f) Yellow else DarkPalette.text)
+        bar(i, if (p >= red) Red else if (p > red - 0.1f) Near else DarkPalette.text)
     }
 
     number(5f, 33f, 44f, 32f, v.speedText, 22f)

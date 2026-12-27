@@ -1,5 +1,6 @@
 package com.beamng.remotecontrol
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,8 +16,11 @@ import android.graphics.Canvas
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,6 +29,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,31 +38,41 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import com.beamng.remotecontrol.network.News
 import com.beamng.remotecontrol.network.UdpDiscovery.SweepPhase
 import com.beamng.remotecontrol.protocol.CarLamp
 import com.beamng.remotecontrol.protocol.CarLive
 import com.beamng.remotecontrol.protocol.CarPictureInfo
+import com.beamng.remotecontrol.protocol.DamageReport
 import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.protocol.Receivepacket
+import com.beamng.remotecontrol.settings.DriveArrangement
+import com.beamng.remotecontrol.settings.DrivePart
 import com.beamng.remotecontrol.settings.SettingsManager
+import com.beamng.remotecontrol.ui.settings.ArrangeRow
 import com.beamng.remotecontrol.ui.GuideChapter
 import com.beamng.remotecontrol.ui.ManualCodeCard
 import com.beamng.remotecontrol.ui.SetupGuideScreen
 import com.beamng.remotecontrol.ui.TelemetryUiState
 import com.beamng.remotecontrol.ui.dash.CarView
 import com.beamng.remotecontrol.ui.dash.DashArea
+import com.beamng.remotecontrol.ui.arrange.ArrangeLook
+import com.beamng.remotecontrol.ui.arrange.ArrangeScreen
+import com.beamng.remotecontrol.ui.arrange.Arranger
 import com.beamng.remotecontrol.ui.dash.DashLayout
 import com.beamng.remotecontrol.ui.dash.RpmScale
 import com.beamng.remotecontrol.ui.dash.sampleDashState
 import com.beamng.remotecontrol.ui.drive.DriveScreen
 import com.beamng.remotecontrol.ui.drive.MenuPad
 import com.beamng.remotecontrol.ui.drive.ModControls
+import com.beamng.remotecontrol.ui.drive.StartKey
 import com.beamng.remotecontrol.ui.drive.PedalStyle
 import com.beamng.remotecontrol.ui.drive.ShiftStyle
 import com.beamng.remotecontrol.ui.drive.WalkScreen
 import com.beamng.remotecontrol.ui.drive.WheelStyle
 import com.beamng.remotecontrol.ui.menu.MainMenuScreen
 import com.beamng.remotecontrol.ui.menu.SearchUi
+import com.beamng.remotecontrol.ui.menu.UpdateUi
 import com.beamng.remotecontrol.ui.settings.DrivingControls
 import com.beamng.remotecontrol.ui.settings.ResetCard
 import com.beamng.remotecontrol.ui.settings.SettingsScreen
@@ -96,7 +111,7 @@ class ScreenshotTest {
     private var started = false
 
     /** One activity per test; screens and languages are swapped inside it, which is far quicker than new ones. */
-    private fun shoot(name: String, rounds: Int = 3, content: @Composable () -> Unit) {
+    private fun shoot(name: String, rounds: Int = 4, before: () -> Unit = {}, content: @Composable () -> Unit) {
         assumeTrue("only with -Pscreens=<languages>", languages.isNotEmpty())
         // The drive screen redraws every frame and would never count as idle.
         compose.mainClock.autoAdvance = false
@@ -107,7 +122,8 @@ class ScreenshotTest {
         }
         for (language in languages) {
             compose.runOnUiThread { shown = language to content }
-            repeat(rounds) {
+            repeat(rounds) { round ->
+                if (round == rounds - 2) before()
                 compose.mainClock.advanceTimeBy(200)
                 compose.waitForIdle()
                 Thread.sleep(60) // real time: the rendered parts are decoded on a background thread
@@ -134,6 +150,7 @@ class ScreenshotTest {
         ) { RemoteTheme(content = content) }
     }
 
+    private var engine = ModProtocol.EngineState.RUNNING
     private val telemetry
         get() = TelemetryUiState().apply {
             connected = true
@@ -148,6 +165,7 @@ class ScreenshotTest {
             gLong = -0.4f
             gPeak = 1.3f
             cruiseOn = true
+            engine = this@ScreenshotTest.engine
             lights[Receivepacket.INDEX_TC] = true
             lights[Receivepacket.INDEX_SIGNAL_L] = true
         }
@@ -156,7 +174,7 @@ class ScreenshotTest {
         showShift = true, showHandbrake = true, showHorn = true, showLights = true, showDriveMode = true,
         show4wd = true, showNitrous = true, showDoors = true, showLowRange = true, showDiffLock = true,
         showCamera = true, showGearbox = true, showReset = true, showPause = true, showMap = true, showWalk = true,
-        showInteract = true, showMenu = true, showSlowMo = true, showCruise = true, showClutch = true,
+        showInteract = true, showMenu = true, showSlowMo = true, showCruise = true, showClutch = true, showStart = true,
         onMenuPad = {}, handbrakeHold = false, hornOnHub = false, features = 0b1111, handbrakeOn = false,
         onButton = { _, _ -> }, onHandbrake = {},
     )
@@ -166,10 +184,11 @@ class ScreenshotTest {
         layout: DashLayout = DashLayout.MODERN, mod: ModControls? = this.mod, gForce: Boolean = false,
         control: Int = SettingsManager.CONTROL_SLIDER, split: Boolean = false, dashOnly: Boolean = false,
         wheel: WheelStyle = WheelStyle.SPORT, pedals: PedalStyle = PedalStyle.SPORT, shifter: ShiftStyle = ShiftStyle.LEVER,
+        mirrored: Boolean = false, damage: String? = null, open: Boolean = false, car: CarView? = null,
     ) = DriveScreen(
-        telemetry = telemetry, metricUnits = true, controlType = control, dashboardOnly = dashOnly,
+        telemetry = telemetry.apply { this.damage = damage?.let { DamageReport.parse(it)!! }; this.car = car }, showDamage = true, damageOpen = open, metricUnits = true, controlType = control, dashboardOnly = dashOnly,
         perfTimerEnabled = false, showGForce = gForce, analogPedals = true, splitPedals = split, layout = layout,
-        mirrored = false, mod = mod, wheelLockDeg = 450f, wheelStyle = wheel, pedalStyle = pedals, shiftStyle = shifter, wheelScale = 1f, wheelRest = null,
+        mirrored = mirrored, mod = mod, wheelLockDeg = 450f, wheelStyle = wheel, pedalStyle = pedals, shiftStyle = shifter, wheelScale = 1f, wheelRest = null,
         wheelRestStrength = { 1f }, wheelGameAngle = { null }, onWheelHeld = {}, onLookDrag = null, steering = { 0.2f },
         onThrottle = {}, onBrake = {}, onSteerLeft = {}, onSteerRight = {}, onWheel = {}, onWheelRelease = {},
         onOpenSettings = {},
@@ -187,6 +206,91 @@ class ScreenshotTest {
     @Test fun menuSaved() = shoot("menu-saved") { Menu("192.168.1.10", "UMUT-PC", usb = false) }
     @Test fun menuUsb() = shoot("menu-usb") { Menu("192.168.1.10", "UMUT-PC", usb = true) }
 
+    @Test fun newVersion() {
+        val settings = SettingsManager.getInstance(ApplicationProvider.getApplicationContext<Context>())
+        settings.latestVersion = "3.0.11"
+        settings.newsFile = News.bundled(ApplicationProvider.getApplicationContext<Context>()).replace("3.0.10", "3.0.11")
+        for (l in listOf(false, true)) {
+            ui(l, "menu-update") {
+                MainMenuScreen(
+                    savedPcIp = "192.168.1.10", savedPcName = "UMUT-PC", layout = DashLayout.CABIN,
+                    controlType = SettingsManager.CONTROL_SLIDER, wheel = WheelStyle.SPORT, search = null, usbCable = false,
+                    onConnect = {}, onConnectUsb = {}, onNewPc = {}, onCancel = {}, onScanQr = {}, onEnterCode = {},
+                    onDashboard = {}, onControls = {}, onSetupGuide = {}, onSettings = {}, update = UpdateUi("3.0.10", "3.0.9"),
+                )
+            }
+            ui(l, "news") { SettingsScreen(settings, onBack = {}, onSetupGuide = {}, initialSection = SettingsSection.NEWS) }
+        }
+    }
+
+    /** With -PcarPicture=<folder> on a car of the game, else on the drawn one. */
+    @Test fun damage() {
+        val folder = System.getProperty("carPicture").orEmpty()
+        val car = if (folder.isEmpty()) null else CarView.decode(CarPictureInfo.parse(File(folder, "car.txt").readText())!!, File(folder, "car.png").readBytes())
+        val few = "RCPD|930010|FL1,FR0,RL0,RR8|radiator"
+        val many = "RCPD|972020|FL1,FR1,RL9,RR9|locked,radiator,oilpan,hot,exhaust"
+        for (blind in listOf(false, true)) {
+            ThemeState.colorBlind = blind
+            val n = if (blind) "cb-" else ""
+            for (l in listOf(false, true)) {
+                ui(l, n + "dmg-button") { Drive(damage = few) }
+                ui(l, n + "dmg-few") { Drive(damage = few, open = true, car = car) }
+                ui(l, n + "dmg-many") { Drive(damage = many, open = true, car = car) }
+            }
+        }
+        ThemeState.colorBlind = false
+        ui(false, "dmg-drawn") { Drive(damage = many, open = true) }
+        ui(false, "dmg-tilt") { Drive(damage = many, control = SettingsManager.CONTROL_GYROSCOPE, split = true, car = car) }
+        ui(false, "dmg-mirrored") { Drive(damage = many, mirrored = true, open = true, car = car) }
+        ui(false, "dmg-only") { Drive(damage = many, dashOnly = true) }
+        ui(false, "dmg-cabin") { Drive(DashLayout.CABIN, damage = many, open = true, car = car) }
+    }
+
+    /** The arranging screen, at rest and with something in hand. */
+    @Test fun arranging() {
+        fun look(layout: DashLayout = DashLayout.MODERN, control: Int = SettingsManager.CONTROL_SLIDER, mod: ModControls? = this.mod) = ArrangeLook(
+            control, true, layout, WheelStyle.SPORT, PedalStyle.SPORT, ShiftStyle.LEVER, metric = true, gForce = false, mod = mod,
+        )
+        fun scene(light: Boolean, name: String, start: DriveArrangement, look: ArrangeLook = look(), act: Arranger.() -> Unit = {}) {
+            lateinit var arranger: Arranger
+            ui(light, name, before = { compose.runOnUiThread { arranger.act() } }) {
+                arranger = remember { Arranger(start, look.thumbs, look.controlType == SettingsManager.CONTROL_BUTTONS, look::parts) }
+                ArrangeScreen(arranger, look, {}, {})
+            }
+        }
+        val fixed = DriveArrangement()
+        val free = DriveArrangement(free = true)
+        val tilt = SettingsManager.CONTROL_GYROSCOPE
+        for (l in listOf(false, true)) {
+            scene(l, "arr-fixed", fixed)
+            scene(l, "arr-key", fixed) { take(slots.getValue(8).center); move(slots.getValue(1).center) }
+            scene(l, "arr-shifter", fixed) { take(parts.getValue(DrivePart.SHIFTER).center); move(parts.getValue(DrivePart.START).center) }
+            scene(l, "arr-wheel", fixed) { take(parts.getValue(DrivePart.STEER).center); move(parts.getValue(DrivePart.GAS).center) }
+            scene(l, "arr-free", free)
+            scene(l, "arr-free-move", free) { take(rectOf(DrivePart.START)!!.center); move(rectOf(DrivePart.START)!!.center + Offset(-u * 12, u * 3)) }
+            scene(l, "arr-free-taken", free) { take(rectOf(DrivePart.SHIFTER)!!.center); move(rectOf(DrivePart.GAUGES)!!.center) }
+        }
+        scene(false, "arr-small", DriveArrangement(brakePercent = 75, gasPercent = 60, wheelPercent = 70, swapped = true))
+        scene(false, "arr-mirrored", DriveArrangement(mirrored = true))
+        scene(false, "arr-tilt", fixed, look(control = tilt))
+        scene(false, "arr-tilt-free", free, look(control = tilt))
+        scene(false, "arr-cabin", fixed, look(DashLayout.CABIN))
+        scene(false, "arr-cabin-free", free, look(DashLayout.CABIN))
+        scene(false, "arr-stock", fixed, look(mod = null))
+        scene(false, "arr-arrows", fixed, look(control = SettingsManager.CONTROL_BUTTONS))
+        ui(false, "arr-settings") { Column(Modifier.background(screenBackground())) { ArrangeRow(3.6.dp) {} } }
+    }
+
+    /** Red and green as yellow and blue, on every dashboard. */
+    @Test fun colorBlind() {
+        ThemeState.colorBlind = true
+        for (l in listOf(false, true)) {
+            for (k in DashLayout.entries) ui(l, "cb-" + k.key) { Drive(k) }
+            ui(l, "cb-game") { Drive(mod = mod.copy(showLights = false, showDriveMode = false, show4wd = false, showLowRange = false, showDiffLock = false, showNitrous = false, showDoors = false, handbrakeOn = true)) }
+        }
+        ThemeState.colorBlind = false
+    }
+
     @Test fun menuSearching() = shoot("menu-searching") { Menu(null, null, usb = false, search = SearchUi(SweepPhase.FULL_SEARCH, 0.4f)) }
     @Test fun codeCard() = shoot("code-card") { ManualCodeCard({}, {}, {}) }
 
@@ -200,10 +304,10 @@ class ScreenshotTest {
     @Test fun driveCabinTilt() = shoot("drive-cabin-tilt") { Drive(DashLayout.CABIN, control = SettingsManager.CONTROL_GYROSCOPE, split = true, wheel = WheelStyle.CLASSIC) }
     @Test fun driveCabinStock() = shoot("drive-cabin-stock") { Drive(DashLayout.CABIN, mod = null, wheel = WheelStyle.YOKE) }
     @Test fun driveCabinOnly() = shoot("drive-cabin-only") { Drive(DashLayout.CABIN, dashOnly = true) }
-    private fun ui(light: Boolean, name: String, content: @Composable () -> Unit) {
+    private fun ui(light: Boolean, name: String, before: () -> Unit = {}, content: @Composable () -> Unit) {
         ThemeState.mode = if (light) ThemeMode.LIGHT else ThemeMode.DARK
         ThemeState.loaded = true
-        shoot((if (light) "light-" else "dark-") + name, content = content)
+        shoot((if (light) "light-" else "dark-") + name, before = before, content = content)
         ThemeState.mode = ThemeMode.DARK
     }
 
@@ -234,13 +338,36 @@ class ScreenshotTest {
         } }
     }
     @Test @Config(qualifiers = "w640dp-h360dp-land-xhdpi") fun smallPhone() { ui(false, "mod-169") { Drive() }; ui(false, "tilt-169") { Drive(control = SettingsManager.CONTROL_GYROSCOPE, split = true) } }
-    @Test @Config(qualifiers = "w1024dp-h640dp-land-hdpi") fun tablet() { ui(false, "mod-tab") { Drive() }; ui(true, "mod-tab") { Drive() } }
+    @Test @Config(qualifiers = "w1024dp-h640dp-land-hdpi") fun tablet() { ui(false, "mod-tab") { Drive() }; ui(false, "tilt-tab") { Drive(control = SettingsManager.CONTROL_GYROSCOPE, split = true) }; ui(true, "mod-tab") { Drive() } }
     @Test @Config(qualifiers = "w840dp-h720dp-land-hdpi") fun foldable() {
         ui(false, "pad-fold") { MenuPad(connected = true, onMenu = { _, _ -> }, onClose = {}) }
         ui(false, "walk-fold") { WalkScreen(true, false, false, true, true, true, true, { _, _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {}) }
     }
     @Test fun gaugeLayouts() { for (l in listOf(false, true)) for (k in DashLayout.entries) ui(l, "k-" + k.key) { Drive(k) } }
     @Test fun languages() { for (l in listOf(false, true)) ui(l, "game") { Drive(mod = mod.copy(showLights = false, showDriveMode = false, show4wd = false, showLowRange = false, showDiffLock = false, showNitrous = false, showDoors = false, handbrakeOn = true)) } }
+
+    /** The start/stop button in each state, and in each place it can stand. */
+    @Test fun startKey() {
+        val tilt = SettingsManager.CONTROL_GYROSCOPE
+        for (l in listOf(false, true)) {
+            for (state in listOf("warmup", "")) ui(l, state + "start-states") {
+                Column(Modifier.fillMaxSize().background(screenBackground()), Arrangement.SpaceEvenly, Alignment.CenterHorizontally) {
+                    for (size in listOf(100.dp, 62.dp)) Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+                        for (s in ModProtocol.EngineState.entries.drop(1)) StartKey(TelemetryUiState().apply { engine = s }, size, {})
+                        StartKey(TelemetryUiState().apply { engine = ModProtocol.EngineState.RUNNING; isElectric = true }, size, {})
+                    }
+                }
+            }
+            ui(l, "start-wheel") { Drive() }
+            ui(l, "start-left-handed") { Drive(mirrored = true) }
+            ui(l, "start-cabin") { Drive(DashLayout.CABIN) }
+            for (keys in 0..3) ui(l, "start-tilt-$keys") {
+                Drive(mod = mod.copy(showHorn = keys > 0, showHandbrake = keys > 1, showClutch = keys > 2), control = tilt, split = true)
+            }
+            ui(l, "start-tilt-left-handed") { Drive(control = tilt, split = true, mirrored = true) }
+            ui(l, "start-tilt-cabin") { Drive(DashLayout.CABIN, control = tilt, split = true) }
+        }
+    }
 
     @Test fun walkingScreens() {
         for (l in listOf(false, true)) {

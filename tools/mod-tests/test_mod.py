@@ -15,7 +15,10 @@ from lupa.luajit21 import LuaRuntime
 ROOT = Path(__file__).resolve().parents[2]
 MOD = ROOT / "BeamNG-Mod"
 MAIN = MOD / "lua/ge/extensions/remotecontrolpro/main.lua"
+ENGINE = MOD / "lua/vehicle/extensions/remotecontrolpro/engine.lua"
+DAMAGE = MOD / "lua/vehicle/extensions/remotecontrolpro/damage.lua"
 TELEMETRY = MOD / "lua/vehicle/extensions/remotecontrolpro/telemetry.lua"
+DAMAGE_KT = ROOT / "Android/Udpsteering/app/src/main/java/com/beamng/remotecontrol/protocol/Damage.kt"
 PROTOCOL_KT = ROOT / "Android/Udpsteering/app/src/main/java/com/beamng/remotecontrol/protocol/ModProtocol.kt"
 
 CRUISE, DOORS_OPEN, HORN = 1 << 26, 1 << 16, 1 << 2
@@ -152,6 +155,51 @@ class AxisTest(unittest.TestCase):
         self.assertEqual((b"up", 0), game.emitted(b"button", 2)[-1])
 
 
+class SilentPhoneTest(unittest.TestCase):
+    """The connection drops in the middle of driving."""
+
+    def drive(self):
+        game = Game()
+        game.connect()
+        game.send(steering=0.5, throttle=1.0, brake=0.5, clutch=0.25, handbrake=1.0, buttons=HORN)
+        return game
+
+    def axes(self, game):
+        return [game.emitted(b"axis", axis)[-1][1] for axis in range(5)]
+
+    def test_gas_and_brake_are_released_soon_the_rest_stays(self):
+        game = self.drive()
+        game.frame(ms=750)
+        self.assertEqual([0.75, 0, 0, 0.25, 1.0], self.axes(game))
+        self.assertEqual([(b"down", 1)], game.emitted(b"button", 2))
+
+    def test_a_short_gap_changes_nothing(self):
+        game = self.drive()
+        for _ in range(6):
+            game.frame(ms=100)
+        self.assertEqual(1.0, self.axes(game)[1])
+
+    def test_the_next_packet_brings_them_back(self):
+        game = self.drive()
+        game.frame(ms=2000)
+        game.send(steering=0.5, throttle=1.0, brake=0.5, clutch=0.25, handbrake=1.0, buttons=HORN)
+        self.assertEqual([0.75, 1.0, 0.5, 0.25, 1.0], self.axes(game))
+        self.assertEqual([(b"down", 1)], game.emitted(b"button", 2))
+
+    def test_a_hello_alone_does_not_hold_the_gas(self):
+        game = self.drive()
+        game.packet(b"RCP?|1|Phone")
+        game.frame(ms=1000)
+        self.assertEqual(0, self.axes(game)[1])
+
+    def test_a_game_that_stood_still_finds_the_packets_first(self):
+        game = self.drive()
+        before = len(game.emitted(b"axis", 1))
+        game.packet(control(steering=0.5, throttle=1.0, brake=0.5, clutch=0.25, handbrake=1.0, buttons=HORN))
+        game.frame(ms=4000)
+        self.assertEqual(before, len(game.emitted(b"axis", 1)))
+
+
 class CruiseTest(unittest.TestCase):
     """The cruise command itself, run in a second interpreter as the car would."""
 
@@ -195,7 +243,7 @@ class CruiseTest(unittest.TestCase):
             on, reports = false, {}
             local cc = {getConfiguration = function() return {isEnabled = on} end,
                         holdCurrentSpeed = function() on = true end, setEnabled = function(v) on = v end}
-            extensions = {cruiseControl = cc, use = function() return cc end, isExtensionLoaded = function() return true end}
+            extensions = {cruiseControl = cc, use = function() return cc end, isExtensionLoaded = function() return true end, load = function() end}
             controller = {getController = function() end, getControllersByType = function() return {} end}
             electrics, v = {values = {maxrpm = 6000}}, {data = {input = {steeringWheelLock = 450}}}
             obj = {getId = function() return 7 end, queueGameEngineLua = function(_, s) reports[#reports + 1] = s end}
@@ -211,6 +259,238 @@ class CruiseTest(unittest.TestCase):
     def test_the_game_action_is_not_bound_as_well(self):
         bindings = json.loads((MOD / "settings/inputmaps/bngremotectrlprov2.json").read_text("utf-8"))["bindings"]
         self.assertNotIn("button26", [b["control"] for b in bindings])
+
+
+class DamageTest(unittest.TestCase):
+    """The damage report: main.lua passes it on, damage.lua makes it from the game's damageTracker."""
+
+    def test_it_reaches_only_the_phone_of_that_car_and_is_repeated(self):
+        game = Game()
+        game.car(7, 0), game.car(8, 1)
+        game.connect(A)
+        game.connect(B, b"Second")
+        game.mod[b"onDamage"](8, b"900000|FL1|tank")
+        self.assertEqual([], game.sent(b"RCPD", A))
+        self.assertEqual([b"RCPD|900000|FL1|tank"], game.sent(b"RCPD", B))
+        for _ in range(40):
+            game.frame()
+        self.assertGreater(len(game.sent(b"RCPD", B)), 1)
+        self.assertEqual([], game.sent(b"RCPD", A))
+
+    def test_a_car_that_left_takes_its_report_with_it(self):
+        game = Game()
+        game.car(7, 0)
+        game.connect()
+        game.mod[b"onDamage"](7, b"000000||tank")
+        game.mod[b"onVehicleDestroyed"](7)
+        before = len(game.sent(b"RCPD"))
+        for _ in range(40):
+            game.frame()
+        self.assertEqual(before, len(game.sent(b"RCPD")))
+
+    def car(self):
+        lua = LuaRuntime()
+        lua.execute("""
+            data, sentReports = {}, {}
+            function set(g, n, x) data[g] = data[g] or {} data[g][n] = x end
+            damageTracker = {getDamage = function(g, n) return data[g] and data[g][n] or false end}
+            v = {data = {wheels = {[0] = {name = 'FL', node1 = 1, node2 = 2}, {name = 'FR', node1 = 1, node2 = 2}, {name = 'disc', node1 = 1, node2 = 2, hasTire = false}}}}
+            devices = {mainEngine = {deviceCategories = {engine = true}}, gearbox = {deviceCategories = {gearbox = true}},
+              wheelaxleFL = {deviceCategories = {shaft = true}}, driveshaft = {deviceCategories = {shaft = true}}}
+            powertrain = {getDevices = function() return devices end}
+            energyStorage = {getStorages = function() return {mainTank = {type = 'fuelTank'}, n2o = {type = 'n2oTank'}} end}
+            obj = {getId = function() return 7 end, queueGameEngineLua = function(_, s) sentReports[#sentReports + 1] = s end}
+        """)
+        lua.globals()["D"] = lua.execute(DAMAGE.read_text("utf-8"))
+        return lua
+
+    def report(self, lua):
+        return lua.eval("D.report()")
+
+    def test_a_whole_car(self):
+        self.assertEqual("000000|FL0,FR0|", self.report(self.car()))
+
+    def test_body_and_wheels(self):
+        lua = self.car()
+        lua.execute("set('body','FL',0.1) set('body','FR',0.004) set('body','MR',0.012) set('body','RR',3) set('body','RL',0/0)")
+        lua.execute("set('wheels','tireFL',true) set('wheels','brakeOverHeatFL',0.6) set('wheels','brakeOverHeatFR',0)")
+        self.assertEqual("500109|FL9,FR0|", self.report(lua))
+        lua.execute("set('wheels','FR',true) set('wheels','brakeFR',true) set('wheels','tireFR',true)")
+        self.assertEqual("500109|FL9,FR2|", self.report(lua))
+
+    def test_a_dead_engine_is_listed_once(self):
+        lua = self.car()
+        lua.execute("set('engine','engineReducedTorque',true) set('engine','impactDamage',true)")
+        self.assertEqual("weak", self.report(lua).split("|")[2])
+        lua.execute("set('powertrain','mainEngine',true) set('engine','engineDisabled',true)")
+        self.assertEqual("engine", self.report(lua).split("|")[2])
+        lua.execute("set('engine','engineLockedUp',true)")
+        self.assertEqual("locked", self.report(lua).split("|")[2])
+
+    def test_a_wheel_takes_its_shaft_with_it(self):
+        lua = self.car()
+        lua.execute("set('powertrain','wheelaxleFL',true)")
+        self.assertEqual("drivetrain", self.report(lua).split("|")[2])
+        lua.execute("set('wheels','FL',true)")
+        self.assertEqual("", self.report(lua).split("|")[2])
+
+    def test_changes_are_told_once_and_a_repair_at_once(self):
+        lua = self.car()
+        lua.execute("function run(s) for _ = 1, s * 50 do D.updateGFX(0.02) end end run(2)")
+        self.assertEqual(1, lua.eval("#sentReports"))
+        lua.execute("set('energyStorage','mainTank',true) set('energyStorage','n2o',true) set('engine','starvedOfOil',true) run(1)")
+        self.assertIn("|oillow,tank", lua.eval("sentReports[2]"))
+        lua.execute("set('engine','starvedOfOil',false) run(2)")
+        self.assertEqual(2, lua.eval("#sentReports"))
+        lua.execute("run(4)")
+        self.assertEqual(3, lua.eval("#sentReports"))
+        lua.execute("set('engine','coolantOverheating',true) run(1) data = {} D.onReset() D.updateGFX(0.02)")
+        self.assertIn('"000000|FL0,FR0|"', lua.eval("sentReports[#sentReports]"))
+
+    def test_the_app_knows_every_word(self):
+        words = set(re.findall(r"add\('(\w+)'\)", DAMAGE.read_text("utf-8")))
+        words |= set(re.findall(r"^  \{'(\w+)',", DAMAGE.read_text("utf-8"), re.M))
+        self.assertEqual(words, set(re.findall(r'^    [A-Z_]+\("(\w+)"', DAMAGE_KT.read_text("utf-8"), re.M)))
+
+
+class EngineTest(unittest.TestCase):
+    """The start/stop button: the mod's side, then the car's side against the game's ignition rules."""
+
+    START, STOP, IGNITION = 1 << 27, 1 << 28, 1 << 29
+    NONE, OFF, ON, CRANKING, RUNNING, STALLED, BROKEN = range(7)
+
+    def test_each_phone_starts_its_own_car_once(self):
+        game = Game()
+        first, second = game.car(7, 0), game.car(8, 1)
+        game.connect(A)
+        game.connect(B, b"Second")
+        for _ in range(5):
+            game.send(ip=B, buttons=self.START)
+        self.assertEqual(0, len(game.queued(first, b"remotecontrolpro_engine.start()")))
+        self.assertEqual(1, len(game.queued(second, b"remotecontrolpro_engine.start()")))
+        game.send(ip=B, buttons=self.STOP)
+        game.send(ip=B, buttons=self.IGNITION)
+        self.assertEqual(1, len(game.queued(second, b"remotecontrolpro_engine.stop()")))
+        self.assertEqual(1, len(game.queued(second, b"remotecontrolpro_engine.ignition()")))
+
+    def test_it_never_reaches_the_virtual_device(self):
+        game = Game()
+        game.car(7, 0)
+        game.connect()
+        game.send(buttons=self.START | self.STOP | self.IGNITION)
+        self.assertEqual([], [e for e in game.g[b"emitted"].values() if e[b"kind"] == b"button"])
+
+    def test_a_forbidden_ignition_is_respected(self):
+        for action in (b"activateStarterMotor", b"setIgnitionLevel3"):
+            game = Game()
+            car = game.car(7, 0)
+            game.connect()
+            game.g[b"blocked"][action] = True
+            game.send(buttons=self.START)
+            self.assertEqual(0, len(game.queued(car, b"remotecontrolpro_engine.start()")))
+
+    def test_a_change_asks_the_car_for_its_data_at_once(self):
+        game = Game()
+        car = game.car(7, 0)
+        game.connect()
+        before = len(game.queued(car, b"onVehicleInfo"))
+        game.mod[b"onEngineState"](7)
+        game.mod[b"onEngineState"](99)  # gone since
+        self.assertEqual(before + 1, len(game.queued(car, b"onVehicleInfo")))
+
+    def car(self, engine="{starterEngagedCoef = 0}", levels="nil", level=0):
+        lua = LuaRuntime()
+        lua.execute(f"""
+            reports = 0
+            engine = {engine}
+            v = {{data = {{electrics = {{allowedIgnitionLevels = {levels}}}}}}}
+            powertrain = {{getDevicesByCategory = function() return {{engine}} end}}
+            electrics = {{values = {{ignitionLevel = {level}, engineRunning = 0}}}}
+            electrics.setIgnitionLevel = function(n)
+                electrics.values.ignitionLevel = n
+                if engine and engine.starterEngagedCoef then engine.starterEngagedCoef = n == 3 and 1 or 0 end
+                if n < 2 then electrics.values.engineRunning = 0 end
+            end
+            obj = {{getId = function() return 7 end, queueGameEngineLua = function() reports = reports + 1 end}}
+            function fire() electrics.values.engineRunning = 1 electrics.setIgnitionLevel(2) end
+        """)
+        lua.globals()["E"] = lua.execute(ENGINE.read_text("utf-8"))
+        lua.execute("function run(s) for _ = 1, s * 50 do E.updateGFX(0.02) end end run(0.2)")
+        return lua
+
+    def state(self, lua):
+        lua.execute("run(0.2)")
+        return lua.eval("E.features()") // 16 % 8
+
+    def test_from_off_to_running_and_back(self):
+        lua = self.car()
+        self.assertEqual(self.OFF, self.state(lua))
+        lua.execute("E.start()")
+        self.assertEqual(self.CRANKING, self.state(lua))
+        lua.execute("fire()")
+        self.assertEqual(self.RUNNING, self.state(lua))
+        lua.execute("E.start()")
+        self.assertEqual(2, lua.eval("electrics.values.ignitionLevel"))
+        lua.execute("E.stop()")
+        self.assertEqual(self.OFF, self.state(lua))
+
+    def test_a_starter_that_gets_nowhere_is_let_go(self):
+        lua = self.car()
+        lua.execute("E.start() run(7)")
+        self.assertEqual(self.CRANKING, self.state(lua))
+        lua.execute("run(2)")
+        self.assertEqual(self.ON, self.state(lua))
+
+    def test_somebody_elses_starter_is_left_alone(self):
+        lua = self.car()
+        lua.execute("electrics.setIgnitionLevel(3) run(20)")
+        self.assertEqual(self.CRANKING, self.state(lua))
+
+    def test_stalled_is_an_engine_that_ran(self):
+        lua = self.car()
+        lua.execute("E.ignition()")
+        self.assertEqual(self.ON, self.state(lua))
+        lua.execute("fire()")
+        self.state(lua)
+        lua.execute("electrics.values.engineRunning = 0")
+        self.assertEqual(self.STALLED, self.state(lua))
+        lua.execute("E.stop()")
+        self.state(lua)
+        lua.execute("E.ignition()")
+        self.assertEqual(self.ON, self.state(lua))
+
+    def test_a_broken_engine_does_not_turn(self):
+        lua = self.car("{starterEngagedCoef = 0, isDisabled = true}")
+        lua.execute("E.start()")
+        self.assertEqual(self.BROKEN, self.state(lua))
+        self.assertEqual(0, lua.eval("electrics.values.ignitionLevel"))
+
+    def test_an_electric_car_is_ready_with_the_ignition(self):
+        lua = self.car("{}")
+        self.assertEqual(self.OFF, self.state(lua))
+        lua.execute("E.start()")
+        self.assertEqual(2, lua.eval("electrics.values.ignitionLevel"))
+        self.assertEqual(self.RUNNING, self.state(lua))
+        self.assertEqual(self.RUNNING * 16 + 128, lua.eval("E.features()"))
+
+    def test_trailers_and_cars_without_an_engine_have_no_button(self):
+        self.assertEqual(self.NONE, self.state(self.car(levels="{0}")))
+        self.assertEqual(self.NONE, self.state(self.car(engine="nil")))
+
+    def test_only_changes_are_reported(self):
+        lua = self.car()
+        lua.execute("run(5)")
+        self.assertEqual(1, lua.eval("reports"))
+        lua.execute("E.start() run(1)")
+        self.assertEqual(2, lua.eval("reports"))
+
+    def test_the_app_numbers_the_states_and_commands_the_same(self):
+        kotlin = PROTOCOL_KT.read_text("utf-8")
+        body = re.search(r"enum class EngineState \{(.*?)\n    \}", kotlin, re.S).group(1)
+        names = re.findall(r"\b[A-Z]{3,}\b", re.sub(r"/\*\*.*?\*/", "", body, flags=re.S))
+        order = re.search(r"local ([A-Z, ]+) = 0, 1, 2, 3, 4, 5, 6", ENGINE.read_text("utf-8")).group(1)
+        self.assertEqual(order.split(", "), names)
+        self.assertEqual({"START": 27, "STOP": 28, "IGNITION": 29}, {n: int(b) for n, b in re.findall(r"const val ENGINE_(\w+) = 1 shl (\d+)", kotlin)})
 
 
 class ReleasedWheelTest(unittest.TestCase):

@@ -207,4 +207,29 @@ class TiltSteeringTest {
         assertTrue(handler.getSteeringValue().isFinite())
         handler.stop()
     }
+
+    @Test
+    fun theSpeedLimit_holdsOnBothKindsOfPhone() {
+        val settings = SettingsManager.getInstance(context)
+        settings.isSteeringSpeedLimited = true
+        settings.fullLockSeconds = 1f
+        try {
+            for (type in listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_GAME_ROTATION_VECTOR)) {
+                val sensor = ShadowSensor.newInstance(type)
+                shadowOf(manager).addSensor(sensor)
+                val handler = GyroscopeInputHandler(context).also { it.start() }
+                // Held at 85° from the first moment: half lock after half a second, full lock after one.
+                val held = if (type == Sensor.TYPE_ACCELEROMETER) floatArrayOf(9.773f, 0f, 0.855f) else turned(85.0)
+                for (i in 0..110) {
+                    handler.onSensorChanged(event(sensor, i * 10_000_000L, *held))
+                    if (i == 50) assertEquals("sensor $type", 0.5f, abs(handler.getSteeringValue()), 0.03f)
+                }
+                assertEquals("sensor $type", 1f, abs(handler.getSteeringValue()), 0f)
+                handler.stop()
+                assertEquals(0f, handler.getSteeringValue(), 0f)
+            }
+        } finally {
+            settings.isSteeringSpeedLimited = false
+        }
+    }
 }

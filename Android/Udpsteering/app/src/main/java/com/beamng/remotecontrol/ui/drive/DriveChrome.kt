@@ -43,6 +43,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import com.beamng.remotecontrol.ui.GameIcon
 import com.beamng.remotecontrol.R
 import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.protocol.Receivepacket
@@ -166,6 +171,39 @@ fun StatusChip(connected: Boolean, modLinked: Boolean, u: Dp, modifier: Modifier
                 contentAlignment = Alignment.Center,
             ) { Text("Mod", color = Color.White, fontSize = (u * 2.9f).asSp(), fontWeight = FontWeight.Bold) }
         }
+    }
+}
+
+/** Beside the status chip while something is broken: how much, and the way to the damage screen and back. */
+@Composable
+fun DamageButton(count: Int, open: Boolean, short: Boolean, u: Dp, onClick: () -> Unit) {
+    val spoken = if (open) stringResource(R.string.damage_close) else stringResource(R.string.damage_count, "$count")
+    // White on it has to stay readable in both themes.
+    val fill = if (open) Color(0xFF4A4F5E) else if (Graphite.colorBlind) Color(0xFF7A5200) else Color(0xFFC62828)
+    Row(
+        Modifier.height(u * 6.4f).clip(RoundedCornerShape(u * 1.1f)).background(fill)
+            .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = spoken }.padding(horizontal = u * 2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (open) GameIcon(GameIcon.CLOSE, Color.White, u * 4.4f) else CarOutline(Modifier.width(u * 2.8f).height(u * 4.8f))
+        if (!short || !open) {
+            Spacer(Modifier.width(u * 1.4f))
+            FitText(if (short) "$count" else spoken, u * 3.1f, Color.White, Modifier.widthIn(max = u * 22), maxLines = 1)
+        }
+    }
+}
+
+/** A car from above in a few lines. */
+@Composable
+private fun CarOutline(modifier: Modifier) = Canvas(modifier) {
+    withTransform({ scale(size.width / 22f, size.height / 36f, Offset.Zero) }) {
+        val line = Stroke(2.6f, join = StrokeJoin.Round)
+        val car = Path().apply {
+            moveTo(5f, 3f); quadraticTo(11f, 0f, 17f, 3f); lineTo(19f, 9f); lineTo(19f, 31f); quadraticTo(11f, 36f, 3f, 31f); lineTo(3f, 9f); close()
+            moveTo(4f, 12f); quadraticTo(11f, 9f, 18f, 12f)
+            moveTo(5f, 26f); quadraticTo(11f, 28f, 17f, 26f)
+        }
+        drawPath(car, Color.White, style = line)
     }
 }
 

@@ -56,6 +56,12 @@
             android:theme="@style/AppTheme" />
 
         <activity
+            android:name=".ArrangeActivity"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|keyboardHidden|screenSize|locale|layoutDirection"
+            android:theme="@style/AppTheme" />
+
+        <activity
             android:name=".SetupGuideActivity"
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|keyboardHidden|screenSize|locale|layoutDirection"

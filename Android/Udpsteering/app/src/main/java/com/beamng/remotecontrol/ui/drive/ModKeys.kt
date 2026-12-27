@@ -1,5 +1,6 @@
 package com.beamng.remotecontrol.ui.drive
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -50,12 +51,16 @@ import androidx.compose.ui.unit.dp
 import com.beamng.remotecontrol.R
 import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.protocol.Receivepacket
+import com.beamng.remotecontrol.settings.DriveKey
+import com.beamng.remotecontrol.settings.DrivePart
+import com.beamng.remotecontrol.settings.KeySlots
 import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.ui.TelemetryUiState
 import com.beamng.remotecontrol.ui.FitText
 import com.beamng.remotecontrol.ui.MainButton
 import com.beamng.remotecontrol.ui.SecondButton
 import com.beamng.remotecontrol.ui.theme.Graphite
+import com.beamng.remotecontrol.ui.theme.LightColorBlindPalette
 import com.beamng.remotecontrol.ui.theme.LightPalette
 import com.beamng.remotecontrol.ui.theme.asSp
 import kotlin.math.PI
@@ -90,7 +95,13 @@ data class ModControls(
     val showSlowMo: Boolean = false,
     val showCruise: Boolean = false,
     val showClutch: Boolean = false,
+    /** The start/stop button (mod 2.7+); it stays away while the car reports no engine. */
+    val showStart: Boolean = false,
     val gameKeyOrder: List<String> = SettingsManager.DEFAULT_GAME_KEY_ORDER,
+    /** The keys where the player put them, see [KeySlots]; null = never moved. */
+    val slots: List<DriveKey?>? = null,
+    /** On the arranging screen: the places at the wheel are all there, whatever stands in them. */
+    val everySlot: Boolean = false,
     /** The MENU key was tapped: open the game's menu and the phone's menu pad. */
     val onMenuPad: () -> Unit,
     /** Handbrake key applies only while held, instead of tap on / tap off. */
@@ -104,6 +115,7 @@ data class ModControls(
     val onButton: (bit: Int, pressed: Boolean) -> Unit,
     val onHandbrake: (Boolean) -> Unit,
     val onClutch: (Float) -> Unit = {},
+    val onEngine: (EngineCommand) -> Unit = {},
 ) {
     private fun has(feature: Int) = features == null || features and feature != 0
 
@@ -114,14 +126,59 @@ data class ModControls(
     val diffLockKey get() = showDiffLock && has(ModProtocol.FEATURE_4WD)
     val nitrousKey get() = showNitrous && has(ModProtocol.FEATURE_NITROUS)
 
-    /** How many of horn, handbrake and clutch are shown. */
-    val wheelKeyCount get() = listOf(showHorn, showHandbrake, showClutch).count { it }
+    /** Is [key] switched on, and does this car have it? */
+    fun shows(key: DriveKey): Boolean = when (key) {
+        DriveKey.HEADLIGHTS, DriveKey.FOG, DriveKey.SIGNAL_LEFT, DriveKey.HAZARD, DriveKey.SIGNAL_RIGHT, DriveKey.RECOVER -> showLights
+        DriveKey.ESC -> driveModeKey
+        DriveKey.FOUR_WD -> fourWdKey
+        DriveKey.LOW_RANGE -> lowRangeKey
+        DriveKey.DIFF_LOCK -> diffLockKey
+        DriveKey.NITROUS -> nitrousKey
+        DriveKey.DOORS -> showDoors
+        DriveKey.MENU -> showMenu
+        DriveKey.CAMERA -> showCamera
+        DriveKey.GEARBOX -> showGearbox
+        DriveKey.RESET -> showReset
+        DriveKey.PAUSE -> showPause
+        DriveKey.SLOW_MO -> showSlowMo
+        DriveKey.CRUISE -> showCruise
+        DriveKey.MAP -> showMap
+        DriveKey.WALK -> showWalk
+        DriveKey.INTERACT -> showInteract
+        DriveKey.HORN -> showHorn
+        DriveKey.HANDBRAKE -> showHandbrake
+        DriveKey.CLUTCH -> showClutch
+    }
 
-    /** Is there anything to put on the vehicle page for this car? */
-    val showVehicle get() = driveModeKey || fourWdKey || lowRangeKey || diffLockKey || nitrousKey || showDoors
+    /** The pages of the key row. A key that is not shown leaves no hole, an empty page is not there. */
+    val pages: List<List<DriveKey>> get() {
+        val all = if (slots != null) {
+            slots.take(KeySlots.WHEEL_START).chunked(KeySlots.PER_PAGE).map { page -> page.filterNotNull().filter(::shows) }
+        } else {
+            listOf(DriveKey.LIGHTS.filter(::shows), DriveKey.VEHICLE.filter(::shows)) +
+                evenPages(gameKeyOrder.mapNotNull(DriveKey::fromId).filter(::shows))
+        }
+        return all.filter { it.isNotEmpty() }
+    }
 
-    /** Is any key of the game page switched on? */
-    val showGame get() = showCamera || showGearbox || showReset || showPause || showSlowMo || showCruise || showMap || showWalk || showInteract || showMenu
+    /** What stands at the wheel, with the number of its place there. */
+    val wheelKeys: List<Pair<Int, DriveKey?>> get() {
+        val keys = (slots?.drop(KeySlots.WHEEL_START) ?: DriveKey.WHEEL).mapIndexed { i, key -> i to key }
+        return if (everySlot) keys else keys.filter { (_, key) -> key != null && shows(key) }
+    }
+
+    companion object {
+        /** All that is switched on in the settings, whichever car or game version there is, to look at only. */
+        fun wanted(s: SettingsManager) = ModControls(
+            showShift = s.modShowShift, showHandbrake = s.modShowHandbrake, showHorn = s.modShowHorn && s.hornPlace != SettingsManager.HORN_HUB,
+            showLights = s.modShowLights, showDriveMode = s.modShowDriveMode, show4wd = s.modShow4wd, showNitrous = s.modShowNitrous,
+            showDoors = s.modShowDoors, showLowRange = s.modShowLowRange, showDiffLock = s.modShowDiffLock, showCamera = s.modShowCamera,
+            showGearbox = s.modShowGearbox, showReset = s.modShowReset, showPause = s.modShowPause, showMap = s.modShowMap,
+            showWalk = s.modShowWalk, showInteract = s.modShowInteract, showMenu = s.modShowMenu, showSlowMo = s.modShowSlowMo,
+            showCruise = s.modShowCruise, showClutch = s.modShowClutch, showStart = s.modShowStart, onMenuPad = {}, handbrakeHold = false,
+            hornOnHub = false, features = null, handbrakeOn = false, onButton = { _, _ -> }, onHandbrake = {},
+        )
+    }
 }
 
 /** The symbols on the keys: the ones a car's own switches carry, so no language is needed. */
@@ -189,7 +246,7 @@ fun LatchKey(
 internal val LocalPhysicalKeys = staticCompositionLocalOf { false }
 
 @Composable
-private fun KeyFace(lit: Boolean, sunk: Boolean, accent: Color, u: Dp, modifier: Modifier, content: @Composable (Color) -> Unit) {
+internal fun KeyFace(lit: Boolean, sunk: Boolean, accent: Color, u: Dp, modifier: Modifier, content: @Composable (Color) -> Unit) {
     if (LocalPhysicalKeys.current) {
         Box(modifier.drawBehind { drawMouldedKey(sunk, u.toPx()) }, contentAlignment = Alignment.Center) {
             Box(Modifier.offset(y = if (sunk) u * 0.45f else 0.dp)) { content(if (lit) accent else Color(0xFFE9EAEC)) }
@@ -206,12 +263,15 @@ private fun KeyFace(lit: Boolean, sunk: Boolean, accent: Color, u: Dp, modifier:
 }
 
 /** The shade of [accent] white stands on: the data colours themselves are too light for that at night. */
-internal fun keyFill(accent: Color): Color = when (accent) {
-    Graphite.Blue -> LightPalette.blue
-    Graphite.Green -> LightPalette.green
-    Graphite.Red -> LightPalette.red
-    Graphite.Amber -> LightPalette.amber
-    else -> MainButton
+internal fun keyFill(accent: Color): Color {
+    val day = if (Graphite.colorBlind) LightColorBlindPalette else LightPalette
+    return when (accent) {
+        Graphite.Blue -> day.blue
+        Graphite.Green -> day.green
+        Graphite.Red -> day.red
+        Graphite.Amber -> day.amber
+        else -> MainButton
+    }
 }
 
 /** A moulded button: the slot it stands in, the cap with light on its upper edge, lower and darker while pressed. */
@@ -248,21 +308,6 @@ fun KeyLabel(glyph: KeyGlyph, tint: Color, u: Dp, glyphSize: Dp, caption: String
     }
 }
 
-/** One key of the game pages: what it shows and what a press does. */
-private class GameKey(
-    val glyph: KeyGlyph, val label: Int, val accent: Color,
-    /** Lit from the game's side: what the key switches is on. */
-    val lit: Boolean = false,
-    val onPress: (Boolean) -> Unit,
-)
-
-/** What one page of the key row holds. */
-private sealed interface KeyPage {
-    data object Lights : KeyPage
-    data object Vehicle : KeyPage
-    class Game(val keys: List<GameKey>) : KeyPage
-}
-
 /** The most keys one page may hold: what the lights page has, the width a thumb is used to. */
 private const val MAX_KEYS_PER_PAGE = 6
 
@@ -277,22 +322,16 @@ private fun <T> evenPages(keys: List<T>): List<List<T>> {
 }
 
 /**
- * The key row under the gauges, one page at a time. Lights: lights, signals and
- * recover; the signal keys light up with the car's own indicators, so the row
- * doubles as a repeater. Vehicle: the car's optional systems, only those this car
- * has. Game: the keys you would otherwise reach for the keyboard for, split over
- * as many pages as it takes to keep every key thumb-sized.
+ * The key row under the gauges, one page at a time: the lights, the car's optional systems,
+ * the keys you would otherwise reach for the keyboard for, or whatever the player put there.
+ * The signal keys light up with the car's own indicators, so the row doubles as a repeater.
  *
  * The last key steps through the pages and shows where you are: one dot per page,
  * the current one lit.
  */
 @Composable
 fun ModKeyRow(mod: ModControls, telemetry: TelemetryUiState, page: Int, onPage: (Int) -> Unit, u: Dp, modifier: Modifier) {
-    val pages = buildList {
-        if (mod.showLights) add(KeyPage.Lights)
-        if (mod.showVehicle) add(KeyPage.Vehicle)
-        for (keys in evenPages(gameKeys(mod, telemetry.cruiseOn))) add(KeyPage.Game(keys))
-    }
+    val pages = mod.pages
     if (pages.isEmpty()) return
     // A page can vanish under us (another car, a setting): fall back to the first.
     val index = if (page in pages.indices) page else 0
@@ -300,10 +339,11 @@ fun ModKeyRow(mod: ModControls, telemetry: TelemetryUiState, page: Int, onPage: 
         // Keyed by page: a key still held when the page turns is released as itself,
         // not as whichever key takes its place.
         key(index) {
-            when (val current = pages[index]) {
-                KeyPage.Lights -> LightKeys(mod, telemetry, u)
-                KeyPage.Vehicle -> VehicleKeys(mod, u)
-                is KeyPage.Game -> GameKeys(current.keys, u)
+            val keys = pages[index]
+            for (driveKey in keys) key(driveKey) {
+                // On the car's own page the doors are wider while there is room.
+                val wide = driveKey == DriveKey.DOORS && mod.slots == null && keys.size < MAX_KEYS_PER_PAGE
+                ModKey(driveKey, mod, telemetry, u, Modifier.weight(if (wide) 1.5f else 1f).fillMaxHeight())
             }
         }
         if (pages.size > 1) PageKey(pages.size, index, onPage, u, Modifier.weight(PAGE_KEY_WEIGHT).fillMaxHeight())
@@ -370,96 +410,106 @@ private fun PageKey(count: Int, index: Int, onPage: (Int) -> Unit, u: Dp, modifi
     }
 }
 
-/** Things you would otherwise reach for the keyboard for: the keys switched on, in the user's chosen order. */
-private fun gameKeys(mod: ModControls, cruiseOn: Boolean): List<GameKey> {
-    fun button(glyph: KeyGlyph, label: Int, bit: Int, accent: Color = Graphite.Orange, lit: Boolean = false) =
-        GameKey(glyph, label, accent, lit) { pressed -> mod.onButton(bit, pressed) }
+/** What stands on a key. ESC, 4WD, LO, DIFF and N₂O are the legends a car's own switches carry, so they are not translated. */
+private class KeyArt(val glyph: KeyGlyph, @StringRes val label: Int = 0, val word: String? = null, val accent: @Composable () -> Color = { Graphite.Orange })
 
-    val available = LinkedHashMap<String, GameKey>()
-    // MENU sends nothing itself: on release it opens the game's menu and the phone's menu pad.
-    if (mod.showMenu) available[SettingsManager.GAME_KEY_MENU] = GameKey(KeyGlyph.MENU, R.string.mod_key_menu, Graphite.Blue) { pressed -> if (!pressed) mod.onMenuPad() }
-    if (mod.showCamera) available[SettingsManager.GAME_KEY_CAMERA] = button(KeyGlyph.CAMERA, R.string.mod_key_camera, ModProtocol.BUTTON_CAMERA)
-    if (mod.showGearbox) available[SettingsManager.GAME_KEY_GEARBOX] = button(KeyGlyph.GEARBOX, R.string.mod_key_gearbox, ModProtocol.BUTTON_GEARBOX_MODE)
-    if (mod.showReset) available[SettingsManager.GAME_KEY_RESET] = button(KeyGlyph.RESET, R.string.mod_key_reset, ModProtocol.BUTTON_RESET, Graphite.Red)
-    if (mod.showPause) available[SettingsManager.GAME_KEY_PAUSE] = button(KeyGlyph.PAUSE, R.string.mod_key_pause, ModProtocol.BUTTON_PAUSE)
-    if (mod.showSlowMo) available[SettingsManager.GAME_KEY_SLOW_MO] = button(KeyGlyph.SLOW_MO, R.string.mod_key_slow_mo, ModProtocol.BUTTON_SLOW_MO, Graphite.Amber)
-    if (mod.showCruise) available[SettingsManager.GAME_KEY_CRUISE] = button(KeyGlyph.CRUISE, R.string.mod_key_cruise, ModProtocol.BUTTON_CRUISE, Graphite.Green, lit = cruiseOn)
-    if (mod.showMap) available[SettingsManager.GAME_KEY_MAP] = button(KeyGlyph.MAP, R.string.mod_key_map, ModProtocol.BUTTON_MAP)
-    if (mod.showWalk) available[SettingsManager.GAME_KEY_WALK] = button(KeyGlyph.WALK, R.string.mod_key_walk, ModProtocol.BUTTON_WALK)
-    if (mod.showInteract) available[SettingsManager.GAME_KEY_INTERACT] = button(KeyGlyph.INTERACT, R.string.mod_key_interact, ModProtocol.BUTTON_INTERACT)
+private val KEY_ART = mapOf(
+    DriveKey.HEADLIGHTS to KeyArt(KeyGlyph.HEADLIGHTS) { Graphite.Blue },
+    DriveKey.FOG to KeyArt(KeyGlyph.FOG) { Graphite.Blue },
+    DriveKey.SIGNAL_LEFT to KeyArt(KeyGlyph.SIGNAL_LEFT) { Graphite.Green },
+    DriveKey.HAZARD to KeyArt(KeyGlyph.HAZARD) { Graphite.Red },
+    DriveKey.SIGNAL_RIGHT to KeyArt(KeyGlyph.SIGNAL_RIGHT) { Graphite.Green },
+    DriveKey.RECOVER to KeyArt(KeyGlyph.RECOVER),
+    DriveKey.ESC to KeyArt(KeyGlyph.STABILITY, word = "ESC"),
+    DriveKey.FOUR_WD to KeyArt(KeyGlyph.FOUR_WD, word = "4WD"),
+    DriveKey.LOW_RANGE to KeyArt(KeyGlyph.LOW_RANGE, word = "LO"),
+    DriveKey.DIFF_LOCK to KeyArt(KeyGlyph.DIFF_LOCK, word = "DIFF"),
+    DriveKey.NITROUS to KeyArt(KeyGlyph.NITROUS, word = "N₂O") { Graphite.Red },
+    DriveKey.DOORS to KeyArt(KeyGlyph.DOORS, R.string.mod_key_doors) { Graphite.Blue },
+    DriveKey.MENU to KeyArt(KeyGlyph.MENU, R.string.mod_key_menu) { Graphite.Blue },
+    DriveKey.CAMERA to KeyArt(KeyGlyph.CAMERA, R.string.mod_key_camera),
+    DriveKey.GEARBOX to KeyArt(KeyGlyph.GEARBOX, R.string.mod_key_gearbox),
+    DriveKey.RESET to KeyArt(KeyGlyph.RESET, R.string.mod_key_reset) { Graphite.Red },
+    DriveKey.PAUSE to KeyArt(KeyGlyph.PAUSE, R.string.mod_key_pause),
+    DriveKey.SLOW_MO to KeyArt(KeyGlyph.SLOW_MO, R.string.mod_key_slow_mo) { Graphite.Amber },
+    DriveKey.CRUISE to KeyArt(KeyGlyph.CRUISE, R.string.mod_key_cruise) { Graphite.Green },
+    DriveKey.MAP to KeyArt(KeyGlyph.MAP, R.string.mod_key_map),
+    DriveKey.WALK to KeyArt(KeyGlyph.WALK, R.string.mod_key_walk),
+    DriveKey.INTERACT to KeyArt(KeyGlyph.INTERACT, R.string.mod_key_interact),
+    DriveKey.HORN to KeyArt(KeyGlyph.HORN, R.string.mod_key_horn),
+    DriveKey.HANDBRAKE to KeyArt(KeyGlyph.HANDBRAKE, R.string.mod_key_handbrake) { Graphite.Red },
+    DriveKey.CLUTCH to KeyArt(KeyGlyph.CLUTCH, R.string.drive_clutch) { Graphite.Blue },
+)
 
-    val ordered = ArrayList<GameKey>(available.size)
-    for (id in mod.gameKeyOrder) {
-        available.remove(id)?.let { ordered.add(it) }
-    }
-    ordered.addAll(available.values)
-    return ordered
+/** The bit a key holds down in the game; null = the key does something of its own. */
+private fun buttonOf(key: DriveKey): Int? = when (key) {
+    DriveKey.HEADLIGHTS -> ModProtocol.BUTTON_HEADLIGHTS
+    DriveKey.FOG -> ModProtocol.BUTTON_FOG
+    DriveKey.SIGNAL_LEFT -> ModProtocol.BUTTON_SIGNAL_LEFT
+    DriveKey.HAZARD -> ModProtocol.BUTTON_HAZARD
+    DriveKey.SIGNAL_RIGHT -> ModProtocol.BUTTON_SIGNAL_RIGHT
+    DriveKey.RECOVER -> ModProtocol.BUTTON_RECOVER
+    DriveKey.ESC -> ModProtocol.BUTTON_DRIVE_MODE
+    DriveKey.FOUR_WD -> ModProtocol.BUTTON_4WD
+    DriveKey.LOW_RANGE -> ModProtocol.BUTTON_LOW_RANGE
+    DriveKey.DIFF_LOCK -> ModProtocol.BUTTON_DIFF
+    DriveKey.NITROUS -> ModProtocol.BUTTON_NITROUS
+    DriveKey.CAMERA -> ModProtocol.BUTTON_CAMERA
+    DriveKey.GEARBOX -> ModProtocol.BUTTON_GEARBOX_MODE
+    DriveKey.RESET -> ModProtocol.BUTTON_RESET
+    DriveKey.PAUSE -> ModProtocol.BUTTON_PAUSE
+    DriveKey.SLOW_MO -> ModProtocol.BUTTON_SLOW_MO
+    DriveKey.CRUISE -> ModProtocol.BUTTON_CRUISE
+    DriveKey.MAP -> ModProtocol.BUTTON_MAP
+    DriveKey.WALK -> ModProtocol.BUTTON_WALK
+    DriveKey.INTERACT -> ModProtocol.BUTTON_INTERACT
+    DriveKey.HORN -> ModProtocol.BUTTON_HORN
+    DriveKey.DOORS, DriveKey.MENU, DriveKey.HANDBRAKE, DriveKey.CLUTCH -> null
 }
 
+/** The symbol and the legend of [key], without the key itself. */
 @Composable
-private fun RowScope.GameKeys(keys: List<GameKey>, u: Dp) {
-    for (gameKey in keys) {
-        HoldKey(u, Modifier.weight(1f).fillMaxHeight(), gameKey.accent, gameKey.lit, gameKey.onPress) { tint ->
-            KeyStack(gameKey.glyph, stringResource(gameKey.label), tint, u)
-        }
-    }
+internal fun KeyMark(key: DriveKey, tint: Color, u: Dp) {
+    val face = KEY_ART.getValue(key)
+    val label = face.word ?: if (face.label != 0) stringResource(face.label) else null
+    if (label == null) KeyLabel(face.glyph, tint, u, u * 6.4f) else KeyStack(face.glyph, label, tint, u)
 }
 
+/** Any of the mod's keys, working the same wherever it stands. */
 @Composable
-private fun RowScope.LightKeys(mod: ModControls, telemetry: TelemetryUiState, u: Dp) {
-    val left = telemetry.lights[Receivepacket.INDEX_SIGNAL_L]
-    val right = telemetry.lights[Receivepacket.INDEX_SIGNAL_R]
-    val keys = listOf(
-        Triple(KeyGlyph.HEADLIGHTS, ModProtocol.BUTTON_HEADLIGHTS, false),
-        Triple(KeyGlyph.FOG, ModProtocol.BUTTON_FOG, false),
-        Triple(KeyGlyph.SIGNAL_LEFT, ModProtocol.BUTTON_SIGNAL_LEFT, left && !right),
-        Triple(KeyGlyph.HAZARD, ModProtocol.BUTTON_HAZARD, left && right),
-        Triple(KeyGlyph.SIGNAL_RIGHT, ModProtocol.BUTTON_SIGNAL_RIGHT, right && !left),
-        Triple(KeyGlyph.RECOVER, ModProtocol.BUTTON_RECOVER, false),
-    )
-    for ((glyph, bit, lit) in keys) {
-        val accent = when (glyph) {
-            KeyGlyph.SIGNAL_LEFT, KeyGlyph.SIGNAL_RIGHT -> Graphite.Green
-            KeyGlyph.HAZARD -> Graphite.Red
-            KeyGlyph.HEADLIGHTS, KeyGlyph.FOG -> Graphite.Blue
-            else -> Graphite.Orange
+internal fun ModKey(key: DriveKey, mod: ModControls, telemetry: TelemetryUiState, u: Dp, modifier: Modifier) {
+    val accent = KEY_ART.getValue(key).accent()
+    val mark: @Composable (Color) -> Unit = { tint -> KeyMark(key, tint, u) }
+    when (key) {
+        DriveKey.HANDBRAKE ->
+            // Held: pulled for as long as the thumb stays on it, like a drift handbrake.
+            if (mod.handbrakeHold) HoldKey(u, modifier, accent, onPress = mod.onHandbrake, content = mark)
+            else LatchKey(mod.handbrakeOn, u, modifier, accent, mod.onHandbrake, mark)
+        DriveKey.CLUTCH -> HoldKey(u, modifier, accent, onPress = { pressed -> mod.onClutch(if (pressed) 1f else 0f) }, content = mark)
+        // Sends nothing itself: on release it opens the game's menu and the phone's menu pad.
+        DriveKey.MENU -> HoldKey(u, modifier, accent, onPress = { pressed -> if (!pressed) mod.onMenuPad() }, content = mark)
+        DriveKey.DOORS -> {
+            // The game has separate "open" and "close" actions; one key alternates.
+            var open by remember { mutableStateOf(false) }
+            HoldKey(u, modifier, accent, lit = open, onPress = { pressed ->
+                mod.onButton(if (open) ModProtocol.BUTTON_DOORS_CLOSE else ModProtocol.BUTTON_DOORS_OPEN, pressed)
+                if (!pressed) open = !open
+            }, content = mark)
         }
-        HoldKey(u, Modifier.weight(1f).fillMaxHeight(), accent, lit, { pressed -> mod.onButton(bit, pressed) }) { tint ->
-            KeyLabel(glyph, tint, u, u * 6.4f)
-        }
-    }
-}
-
-/**
- * ESC / 4WD / LO / DIFF / N₂O are the legends a car's own switches carry, so they
- * are not translated. Each is one press of the game's action; the game cycles or
- * toggles, and shows the new state in its own message.
- */
-@Composable
-private fun RowScope.VehicleKeys(mod: ModControls, u: Dp) {
-    val keys = buildList {
-        if (mod.driveModeKey) add(Triple(KeyGlyph.STABILITY, "ESC", ModProtocol.BUTTON_DRIVE_MODE))
-        if (mod.fourWdKey) add(Triple(KeyGlyph.FOUR_WD, "4WD", ModProtocol.BUTTON_4WD))
-        if (mod.lowRangeKey) add(Triple(KeyGlyph.LOW_RANGE, "LO", ModProtocol.BUTTON_LOW_RANGE))
-        if (mod.diffLockKey) add(Triple(KeyGlyph.DIFF_LOCK, "DIFF", ModProtocol.BUTTON_DIFF))
-        if (mod.nitrousKey) add(Triple(KeyGlyph.NITROUS, "N₂O", ModProtocol.BUTTON_NITROUS))
-    }
-    for ((glyph, label, bit) in keys) {
-        val accent = if (bit == ModProtocol.BUTTON_NITROUS) Graphite.Red else Graphite.Orange
-        HoldKey(u, Modifier.weight(1f).fillMaxHeight(), accent, onPress = { pressed -> mod.onButton(bit, pressed) }) { tint ->
-            KeyStack(glyph, label, tint, u)
+        else -> {
+            val bit = buttonOf(key) ?: return
+            val left = telemetry.lights[Receivepacket.INDEX_SIGNAL_L]
+            val right = telemetry.lights[Receivepacket.INDEX_SIGNAL_R]
+            val lit = when (key) {
+                DriveKey.SIGNAL_LEFT -> left && !right
+                DriveKey.SIGNAL_RIGHT -> right && !left
+                DriveKey.HAZARD -> left && right
+                DriveKey.CRUISE -> telemetry.cruiseOn
+                else -> false
+            }
+            HoldKey(u, modifier, accent, lit, { pressed -> mod.onButton(bit, pressed) }, mark)
         }
     }
-    if (!mod.showDoors) return
-    // Doors: the game has separate "open" and "close" actions; one key alternates.
-    // Wider while there is room; on a car with every system it is a key like the others.
-    val doorsWeight = if (keys.size < MAX_KEYS_PER_PAGE - 1) 1.5f else 1f
-    var doorsOpen by remember { mutableStateOf(false) }
-    HoldKey(u, Modifier.weight(doorsWeight).fillMaxHeight(), Graphite.Blue, lit = doorsOpen, onPress = { pressed ->
-        val bit = if (doorsOpen) ModProtocol.BUTTON_DOORS_CLOSE else ModProtocol.BUTTON_DOORS_OPEN
-        mod.onButton(bit, pressed)
-        if (!pressed) doorsOpen = !doorsOpen
-    }) { tint -> KeyStack(KeyGlyph.DOORS, stringResource(R.string.mod_key_doors), tint, u) }
 }
 
 /** A symbol with its legend underneath, the way a car's own switch is marked. */
@@ -472,42 +522,37 @@ private fun KeyStack(glyph: KeyGlyph, label: String, tint: Color, u: Dp) {
 }
 
 /**
- * Horn, handbrake and optional clutch, side by side under the wheel (left thumb zone).
- * [clutchBelow] puts the clutch in a second row, where the three do not fit in one.
+ * The keys at the wheel, side by side: horn, handbrake and clutch, or what the player put there.
+ * [thirdBelow] puts the third in a second row, where three do not fit in one.
+ * [last] stands at the end of the last row, in a row of its own from two keys on.
+ * [place] is added to each key by the number of its place.
  */
 @Composable
-fun ModWheelKeys(mod: ModControls, u: Dp, modifier: Modifier, clutchBelow: Boolean = false) {
-    val inRow = mod.wheelKeyCount - if (clutchBelow && mod.showClutch) 1 else 0
-    val glyphSize = if (inRow >= 3 || clutchBelow) u * 6.5f else u * 8f
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(u * 2)) {
-        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(u * 0.9f)) {
-            if (mod.showHorn) {
-                HoldKey(u, Modifier.weight(1f).fillMaxHeight(), onPress = { pressed -> mod.onButton(ModProtocol.BUTTON_HORN, pressed) }) { tint ->
-                    KeyStack(KeyGlyph.HORN, stringResource(R.string.mod_key_horn), tint, u)
-                }
-            }
-            if (mod.showHandbrake) {
-                if (mod.handbrakeHold) {
-                    // Pulled for as long as the thumb stays on it, like a drift handbrake.
-                    HoldKey(u, Modifier.weight(1f).fillMaxHeight(), Graphite.Red, onPress = mod.onHandbrake) { tint ->
-                        KeyStack(KeyGlyph.HANDBRAKE, stringResource(R.string.mod_key_handbrake), tint, u)
-                    }
-                } else {
-                    LatchKey(mod.handbrakeOn, u, Modifier.weight(1f).fillMaxHeight(), onChange = mod.onHandbrake) { tint ->
-                        KeyStack(KeyGlyph.HANDBRAKE, stringResource(R.string.mod_key_handbrake), tint, u)
-                    }
-                }
-            }
-            if (mod.showClutch && !clutchBelow) ClutchKey(mod, u, Modifier.weight(1f).fillMaxHeight())
+internal fun ModWheelKeys(
+    mod: ModControls, telemetry: TelemetryUiState, u: Dp, modifier: Modifier, thirdBelow: Boolean = false,
+    last: (@Composable () -> Unit)? = null, place: (DrivePart) -> Modifier = { Modifier },
+) {
+    val keys = mod.wheelKeys
+    val row: @Composable RowScope.(List<Pair<Int, DriveKey?>>) -> Unit = { some ->
+        for ((slot, key) in some) key(slot, key) {
+            val box = place(DrivePart.SLOTS[slot]).weight(1f).fillMaxHeight()
+            if (key == null) Spacer(box) else ModKey(key, mod, telemetry, u, box)
         }
-        if (mod.showClutch && clutchBelow) ClutchKey(mod, u, Modifier.fillMaxWidth().weight(1f))
     }
-}
-
-@Composable
-private fun ClutchKey(mod: ModControls, u: Dp, modifier: Modifier) {
-    HoldKey(u, modifier, Graphite.Blue, onPress = { pressed -> mod.onClutch(if (pressed) 1f else 0f) }) { tint ->
-        KeyStack(KeyGlyph.CLUTCH, stringResource(R.string.drive_clutch), tint, u)
+    val below = if (thirdBelow) keys.drop(2) else emptyList()
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(u * 2)) {
+        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(u * 0.9f, Alignment.CenterHorizontally)) {
+            row(if (thirdBelow) keys.take(2) else keys)
+            if (last != null && keys.size < 2) last()
+        }
+        if (below.isNotEmpty() || last != null && keys.size >= 2) {
+            Row(
+                Modifier.fillMaxWidth().weight(1f), Arrangement.spacedBy(u * 0.9f, Alignment.CenterHorizontally), Alignment.CenterVertically,
+            ) {
+                row(below)
+                if (last != null && keys.size >= 2) last()
+            }
+        }
     }
 }
 

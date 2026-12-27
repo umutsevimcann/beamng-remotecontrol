@@ -12,7 +12,7 @@
 --   * buttons: shift up/down, horn, lights, fog lights, signals, hazards, recover,
 --     drive mode / ESC, 4WD, low range, diff lock, nitrous, door latches,
 --     camera, gearbox mode (automatic / manual), pause, big map, walking mode,
---     interact (start missions and jobs), zoom on foot
+--     interact (start missions and jobs), zoom on foot, engine start/stop
 --   * the game's menus from the phone: arrows, select, back, tabs, menu (2.4)
 --   * look around: the phone's drag turns the camera, in the car and on foot
 --   * walking: on foot, the same phone walks the character — gas forward, brake
@@ -33,7 +33,8 @@
 --                    char[3] "RCP", uint8 version (1)
 --                    float steering   -1 (left) .. 1 (right)
 --                    float throttle, brake, clutch, handbrake   0 .. 1
---                    uint32 buttons   (bit n = button n held)
+--                    uint32 buttons   (bit n = button n held). Bits 27-29 (2.7) are no
+--                    device buttons: start the engine, switch off, ignition on
 --                    float lookX, lookY (2.3, optional): look drag since the last packet
 --                    uint32 menu keys (2.4, optional): menu, up, down, left, right, select,
 --                    back, tab left, tab right (bits 0-8), sent straight to the game's UI
@@ -42,7 +43,9 @@
 --   mod   -> phone "RCPV|<maxRpm>|<steeringLockDeg>|<vehicleName>|<features>"   ~2 Hz while driving
 --                    features: 1 drive modes/ESC, 2 4WD, 4 nitrous (added in mod 2.1;
 --                    older apps ignore the extra field), 8 cruise control is holding a
---                    speed right now (2.6). Also sent at once when it changes.
+--                    speed right now (2.6), then the engine for the start/stop button (2.7):
+--                    16 * state (0 none, 1 off, 2 ignition on, 3 cranking, 4 running, 5 stalled,
+--                    6 broken) + 128 for an electric car. Also sent at once when it changes.
 --   mod   -> phone "RCPS|<angle>"   ~60 Hz while the phone's wheel is free (mod 2.2)
 --                    Control buttons bit 31 = "nobody holds the on-screen wheel". The
 --                    mod then lets the game's own force feedback turn the wheel, as it
@@ -62,23 +65,30 @@
 --   mod   -> phone "RCPL|<id>|<values>|<wheels>"   (2.6) up to 30 Hz, sent by the car itself:
 --                    one character per lamp value, 0..9, and per wheel, 0..9 how much it
 --                    smokes on hard ground or a..j on loose ground
+--   mod   -> phone "RCPD|<body>|<wheels>|<faults>"   (2.7) what is broken, on change and ~2 Hz.
+--                    body: a digit each for front, middle and rear, left before right; 0 = fine,
+--                    from 5 on the game paints it red. wheels "<name><hex>,..", in the order of
+--                    RCPI: 1 tyre flat + 4 brake broken + 8 brake too hot, or 2 wheel torn off.
+--                    faults: words, see lua/vehicle/extensions/remotecontrolpro/damage.lua
 --   mod   -> phone OutGauge on 4445 and MotionSim on 4446 (2.5): the game's own packets,
 --                    built from the phone's car by lua/vehicle/extensions/remotecontrolpro/
 --                    telemetry.lua, unless the game already sends that stream to the phone.
--- A phone that stays silent for 10 s is let go: every axis and key is released, but
+-- A phone that stops sending control packets lets go of gas and brake after 0.7 s (2.7),
+-- until the next packet. One that stays silent for 10 s is let go altogether: every axis and key is released, but
 -- its virtual device stays, so the game (and split screen) keeps it assigned to its
 -- player when it comes back. After 30 min of silence it is unplugged for good.
 
 local M = {}
 
 local logTag = 'remotecontrolpro'
-local MOD_VERSION = '2.6.0'
+local MOD_VERSION = '2.7.0'
 local PROTOCOL = 1
 local PORT = 4450
 local DEVICE_TYPE = 'bngremotectrlprov2' -- must match the inputmap file name
 local N_AXES = 5      -- steering, throttle, brake, clutch, handbrake
 local N_BUTTONS = 27  -- see BUTTON order in the Android app (ModProtocol.kt)
 local TIMEOUT_MS = 10000
+local PEDALS_MS = 700 -- a drive screen sends every 10 ms; short Wi-Fi gaps stay below this
 local FORGET_MS = 30 * 60 * 1000
 local INFO_PERIOD = 0.5
 local FLAG_WHEEL_FREE = 0x80000000 -- control buttons bit 31
@@ -87,6 +97,13 @@ local BIT_DOORS_OPEN, BIT_DOORS_CLOSE = 16, 17
 local BIT_MAP = 21
 local BIT_VIEW = 24
 local BIT_CRUISE = 26
+-- Start/stop button, bit -> function of lua/vehicle/extensions/remotecontrolpro/engine.lua
+-- and the game's action for the same thing.
+local ENGINE_KEYS = {
+  [27] = {call = 'start', action = 'setIgnitionLevel3'},
+  [28] = {call = 'stop', action = 'setIgnitionLevel0'},
+  [29] = {call = 'ignition', action = 'setIgnitionLevel2'},
+}
 -- Menu key field bit (n + 1) -> the game's UI navigation event (core/input/actions/menu.json).
 local MENU_NAV = {'menu', 'focus_u', 'focus_d', 'focus_l', 'focus_r', 'ok', 'back', 'tab_l', 'tab_r'}
 local WALK_PERIOD = 0.033 -- seconds between walking updates sent to the character
@@ -138,6 +155,8 @@ local phones = {}
 local infoTimer = 0
 -- latest vehicle info per vehicle id: "RCPV|..." ready to send
 local vehicleInfo = {}
+-- the same for "RCPD|..."
+local vehicleDamage = {}
 
 local function clamp01(v)
   return min(1, max(0, v))
@@ -297,6 +316,17 @@ local function idle(phone)
   log('I', logTag, 'phone went quiet, device kept: ' .. tostring(phone.name))
 end
 
+-- The connection dropped with a foot on the gas: do not let the car drive on by itself.
+-- Steering, clutch and handbrake stay, and so do the keys: a key released here would count
+-- as pressed a second time when the packets come back.
+local function releasePedals(phone, now)
+  if phone.idle or not phone.lastControl or now - phone.lastControl < PEDALS_MS then return end
+  phone.lastControl = nil
+  phone.throttle, phone.brake = 0, 0
+  emitAxis(phone, 1, 0)
+  emitAxis(phone, 2, 0)
+end
+
 local function plug(key, ip, port, name)
   local deviceInst = extensions.core_input_virtualInput.createDevice(name, DEVICE_TYPE, N_AXES, N_BUTTONS, 0)
   if not deviceInst or deviceInst < 0 then
@@ -324,6 +354,7 @@ local function handleControl(phone, data)
   emitAxis(phone, 2, phone.brake)
   emitAxis(phone, 3, clamp01(toNumber(pkt.clutch)))
   emitAxis(phone, 4, phone.handbrake)
+  phone.lastControl = Engine.Platform.getSystemTimeMS()
 
   if #data >= 36 then
     local look = ffi.new('rcp_look_raw_t')
@@ -380,6 +411,10 @@ local function handleControl(phone, data)
   -- one key needs to know which is due. Only the car knows; onUpdate asks it.
   local cruiseMask = bit.lshift(1, BIT_CRUISE)
   if bit.band(buttons, cruiseMask) ~= 0 and bit.band(phone.buttons, cruiseMask) == 0 then phone.cruiseToggle = true end
+  for b, key in pairs(ENGINE_KEYS) do
+    local mask = bit.lshift(1, b)
+    if bit.band(buttons, mask) ~= 0 and bit.band(phone.buttons, mask) == 0 then phone.engineKey = key end
+  end
   if buttons ~= phone.buttons then
     for i = 0, N_BUTTONS - 1 do
       local mask = bit.lshift(1, i)
@@ -476,6 +511,9 @@ if controller.getController('driveModes') or controller.getController('esc') the
 if #controller.getControllersByType('4wd') > 0 then f = f + 2 end
 if #controller.getControllersByType('nitrousOxideInjection') > 0 then f = f + 4 end
 if extensions.isExtensionLoaded('cruiseControl') and extensions.cruiseControl.getConfiguration().isEnabled then f = f + 8 end
+extensions.load('remotecontrolpro_engine')
+if remotecontrolpro_engine then f = f + remotecontrolpro_engine.features() end
+extensions.load('remotecontrolpro_damage')
 obj:queueGameEngineLua(string.format(
   "if remotecontrolpro_main then remotecontrolpro_main.onVehicleInfo(%d, %f, %f, %d, %f) end",
   obj:getId(), (electrics.values.maxrpm or 0), ((v.data.input and v.data.input.steeringWheelLock) or 0), f,
@@ -718,10 +756,25 @@ local function requestVehicleInfo()
       vehicle:queueLuaCommand(VEHICLE_QUERY)
       local info = vehicleInfo[vehicle:getId()]
       if info then udpSocket:sendto(info, phone.ip, phone.port) end
+      local damage = vehicleDamage[vehicle:getId()]
+      if damage then
+        udpSocket:sendto(damage, phone.ip, phone.port)
+      else
+        vehicle:queueLuaCommand('if remotecontrolpro_damage then remotecontrolpro_damage.repeatReport() end')
+      end
       -- Repeated now and then, in case the change itself was lost.
       if phone.walkingSent ~= nil then udpSocket:sendto(phone.walkingSent and 'RCPW|1' or 'RCPW|0', phone.ip, phone.port) end
     end
     ::skip::
+  end
+end
+
+-- Something changed on a car: its phones hear it now, not at the next round.
+local function tellPhonesIn(vehId, message)
+  if not udpSocket then return end
+  for _, phone in pairs(phones) do
+    local driven = not phone.idle and vehicleOf(phone)
+    if driven and driven:getId() == vehId then udpSocket:sendto(message, phone.ip, phone.port) end
   end
 end
 
@@ -735,12 +788,19 @@ local function onVehicleInfo(vehId, maxRpm, steeringLock, features, damage)
   local info = string.format('RCPV|%d|%d|%s|%d', maxRpm or 0, steeringLock or 0, safeName, features or 0)
   if info == vehicleInfo[vehId] then return end
   vehicleInfo[vehId] = info
-  -- Changed: tell the phones in this car now, not at the next round.
-  if not udpSocket then return end
-  for _, phone in pairs(phones) do
-    local driven = not phone.idle and vehicleOf(phone)
-    if driven and driven:getId() == vehId then udpSocket:sendto(info, phone.ip, phone.port) end
-  end
+  tellPhonesIn(vehId, info)
+end
+
+-- [report] comes from lua/vehicle/extensions/remotecontrolpro/damage.lua.
+local function onDamage(vehId, report)
+  vehicleDamage[vehId] = 'RCPD|' .. tostring(report)
+  tellPhonesIn(vehId, vehicleDamage[vehId])
+end
+
+-- The engine of a car fired up, stalled, broke or was switched off.
+local function onEngineState(vehId)
+  local vehicle = getObjectByID(vehId)
+  if vehicle then vehicle:queueLuaCommand(VEHICLE_QUERY) end
 end
 
 local carTimer = 0 -- the picture is offered again every INFO_PERIOD
@@ -754,6 +814,8 @@ local function onUpdate(dtReal)
   end
 
   receive(now)
+  -- After receive: when the game itself stood still, the packets are waiting in the socket.
+  for _, phone in pairs(phones) do releasePedals(phone, now) end
 
   if carTimer >= INFO_PERIOD then carTimer = 0 end
   carTimer = carTimer + (dtReal or 0)
@@ -790,10 +852,15 @@ local function onUpdate(dtReal)
       if phone.cruiseToggle and vehicle and not isBlocked('set_cc_speed') then
         vehicle:queueLuaCommand(VEHICLE_CRUISE_TOGGLE)
       end
+      if phone.engineKey and vehicle and not isBlocked('activateStarterMotor') and not isBlocked(phone.engineKey.action) then
+        vehicle:queueLuaCommand(string.format(
+          'extensions.load("remotecontrolpro_engine") if remotecontrolpro_engine then remotecontrolpro_engine.%s() end', phone.engineKey.call))
+      end
     end
     phone.viewToggle = nil
     phone.doorAction = nil
     phone.cruiseToggle = nil
+    phone.engineKey = nil
     -- Look: the phone's drag turns the camera the way a mouse does, in the car too.
     if player and ((phone.lookX or 0) ~= 0 or (phone.lookY or 0) ~= 0) then
       core_camera.rotate_yaw_relative(phone.lookX or 0, player)
@@ -812,6 +879,7 @@ end
 
 local function onVehicleDestroyed(vehId)
   vehicleInfo[vehId] = nil
+  vehicleDamage[vehId] = nil
   carPicture.forget(vehId)
   for _, phone in pairs(phones) do
     if phone.telVeh == vehId then phone.telVeh = nil end
@@ -854,6 +922,8 @@ M.onVehicleSpawned = onCarChanged
 M.onVehicleColorChanged = onCarChanged
 M.onVehicleInfo = onVehicleInfo
 M.onWheelAngle = onWheelAngle
+M.onDamage = onDamage
+M.onEngineState = onEngineState
 M.onSplitScreenChanged = refreshSoon
 M.onLocalParticipantsChanged = refreshSoon
 M.onSettingsChanged = refreshSoon

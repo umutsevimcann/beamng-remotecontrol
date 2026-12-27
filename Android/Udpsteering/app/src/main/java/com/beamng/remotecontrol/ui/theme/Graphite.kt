@@ -68,6 +68,7 @@ enum class ThemeMode(val key: String) {
  */
 data class Palette(
     val dark: Boolean,
+    val colorBlind: Boolean = false,
     // Grounds
     val bg0: Color,          // centre of the screen vignette
     val bg1: Color,
@@ -123,6 +124,11 @@ val LightPalette = Palette(
     blue = Color(0xFF1977D8), green = Color(0xFF14844A), red = Color(0xFFC9301F), amber = Color(0xFF9A6A00),
 )
 
+// Colour-blind mode: red and green become yellow and blue, the pair that red-green colour
+// blindness leaves apart. Yellow is ochre by day, where bright yellow would not be seen.
+val DarkColorBlindPalette = DarkPalette.copy(colorBlind = true, green = DarkPalette.blue, red = Color(0xFFFFD84A))
+val LightColorBlindPalette = LightPalette.copy(colorBlind = true, green = Color(0xFF1766B4), red = Color(0xFF946200))
+
 /**
  * The app's look: the game's cool grays, one orange accent, four data colours, in a
  * night and a daylight palette. The parts built from it are in ui/GameParts.kt.
@@ -136,6 +142,7 @@ object Graphite {
         internal set
 
     val isDark get() = palette.dark
+    val colorBlind get() = palette.colorBlind
     val Bg0 get() = palette.bg0
     val Bg1 get() = palette.bg1
     val Bg2 get() = palette.bg2
@@ -164,6 +171,7 @@ object Graphite {
 /** The user's theme choice, observable so a change in Settings repaints at once. */
 object ThemeState {
     var mode by mutableStateOf(ThemeMode.DARK)
+    var colorBlind by mutableStateOf(false)
     internal var loaded = false
 }
 
@@ -235,7 +243,9 @@ private fun ThemedContent(forceDark: Boolean, content: @Composable () -> Unit) {
     val context = LocalContext.current
     // First composition of the process: adopt the saved choice.
     if (!ThemeState.loaded) {
-        ThemeState.mode = SettingsManager.getInstance(context).themeMode
+        val settings = SettingsManager.getInstance(context)
+        ThemeState.mode = settings.themeMode
+        ThemeState.colorBlind = settings.isColorBlind
         ThemeState.loaded = true
     }
     val dark = forceDark || when (ThemeState.mode) {
@@ -243,7 +253,11 @@ private fun ThemedContent(forceDark: Boolean, content: @Composable () -> Unit) {
         ThemeMode.LIGHT -> false
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
-    val palette = if (dark) DarkPalette else LightPalette
+    val palette = if (ThemeState.colorBlind) {
+        if (dark) DarkColorBlindPalette else LightColorBlindPalette
+    } else {
+        if (dark) DarkPalette else LightPalette
+    }
     // Set before any child reads it in this composition. The palette is one for the whole
     // app, so only the screen in front may set it: during a transition two activities are
     // alive, and with [forceDark] they can want different ones.

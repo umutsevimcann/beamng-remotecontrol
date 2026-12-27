@@ -37,7 +37,11 @@ class ResetSettingsTest {
         settings.controlType = SettingsManager.CONTROL_SLIDER
         settings.isTiltIntroSeen = true
         settings.themeMode = ThemeMode.LIGHT
-        compose.runOnUiThread { ThemeState.mode = ThemeMode.LIGHT }
+        settings.isColorBlind = true
+        compose.runOnUiThread {
+            ThemeState.mode = ThemeMode.LIGHT
+            ThemeState.colorBlind = true
+        }
         compose.onNodeWithText("General").performClick()
         compose.onNodeWithText("Deutsch").performClick()
         compose.waitForIdle()
@@ -47,6 +51,7 @@ class ResetSettingsTest {
     @After fun leaveNothingBehind() = compose.runOnUiThread {
         settings.resetAll()
         ThemeState.mode = ThemeMode.DARK
+        ThemeState.colorBlind = false
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
     }
 
@@ -59,6 +64,8 @@ class ResetSettingsTest {
         assertFalse(settings.isTiltIntroSeen)
         assertEquals(ThemeMode.DARK, settings.themeMode)
         assertEquals(ThemeMode.DARK, ThemeState.mode)
+        assertFalse(settings.isColorBlind)
+        assertFalse(ThemeState.colorBlind)
         assertTrue(AppCompatDelegate.getApplicationLocales().isEmpty)
         assertTrue(compose.activity.isFinishing)
     }

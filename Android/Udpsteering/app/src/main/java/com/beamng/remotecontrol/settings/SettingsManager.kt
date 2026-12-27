@@ -32,6 +32,17 @@ class SettingsManager private constructor(context: Context) {
         get() = prefs.getFloat(KEY_STEERING_LOCK, DEFAULT_STEERING_LOCK)
         set(value) = prefs.edit().putFloat(KEY_STEERING_LOCK, value.coerceIn(30f, 120f)).apply()
 
+    /** Tilt steering turns no faster than [fullLockSeconds] allows. */
+    var isSteeringSpeedLimited: Boolean
+        get() = prefs.getBoolean(KEY_STEERING_SPEED_LIMIT, false)
+        set(on) = prefs.edit().putBoolean(KEY_STEERING_SPEED_LIMIT, on).apply()
+
+    /** Seconds from centre to full lock at the speed limit. */
+    var fullLockSeconds: Float
+        get() = prefs.getFloat(KEY_FULL_LOCK_SECONDS, DEFAULT_FULL_LOCK_SECONDS)
+            .let { if (it.isFinite()) it.coerceIn(FULL_LOCK_SECONDS_MIN, FULL_LOCK_SECONDS_MAX) else DEFAULT_FULL_LOCK_SECONDS }
+        set(v) = prefs.edit().putFloat(KEY_FULL_LOCK_SECONDS, v.coerceIn(FULL_LOCK_SECONDS_MIN, FULL_LOCK_SECONDS_MAX)).apply()
+
     // ==================== UNITS ====================
 
     fun useMetricUnits(): Boolean = prefs.getBoolean(KEY_USE_METRIC, DEFAULT_USE_METRIC)
@@ -257,6 +268,38 @@ class SettingsManager private constructor(context: Context) {
         get() = ThemeMode.fromKey(prefs.getString(KEY_THEME, null))
         set(mode) = prefs.edit().putString(KEY_THEME, mode.key).apply()
 
+    /** Red and green as yellow and blue. */
+    var isColorBlind: Boolean
+        get() = prefs.getBoolean(KEY_COLOR_BLIND, false)
+        set(v) = prefs.edit().putBoolean(KEY_COLOR_BLIND, v).apply()
+
+    // ==================== NEW VERSIONS ====================
+
+    /** Look for a new version once a day and announce it on the main menu. */
+    var isUpdateNotice: Boolean
+        get() = prefs.getBoolean(KEY_UPDATE_NOTICE, true)
+        set(v) = prefs.edit().putBoolean(KEY_UPDATE_NOTICE, v).apply()
+
+    /** The last release seen on GitHub, "3.0.10"; empty = never asked. */
+    var latestVersion: String
+        get() = prefs.getString(KEY_LATEST_VERSION, "") ?: ""
+        set(v) = prefs.edit().putString(KEY_LATEST_VERSION, v).apply()
+
+    /** The list of what is new as GitHub last sent it (see network/News); empty = never. */
+    var newsFile: String
+        get() = prefs.getString(KEY_NEWS_FILE, "") ?: ""
+        set(v) = prefs.edit().putString(KEY_NEWS_FILE, v).apply()
+
+    /** When GitHub last answered, in wall clock milliseconds. */
+    var lastUpdateCheck: Long
+        get() = prefs.getLong(KEY_LAST_UPDATE_CHECK, 0L)
+        set(v) = prefs.edit().putLong(KEY_LAST_UPDATE_CHECK, v).apply()
+
+    /** The version whose announcement the user closed; the next one is shown again. */
+    var hiddenVersion: String
+        get() = prefs.getString(KEY_HIDDEN_VERSION, "") ?: ""
+        set(v) = prefs.edit().putString(KEY_HIDDEN_VERSION, v).apply()
+
     // ==================== MOD KEYS ====================
 
     /** Which RemoteControlPro keys the drive screen shows (they exist only with the mod). */
@@ -313,6 +356,19 @@ class SettingsManager private constructor(context: Context) {
     var modShowCruise: Boolean
         get() = prefs.getBoolean(KEY_MOD_CRUISE, true)
         set(v) = prefs.edit().putBoolean(KEY_MOD_CRUISE, v).apply()
+    var modShowStart: Boolean
+        get() = prefs.getBoolean(KEY_MOD_START, true)
+        set(v) = prefs.edit().putBoolean(KEY_MOD_START, v).apply()
+
+    /** The button that says how much of the car is broken and opens the damage screen. */
+    var modShowDamage: Boolean
+        get() = prefs.getBoolean(KEY_MOD_DAMAGE, true)
+        set(v) = prefs.edit().putBoolean(KEY_MOD_DAMAGE, v).apply()
+
+    /** The phone's volume keys shift up and down on the drive screen. */
+    var isVolumeShift: Boolean
+        get() = prefs.getBoolean(KEY_VOLUME_SHIFT, false)
+        set(v) = prefs.edit().putBoolean(KEY_VOLUME_SHIFT, v).apply()
 
     fun isModKeyShown(key: String): Boolean = prefs.getBoolean(key, true)
     fun setModKeyShown(key: String, shown: Boolean) = prefs.edit().putBoolean(key, shown).apply()
@@ -361,6 +417,39 @@ class SettingsManager private constructor(context: Context) {
             prefs.edit().putString(KEY_GAME_KEY_ORDER, clean.joinToString(",")).apply()
         }
 
+    /**
+     * Where everything on the drive screen stands. The free places are kept twice, because with
+     * [split] pedals there is no wheel on the screen and the pedals stand on both sides.
+     */
+    fun arrangement(split: Boolean) = DriveArrangement(
+        slots = KeySlots.parse(prefs.getString(KEY_KEY_SLOTS, null)),
+        gameOrder = gameKeyOrder,
+        mirrored = isMirrored,
+        swapped = prefs.getBoolean(KEY_PARTS_SWAPPED, false),
+        wheelPercent = wheelSizePercent,
+        brakePercent = prefs.getInt(KEY_BRAKE_SIZE, 100).coerceIn(PEDAL_SIZE_MIN, PEDAL_SIZE_MAX),
+        gasPercent = prefs.getInt(KEY_GAS_SIZE, 100).coerceIn(PEDAL_SIZE_MIN, PEDAL_SIZE_MAX),
+        free = isFreeLayout,
+        places = FreeLayout.parse(prefs.getString(if (split) KEY_FREE_PLACES_SPLIT else KEY_FREE_PLACES, null)),
+    )
+
+    /** The parts stand where the player put them, so left-handed and the wheel's size mean nothing. */
+    val isFreeLayout: Boolean get() = prefs.getBoolean(KEY_FREE_LAYOUT, false)
+
+    fun saveArrangement(a: DriveArrangement, split: Boolean) {
+        isMirrored = a.mirrored
+        wheelSizePercent = a.wheelPercent
+        gameKeyOrder = a.gameOrder
+        prefs.edit()
+            .putString(KEY_KEY_SLOTS, a.slots?.let(KeySlots::write))
+            .putBoolean(KEY_PARTS_SWAPPED, a.swapped)
+            .putInt(KEY_BRAKE_SIZE, a.brakePercent)
+            .putInt(KEY_GAS_SIZE, a.gasPercent)
+            .putBoolean(KEY_FREE_LAYOUT, a.free)
+            .putString(if (split) KEY_FREE_PLACES_SPLIT else KEY_FREE_PLACES, a.places.takeIf { it.isNotEmpty() }?.let(FreeLayout::write))
+            .apply()
+    }
+
     /** Connect by itself when the USB cable network comes up on the main menu (needs the mod). */
     var isUsbAutoConnect: Boolean
         get() = prefs.getBoolean(KEY_USB_AUTO_CONNECT, true)
@@ -379,6 +468,9 @@ class SettingsManager private constructor(context: Context) {
     /** Forgets everything: each setting reads its default again and no PC is saved. */
     fun resetAll() = prefs.edit().clear().apply()
 
+    fun backup(): String = SettingsBackup.write(prefs)
+    fun restore(text: String): Boolean = SettingsBackup.read(text, prefs)
+
     // ==================== NETWORK ====================
 
     var lastIP: String
@@ -391,6 +483,8 @@ class SettingsManager private constructor(context: Context) {
         // Setting keys
         const val KEY_CONTROL_TYPE = "control_type"
         const val KEY_STEERING_LOCK = "steering_lock_deg"
+        const val KEY_STEERING_SPEED_LIMIT = "steering_speed_limit"
+        const val KEY_FULL_LOCK_SECONDS = "full_lock_seconds"
         const val KEY_USE_METRIC = "use_metric"
         const val KEY_HAPTIC_ENABLED = "haptic_enabled"
         const val KEY_HAPTIC_GEAR = "haptic_gear"
@@ -442,6 +536,13 @@ class SettingsManager private constructor(context: Context) {
         const val HORN_BOTH = 2
         const val KEY_WHEEL_RETURN = "wheel_return_percent"
         const val KEY_THEME = "theme_mode"
+        const val KEY_COLOR_BLIND = "color_blind"
+        const val KEY_UPDATE_NOTICE = "update_notice"
+        const val KEY_LATEST_VERSION = "latest_version"
+        const val KEY_NEWS_FILE = "news_file"
+        const val KEY_LAST_UPDATE_CHECK = "last_update_check"
+        const val KEY_HIDDEN_VERSION = "hidden_version"
+        const val KEY_VOLUME_SHIFT = "volume_key_shift"
         const val KEY_MOD_SHIFT = "mod_show_shift"
         const val KEY_MOD_HANDBRAKE = "mod_show_handbrake"
         const val KEY_MOD_HORN = "mod_show_horn"
@@ -459,7 +560,18 @@ class SettingsManager private constructor(context: Context) {
         const val KEY_MOD_CLUTCH = "mod_show_clutch"
         const val KEY_MOD_SLOW_MO = "mod_show_slow_mo"
         const val KEY_MOD_CRUISE = "mod_show_cruise"
+        const val KEY_MOD_START = "mod_show_start"
+        const val KEY_MOD_DAMAGE = "mod_show_damage"
         const val KEY_GAME_KEY_ORDER = "game_key_order"
+        const val KEY_KEY_SLOTS = "key_slots"
+        const val KEY_PARTS_SWAPPED = "parts_swapped"
+        const val KEY_BRAKE_SIZE = "brake_size_percent"
+        const val KEY_GAS_SIZE = "gas_size_percent"
+        const val KEY_FREE_LAYOUT = "free_layout"
+        const val KEY_FREE_PLACES = "free_places"
+        const val KEY_FREE_PLACES_SPLIT = "free_places_split"
+        const val PEDAL_SIZE_MIN = 60
+        const val PEDAL_SIZE_MAX = 125
         const val KEY_PRESET_SHOWN_KEYS = "preset_shown_keys"
 
         // Stable IDs for reorderable game-page keys.
@@ -490,6 +602,9 @@ class SettingsManager private constructor(context: Context) {
         // Defaults
         private const val DEFAULT_CONTROL_TYPE = CONTROL_GYROSCOPE
         private const val DEFAULT_STEERING_LOCK = 70f
+        const val FULL_LOCK_SECONDS_MIN = 0.3f
+        const val FULL_LOCK_SECONDS_MAX = 3f
+        private const val DEFAULT_FULL_LOCK_SECONDS = 0.8f
         private const val DEFAULT_USE_METRIC = true
         private const val DEFAULT_HAPTIC_ENABLED = true
         private const val DEFAULT_ANALOG_PEDALS = false

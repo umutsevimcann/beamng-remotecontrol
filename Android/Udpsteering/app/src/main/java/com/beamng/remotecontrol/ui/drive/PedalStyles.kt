@@ -3,13 +3,20 @@ package com.beamng.remotecontrol.ui.drive
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.beamng.remotecontrol.R
+import kotlin.math.abs
+import kotlin.math.ln
 
 /** The shapes a pedal comes in. [aspect] = height / width of the plate, the same in every style. */
 enum class PedalPlate(val aspect: Float) {
     BRAKE(1.724f),
     GAS(3.962f),
     /** The gas with a thumb of its own: as wide as the brake, but longer. */
-    GAS_WIDE(2.302f),
+    GAS_WIDE(2.302f);
+
+    companion object {
+        /** The shape that has to be stretched least for a plate of this [aspect]. */
+        fun nearest(aspect: Float): PedalPlate = entries.minBy { abs(ln(it.aspect / aspect.coerceIn(0.1f, 10f))) }
+    }
 }
 
 /** The selectable pedal sets. [key] is what gets persisted. */

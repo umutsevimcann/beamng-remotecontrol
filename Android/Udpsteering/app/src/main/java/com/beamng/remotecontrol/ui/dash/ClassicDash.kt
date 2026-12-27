@@ -20,7 +20,7 @@ import kotlin.math.roundToInt
 
 private val Print = Color(0xFF2A2118)
 private val Caption = Color(0xFF6B5D49)
-private val Needle = Color(0xFFB3261E)
+private val Needle get() = if (Graphite.colorBlind) Color(0xFF9C6400) else Color(0xFFB3261E)
 private val Hub = Color(0xFF1B1A18)
 private val Digit = Color(0xFFF6F1E4)
 

@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.beamng.remotecontrol.network.NetworkUtils
 import com.beamng.remotecontrol.network.UdpDiscovery
+import com.beamng.remotecontrol.network.UpdateCheck
 import com.beamng.remotecontrol.network.UsbCable
 import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.network.UdpDiscovery.SweepPhase
@@ -33,6 +34,7 @@ import com.beamng.remotecontrol.ui.dash.DashLayout
 import com.beamng.remotecontrol.ui.drive.WheelStyle
 import com.beamng.remotecontrol.ui.menu.MainMenuScreen
 import com.beamng.remotecontrol.ui.menu.SearchUi
+import com.beamng.remotecontrol.ui.menu.UpdateUi
 import com.beamng.remotecontrol.ui.settings.SettingsSection
 import com.beamng.remotecontrol.ui.theme.RemoteTheme
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +74,10 @@ class WelcomeActivity : AppCompatActivity() {
             usbCable = UsbCable.isComputer(intent)
         }
     }
+
+    // A newer version to announce beside the title; null = nothing to say.
+    private var update by mutableStateOf<UpdateUi?>(null)
+    private var updateJob: Job? = null
 
     // The app language this instance was built with (see AppLanguage.apply).
     private var builtLanguage = ""
@@ -117,6 +123,12 @@ class WelcomeActivity : AppCompatActivity() {
                     onControls = { startActivity(SettingsActivity.intent(this, SettingsSection.DRIVING)) },
                     onSetupGuide = { startActivity(Intent(this, SetupGuideActivity::class.java)) },
                     onSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
+                    update = update,
+                    onDownload = { UpdateCheck.openDownload(this) },
+                    onHideUpdate = {
+                        settings.hiddenVersion = update?.version ?: ""
+                        update = null
+                    },
                 )
                 if (showManual) {
                     ManualCodeDialog(
@@ -222,6 +234,17 @@ class WelcomeActivity : AppCompatActivity() {
             waitForUsbNetwork()
         }
         watchUsbNetwork()
+        lookForUpdate()
+    }
+
+    /** Shows what is known at once; asks GitHub at most once a day, and stays silent when that fails. */
+    private fun lookForUpdate() {
+        val installed = UpdateCheck.installed(this)
+        update = UpdateCheck.announced(settings, installed)?.let { UpdateUi(it, installed) }
+        if (!settings.isUpdateNotice || updateJob?.isActive == true || !UpdateCheck.isDue(settings.lastUpdateCheck)) return
+        updateJob = lifecycleScope.launch {
+            if (UpdateCheck.run(settings)) update = UpdateCheck.announced(settings, installed)?.let { UpdateUi(it, installed) }
+        }
     }
 
     override fun onPause() {

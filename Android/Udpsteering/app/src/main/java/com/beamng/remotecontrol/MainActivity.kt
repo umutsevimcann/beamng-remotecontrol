@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Log
+import android.view.KeyEvent
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.setContent
@@ -43,6 +44,7 @@ import com.beamng.remotecontrol.network.NetworkUtils
 import com.beamng.remotecontrol.network.UdpDiscovery
 import com.beamng.remotecontrol.protocol.CarLive
 import com.beamng.remotecontrol.protocol.CarPictureInfo
+import com.beamng.remotecontrol.protocol.DamageReport
 import com.beamng.remotecontrol.protocol.CarPictureLoader
 import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.feedback.HapticEngine
@@ -57,6 +59,7 @@ import com.beamng.remotecontrol.protocol.Ports
 import com.beamng.remotecontrol.protocol.Receivepacket
 import com.beamng.remotecontrol.protocol.Sendpacket
 import com.beamng.remotecontrol.protocol.SteeringCurve
+import com.beamng.remotecontrol.settings.DriveArrangement
 import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.ui.AppLanguage
 import com.beamng.remotecontrol.ui.dash.CarView
@@ -127,8 +130,13 @@ class MainActivity : AppCompatActivity() {
     private var modShowClutch by mutableStateOf(false)
     private var modShowSlowMo by mutableStateOf(true)
     private var modShowCruise by mutableStateOf(true)
+    private var modShowStart by mutableStateOf(true)
+    private var modShowDamage by mutableStateOf(true)
+    private var damageOpen by mutableStateOf(false) // the damage screen covers the gauges
+    private var volumeBits = 0 // shift bits held by the volume keys
+    private var modHasStartKey = false // the linked mod is 2.7+
     private var modHasExtraKeys = false // the linked mod is 2.6+
-    private var gameKeyOrder by mutableStateOf(SettingsManager.DEFAULT_GAME_KEY_ORDER)
+    private var arrangement by mutableStateOf(DriveArrangement())
     private var modHasMapKey = false // the linked mod is 2.3+
     private var splitPedals by mutableStateOf(false)
     private var handbrakeHold by mutableStateOf(false)
@@ -231,6 +239,36 @@ class MainActivity : AppCompatActivity() {
     // The app language this instance was built with (see AppLanguage.apply).
     private var builtLanguage = ""
 
+    /**
+     * The volume keys as shift paddles. Off this screen, on foot, in the menu pad and on a
+     * phone that only shows gauges they change the volume as always.
+     */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val bit = volumeKeyBit(keyCode)
+        if (bit == 0 || !settingsManager.isVolumeShift || !modLinked || walking || menuPad || dashboardOnly) return super.onKeyDown(keyCode, event)
+        // A held key repeats; the game must see one press.
+        if (event.repeatCount == 0) {
+            volumeBits = volumeBits or bit
+            modButtons = modButtons or bit
+        }
+        return true
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        val bit = volumeKeyBit(keyCode)
+        if (volumeBits and bit == 0) return super.onKeyUp(keyCode, event)
+        volumeBits = volumeBits and bit.inv()
+        // On foot the same bits jump and crouch, and that screen has cleared them itself.
+        if (!walking) modButtons = modButtons and bit.inv()
+        return true
+    }
+
+    private fun volumeKeyBit(keyCode: Int): Int = when (keyCode) {
+        KeyEvent.KEYCODE_VOLUME_UP -> ModProtocol.BUTTON_SHIFT_UP
+        KeyEvent.KEYCODE_VOLUME_DOWN -> ModProtocol.BUTTON_SHIFT_DOWN
+        else -> 0
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         if (hasFocus) {
             hideSystemUI()
@@ -262,6 +300,7 @@ class MainActivity : AppCompatActivity() {
         modHasMapKey = modInfo?.hasMapKey == true
         modHasMenuKeys = modInfo?.hasMenuKeys == true
         modHasExtraKeys = modInfo?.hasExtraKeys == true
+        modHasStartKey = modInfo?.hasStartKey == true
         // A latched handbrake survives the language rebuild (onResume drops it
         // again if the key was hidden or switched to hold meanwhile).
         if (modLinked && savedInstanceState?.getBoolean(STATE_HANDBRAKE_ON) == true) {
@@ -346,8 +385,10 @@ class MainActivity : AppCompatActivity() {
                             showMenu = modShowMenu && modHasMenuKeys,
                             showSlowMo = modShowSlowMo && modHasExtraKeys,
                             showCruise = modShowCruise && modHasExtraKeys,
+                            showStart = modShowStart && modHasStartKey,
                             showClutch = modShowClutch,
-                            gameKeyOrder = gameKeyOrder,
+                            gameKeyOrder = arrangement.gameOrder,
+                            slots = arrangement.slots,
                             onMenuPad = { openMenuPad() },
                             handbrakeHold = handbrakeHold,
                             hornOnHub = modShowHorn && hornPlace != SettingsManager.HORN_KEY,
@@ -361,6 +402,7 @@ class MainActivity : AppCompatActivity() {
                                 handbrakeValue = if (on) 1f else 0f
                             },
                             onClutch = { value -> clutchValue = value },
+                            onEngine = { command -> tapButton(command.bit) },
                         )
                     } else {
                         null
@@ -409,6 +451,10 @@ class MainActivity : AppCompatActivity() {
                     onWheelRelease = {
                         (steeringInputHandler as? SliderInputHandler)?.release()
                     },
+                    showDamage = modLinked && modShowDamage,
+                    damageOpen = damageOpen,
+                    onDamageOpen = { damageOpen = it },
+                    arrangement = arrangement,
                     onNextDash = {
                         val all = DashLayout.entries
                         val next = all[(dashLayout.ordinal + 1) % all.size]
@@ -510,11 +556,14 @@ class MainActivity : AppCompatActivity() {
         modShowClutch = settingsManager.modShowClutch
         modShowSlowMo = settingsManager.modShowSlowMo
         modShowCruise = settingsManager.modShowCruise
-        gameKeyOrder = settingsManager.gameKeyOrder
+        modShowStart = settingsManager.modShowStart
+        modShowDamage = settingsManager.modShowDamage
+        if (!modShowDamage) damageOpen = false
         if (!modShowClutch) clutchValue = 0f
         linkLostBanner = false
         lastModReplyMs = 0L
         splitPedals = settingsManager.isSplitPedals
+        arrangement = settingsManager.arrangement(split = controlType == SettingsManager.CONTROL_GYROSCOPE && splitPedals)
         hornPlace = settingsManager.hornPlace
         // Switched to hold while the handbrake was latched on: let it off.
         val hold = settingsManager.isHandbrakeHold
@@ -771,7 +820,7 @@ class MainActivity : AppCompatActivity() {
                                 }
                             }
                             try {
-                                val wantsCar = dashLayout == DashLayout.DRIFT
+                                val wantsCar = dashLayout == DashLayout.DRIFT || damageOpen
                                 if (tick++ % HEARTBEAT_EVERY_TICKS == 0 || wantsCar != askedForCar) {
                                     askedForCar = wantsCar
                                     val hello = ModProtocol.hello(UdpDiscovery.deviceName(), wheelReturnPercent, wantsCar)
@@ -861,7 +910,10 @@ class MainActivity : AppCompatActivity() {
         }
         var lastCarLiveMs = 0L
         // From the link before this one: the car may be gone, and nobody would put out its lamps.
-        withContext(Dispatchers.Main) { telemetry.carLive = null }
+        withContext(Dispatchers.Main) {
+            telemetry.carLive = null
+            telemetry.damage = null
+        }
         while (coroutineContext.isActive) {
             try {
                 packet.length = buf.size
@@ -910,6 +962,16 @@ class MainActivity : AppCompatActivity() {
                 val live = CarLive.parse(message) ?: continue
                 lastCarLiveMs = SystemClock.elapsedRealtime()
                 withContext(Dispatchers.Main) { telemetry.carLive = live }
+                continue
+            }
+            if (message.startsWith("RCPD|")) {
+                if (packet.address != host) continue
+                val damage = DamageReport.parse(message) ?: continue
+                withContext(Dispatchers.Main) {
+                    telemetry.damage = damage
+                    // Repaired: back to the gauges.
+                    if (damage.rows.isEmpty()) damageOpen = false
+                }
                 continue
             }
             if (message.startsWith("RCPI|")) {
@@ -1011,6 +1073,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Down for long enough that a few packets carry it: the command itself has no length. */
+    private fun tapButton(bit: Int) {
+        modButtons = modButtons or bit
+        lifecycleScope.launch {
+            delay(MENU_TAP_MS)
+            modButtons = modButtons and bit.inv()
+        }
+    }
+
     private fun onWalkingChanged(onFoot: Boolean) {
         if (isFinishing || isDestroyed) return
         walkingNow = onFoot
@@ -1037,6 +1108,8 @@ class MainActivity : AppCompatActivity() {
         wheelLockDeg = info.steeringLockDeg ?: WHEEL_LOCK_DEG
         modFeatures = info.features
         telemetry.cruiseOn = info.cruiseOn
+        telemetry.engine = info.engine
+        telemetry.isElectric = info.isElectric
     }
 
     /**

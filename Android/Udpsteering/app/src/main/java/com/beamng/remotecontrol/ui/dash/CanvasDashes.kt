@@ -52,7 +52,7 @@ import kotlinx.coroutines.flow.collectLatest
 private val Glass = Color(0xFF030807)
 private val Teal = Color(0xFF5CF7D2)
 private val AmberGlow = Color(0xFFFFB347)
-private val RedGlow = Color(0xFFFF5340)
+private val RedGlow get() = if (Graphite.colorBlind) Color(0xFFFFF05A) else Color(0xFFFF5340)
 
 private const val UNLIT = 0.11f
 private const val REV_BARS = 48

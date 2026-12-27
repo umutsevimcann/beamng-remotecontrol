@@ -140,6 +140,26 @@ class ModProtocolTest {
     }
 
     @Test
+    fun engineState_isReadNextToTheFeatures() {
+        // 5 = drive modes and nitrous, 8 = cruise control, 16 * 4 = running, 128 = electric
+        val v = ModProtocol.parseVehicleInfo("RCPV|7200|270|vivace|${5 + 8 + 64 + 128}")!!
+        assertEquals(ModProtocol.EngineState.RUNNING, v.engine)
+        assertEquals(true, v.isElectric)
+        assertEquals(true, v.cruiseOn)
+        assertEquals(false, v.has(ModProtocol.FEATURE_4WD))
+
+        val expected = ModProtocol.EngineState.entries + ModProtocol.EngineState.NONE // 7 means nothing yet
+        assertEquals(expected, (0..7).map { ModProtocol.parseVehicleInfo("RCPV|0|0|x|${it * 16}")!!.engine })
+        // An older mod says nothing about the engine.
+        for (old in listOf("RCPV|7200|270|vivace", "RCPV|7200|270|vivace|15", "RCPV|7200|270|vivace|x")) {
+            assertEquals(ModProtocol.EngineState.NONE, ModProtocol.parseVehicleInfo(old)!!.engine)
+            assertEquals(false, ModProtocol.parseVehicleInfo(old)!!.isElectric)
+        }
+        assertEquals(false, ModProtocol.ModInfo("PC", "2.6.0").hasStartKey)
+        assertEquals(true, ModProtocol.ModInfo("PC", "2.7.0").hasStartKey)
+    }
+
+    @Test
     fun wheelFreeFlag_isTheTopBit_clearOfEveryButton() {
         // bit 31: not a button of the virtual device, a flag the mod reads itself
         assertEquals(0x80000000.toInt(), ModProtocol.FLAG_WHEEL_FREE)

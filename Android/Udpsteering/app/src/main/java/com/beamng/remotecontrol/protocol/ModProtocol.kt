@@ -23,7 +23,8 @@ import java.nio.ByteOrder
  *                    straight to the game's UI navigation
  *   mod   -> phone "RCPV|<maxRpm>|<steeringLockDeg>|<vehicle>[|<features>]"
  *                    features (mod 2.1+): 1 drive modes/ESC, 2 4WD, 4 nitrous,
- *                    8 (mod 2.6+) cruise control is holding a speed right now
+ *                    8 (mod 2.6+) cruise control is holding a speed right now,
+ *                    16 * [EngineState] and 128 for an electric car (mod 2.7+)
  *   mod   -> phone "RCPS|<angle>"                          released wheel, ~60 Hz (mod 2.2+; 30 Hz before 2.6)
  *   mod   -> phone "RCPW|<0|1>"                            the player is on foot (mod 2.3+)
  *                    angle -1..1: where the game's force feedback has turned the
@@ -70,8 +71,15 @@ object ModProtocol {
     const val BUTTON_SLOW_MO = 1 shl 25
     const val BUTTON_CRUISE = 1 shl 26
 
+    // The start/stop button (mod 2.7+). The mod carries these out itself, its device has no
+    // such buttons. Three commands instead of one toggle: a late or repeated packet must not
+    // stop an engine it was meant to start.
+    const val ENGINE_START = 1 shl 27
+    const val ENGINE_STOP = 1 shl 28
+    const val ENGINE_IGNITION = 1 shl 29
+
     // Menu keys (mod 2.4+), in a second field after the look drag: the first one has
-    // only bits 25-30 left. The mod raises the game's UI navigation events for them
+    // only bit 30 left. The mod raises the game's UI navigation events for them
     // (menu, focus_u/d/l/r, ok, back, tab_l/r), not device buttons: its device has 32.
     const val MENU_TOGGLE = 1 shl 0
     const val MENU_UP = 1 shl 1
@@ -95,6 +103,16 @@ object ModProtocol {
     const val FEATURE_NITROUS = 4
     /** State, not equipment: cruise control is on (mod 2.6+). */
     const val STATE_CRUISE = 8
+    private const val ENGINE_SHIFT = 4
+    private const val ENGINE_MASK = 7
+    private const val STATE_ELECTRIC = 128
+
+    /** What the car's engine is doing, numbered as in the mod's vehicle/extensions/remotecontrolpro/engine.lua. */
+    enum class EngineState {
+        /** No engine, a trailer, or a mod that does not say. */
+        NONE,
+        OFF, IGNITION, CRANKING, RUNNING, STALLED, BROKEN,
+    }
 
     /** What the mod says about itself in its hello reply. */
     data class ModInfo(val pcName: String, val modVersion: String) {
@@ -115,6 +133,9 @@ object ModProtocol {
 
         /** Slow motion and cruise control keys arrived with mod 2.6. */
         val hasExtraKeys: Boolean get() = atLeast(2, 6)
+
+        /** The start/stop button arrived with mod 2.7. */
+        val hasStartKey: Boolean get() = atLeast(2, 7)
 
         private fun atLeast(wantMajor: Int, wantMinor: Int): Boolean {
             val parts = modVersion.split('.')
@@ -137,6 +158,11 @@ object ModProtocol {
 
         /** Unlike [has], unknown counts as off: a lamp must not claim what nobody reported. */
         val cruiseOn: Boolean get() = features != null && features and STATE_CRUISE != 0
+
+        val engine: EngineState
+            get() = EngineState.entries.getOrElse(((features ?: 0) shr ENGINE_SHIFT) and ENGINE_MASK) { EngineState.NONE }
+
+        val isElectric: Boolean get() = features != null && features and STATE_ELECTRIC != 0
     }
 
     const val WHEEL_RETURN_MIN = 20

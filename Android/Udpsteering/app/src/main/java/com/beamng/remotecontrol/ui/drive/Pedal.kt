@@ -60,12 +60,13 @@ fun Pedal(
     style: PedalStyle,
     analog: Boolean,
     u: Dp,
+    /** How tall the plate stands. */
+    plateHeight: Dp = minOf(width * plate.aspect, height),
     onValue: (Float) -> Unit,
 ) {
     var level by remember { mutableFloatStateOf(0f) }
     val currentOnValue by rememberUpdatedState(onValue)
     val shown by animateFloatAsState(level, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessHigh), label = "pedal")
-    val plateHeight = minOf(width * plate.aspect, height)
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(

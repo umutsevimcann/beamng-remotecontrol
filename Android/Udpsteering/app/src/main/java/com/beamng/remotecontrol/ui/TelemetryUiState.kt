@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.beamng.remotecontrol.protocol.CarLive
+import com.beamng.remotecontrol.protocol.DamageReport
+import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.ui.dash.CarView
 import com.beamng.remotecontrol.ui.dash.RpmScale
 
@@ -46,7 +48,14 @@ class TelemetryUiState {
     /** The game's cruise control is holding a speed (mod 2.6+). */
     var cruiseOn by mutableStateOf(false)
 
-    // The player's own car from above (mod 2.6+, Drift dashboard); null = the drawn car.
+    /** For the start/stop button (mod 2.7+). */
+    var engine by mutableStateOf(ModProtocol.EngineState.NONE)
+    var isElectric by mutableStateOf(false)
+
+    // The player's own car from above (mod 2.6+, Drift dashboard and damage screen); null = the drawn car.
     var car by mutableStateOf<CarView?>(null)
     var carLive by mutableStateOf<CarLive?>(null)
+
+    /** What is broken on the car (mod 2.7+); null = the mod has not said. */
+    var damage by mutableStateOf<DamageReport?>(null)
 }

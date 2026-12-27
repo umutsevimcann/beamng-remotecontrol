@@ -253,11 +253,14 @@ fun NumberedStep(number: Int, text: String, u: Dp, more: (@Composable ColumnScop
 
 /** The texts [lines] as a list with orange dots. */
 @Composable
-fun PointList(lines: List<Int>, u: Dp) = Column(verticalArrangement = Arrangement.spacedBy(u * 1.2f)) {
+fun PointList(lines: List<Int>, u: Dp) = PointTexts(lines.map { stringResource(it) }, u)
+
+@Composable
+fun PointTexts(lines: List<String>, u: Dp) = Column(verticalArrangement = Arrangement.spacedBy(u * 1.2f)) {
     for (line in lines) {
         Row {
             Box(Modifier.padding(top = u * 1.9f).size(u * 1.4f).background(Stripe, CircleShape))
-            BodyText(stringResource(line), u, Modifier.padding(start = u * 2))
+            BodyText(line, u, Modifier.padding(start = u * 2))
         }
     }
 }

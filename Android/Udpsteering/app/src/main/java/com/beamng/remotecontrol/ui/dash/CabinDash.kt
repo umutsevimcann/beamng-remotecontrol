@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.core.content.res.ResourcesCompat
 import com.beamng.remotecontrol.R
 import com.beamng.remotecontrol.ui.rememberPart
+import com.beamng.remotecontrol.ui.theme.Graphite
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -39,8 +40,8 @@ import kotlin.math.roundToInt
 private val Print = Color(0xFFECEDEE)
 private val Caption = Color(0xFFA6AAB0)
 private val Warm = Color(0xFFFF6A10)
-private val Hot = Color(0xFFFF4A3D)
-private val Good = Color(0xFF3DDC84)
+private val Hot get() = if (Graphite.colorBlind) Color(0xFFFFD84A) else Color(0xFFFF4A3D)
+private val Good get() = if (Graphite.colorBlind) Color(0xFF4AA8FF) else Color(0xFF3DDC84)
 private val Slot = Color(0xFF060708)
 
 /** The picture shows the ring at 95% of its own width: 1 / 0.95 of the dial. */
@@ -117,7 +118,7 @@ fun CabinDash(state: DashState, modifier: Modifier = Modifier) {
             // Fuel under the tachometer, temperature under the speedometer.
             val y = top + d + gap + barsH * 0.28f
             val barW = d * 0.80f
-            val warnOff = Color(0xFF3A1614)
+            val warnOff = if (Graphite.colorBlind) Color(0xFF3A300F) else Color(0xFF3A1614)
             slotBar(type, words.fuel, words.percent((v.fuel * 100).roundToInt()), left.x - barW / 2f, y, barW, barsH, v.fuel, if (v.lowFuel) (if (v.blinkOn) Hot else warnOff) else Good)
             slotBar(type, words.temp, "${v.temp.roundToInt()}°", right.x - barW / 2f, y, barW, barsH, v.tempFraction, if (v.hot) (if (v.blinkOn) Hot else warnOff) else Print)
 
