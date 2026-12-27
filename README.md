@@ -12,15 +12,16 @@ the PC game [BeamNG.drive](http://beamng.com/), over your local Wi-Fi.
 
 A modernized, actively maintained fork of the archived official Remote Control
 app, rewritten in 100% Kotlin and Jetpack Compose for modern Android phones and
-BeamNG.drive v0.40+.
+BeamNG.drive v0.40+ (tested with 0.41).
 
-➡️ **[Download the latest APK (v3.0.9)](https://github.com/umutsevimcann/beamng-remotecontrol/releases/latest)** · **[BeamNG Forum Thread](https://www.beamng.com/threads/108007/)** · Android 5.0+ (minSdk 21)
+➡️ **[Download the latest APK (v3.0.10)](https://github.com/umutsevimcann/beamng-remotecontrol/releases/latest)** · **[BeamNG Forum Thread](https://www.beamng.com/threads/108007/)** · Android 5.0+ (minSdk 21)
 
 https://github.com/user-attachments/assets/907fce23-bb84-4afc-a005-b18feb657afe
 
 <details>
-<summary><b>Version history (v3.0 → v3.0.9)</b></summary>
+<summary><b>Version history (v3.0 → v3.0.10)</b></summary>
 
+* **v3.0.10 (mod 2.7):** The drive screen can be arranged: keys and parts trade places, or stand anywhere, and change size. Damage screen, start/stop button, a speed limit for tilt steering, shifting with the volume keys, settings backup, colour-blind mode and a notice when a new version is out. Gas and brake are released in under a second when the connection drops.
 * **v3.0.9 (mod 2.6):** Tilt steering on phones without a gyroscope reacts sooner and adapts to the phone, with a short setup and automatic learning. On foot, these phones look around by tilting. Settings can be reset with one button.
 * **v3.0.8 (mod 2.6):** New look after the game's own menus, the Cabin dashboard, your own car from above on the Drift dashboard, rendered wheels with six pedal sets and seven shifters, play over a USB cable, drive presets, cruise control and slow motion keys, and 11 more languages (20 in all). The drift angle and the G meter now match the game.
 * **v3.0.7 (mod 2.5):** Full split-screen support (each phone gets its own car's gauges, vibration, drift meter and player colour border), zero-setup gauges with the mod, resizable on-screen wheel (60–100%), Overpass typography & `#FF6600` BeamNG orange accents, and persistent in-app language on Android 12 and below.
@@ -166,6 +167,9 @@ https://github.com/user-attachments/assets/77b22b10-aeb1-48f3-8e72-13b49a472fa5
   being backgrounded.
 * **In-app Setup Guide** — a personalized how-to that shows *your* phone's IP and
   the exact ports, so nothing gets mistyped into the game.
+* **Arrange the drive screen**: move the keys, wheel, pedals and gauges and change
+  their size (Settings, Driving).
+* **Settings backup** to a file, and a **colour-blind mode** (Settings, General).
 * **20 languages** — English, Türkçe, Deutsch, Русский, Українська, Polski, Français,
   Português (BR), Español, 简体中文, 繁體中文, 日本語, 한국어, Italiano, Nederlands,
   Čeština, Magyar, Bahasa Indonesia, Tiếng Việt and العربية, switched in the app.
@@ -240,6 +244,7 @@ remote cannot:
 | — | Camera, automatic/manual gearbox, reset, pause, big map, interact (start missions and jobs) |
 | — | Cruise control and slow motion (mod 2.6) |
 | The Drift dashboard shows a drawn grey car | It shows your own car from above, with its paint, damage, lamps and tyre smoke (mod 2.6) |
+| — | **Damage screen**: a button counts what is broken; a tap shows your own car from above with the damaged parts coloured and a list of faults (mod 2.7) |
 | — | Drag the gauges to look around from the car |
 | — | **Menu control**: open the game's menu and steer it from the phone like a gamepad (D-pad, select, back, tabs) |
 | — | **Walking screen**: get out and walk with a stick, drag (or turn the phone) to look, jump, crouch, zoom, get back in |
