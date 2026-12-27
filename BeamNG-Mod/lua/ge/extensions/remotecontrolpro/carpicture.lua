@@ -124,6 +124,19 @@ local function brightnessOf(bitmap)
   return values[floor(#values * 0.8)]
 end
 
+-- The game's screen-space shadows are worked out for the main view only. Our view reads the
+-- mask left over from there, and the trees on the player's screen end up on the bonnet.
+-- One frame without them is enough; [frame] draws it.
+local function withoutScreenShadows(frame)
+  local name = '$AL::UseSSSmask'
+  local was = VariableRegistry.get(name)
+  if not was then return frame() end
+  VariableRegistry.set(name, false)
+  local ok, err = pcall(frame)
+  VariableRegistry.set(name, was)
+  if not ok then error(err, 0) end
+end
+
 local function take(job, vehicle)
   local view = RenderViewManagerInstance:getOrCreateView('remotecontrolproCar')
   view.luaOwned = true
@@ -169,6 +182,11 @@ local function take(job, vehicle)
         frames = frames + 1
         if not getObjectByID(vehicle:getID()) then return nil end
       end
+      withoutScreenShadows(function()
+        aim()
+        job.yield()
+      end)
+      if not getObjectByID(vehicle:getID()) then return nil end
       FS:removeFile(FILE)
       if not view:saveToDisk(FILE) then return nil end
       local bitmap = GBitmap()
@@ -178,7 +196,8 @@ local function take(job, vehicle)
       local off = abs(bright - BRIGHT)
       if not best or off < best.off then best = {off = off, data = readFile(FILE), exposure = exposure} end
       if bright >= BRIGHT_LOW and bright <= BRIGHT_HIGH then break end
-      -- Pixels are gamma encoded; a clipped one hides how far off it really is.
+      -- The picture holds linear light, but only the sun's share follows the exposure, hence the
+      -- power; a clipped pixel hides how far off it really is.
       local factor = bright >= 250 and 0.35 or (BRIGHT / max(bright, 20)) ^ 2.2
       exposure = min(5000, max(0.01, exposure * min(8, max(0.2, factor))))
       job.yield()

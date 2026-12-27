@@ -38,6 +38,7 @@ import com.beamng.remotecontrol.ui.theme.Graphite
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
@@ -76,8 +77,22 @@ class CarView(val image: ImageBitmap, val info: CarPictureInfo) {
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(data, 0, data.size, options)
             if (options.outWidth !in 16..MAX_PIXELS || options.outHeight != options.outWidth) return null
-            return BitmapFactory.decodeByteArray(data, 0, data.size)?.let { CarView(it.asImageBitmap(), info) }
+            val picture = BitmapFactory.decodeByteArray(data, 0, data.size) ?: return null
+            val size = picture.width
+            val pixels = IntArray(size * size)
+            picture.getPixels(pixels, 0, size, 0, 0, size, size)
+            for (i in pixels.indices) pixels[i] = shown(pixels[i])
+            return CarView(Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888).asImageBitmap(), info)
         }
+
+        /** The game saves linear light (measured: twice the exposure, twice the value). Shown as it is, orange looks red. */
+        private val SRGB = IntArray(256) {
+            val v = it / 255f
+            ((if (v <= 0.0031308f) v * 12.92f else 1.055f * v.pow(1 / 2.4f) - 0.055f) * 255f).roundToInt()
+        }
+
+        internal fun shown(pixel: Int): Int =
+            (pixel and 0xFF000000.toInt()) or (SRGB[pixel shr 16 and 255] shl 16) or (SRGB[pixel shr 8 and 255] shl 8) or SRGB[pixel and 255]
     }
 }
 

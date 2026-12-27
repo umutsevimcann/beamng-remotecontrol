@@ -127,4 +127,11 @@ class CarPictureTest {
         loader.onInfo(offer(2, picture.size), 1000)
         assertEquals("RCPG|2|0|2", requests.last())
     }
+
+    /** Linear light from the game: its orange came out red on the phone. */
+    @Test fun theColoursAreTheGames() {
+        assertEquals(0xFFC25A47.toInt(), com.beamng.remotecontrol.ui.dash.CarView.shown(0xFF891A10.toInt()))
+        assertEquals(0, com.beamng.remotecontrol.ui.dash.CarView.shown(0))
+        assertEquals(-1, com.beamng.remotecontrol.ui.dash.CarView.shown(-1))
+    }
 }
