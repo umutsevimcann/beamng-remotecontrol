@@ -135,7 +135,6 @@
     <string name="theme_system">System</string>
     <string name="settings_guide_sub">Step by step, with your own values</string>
     <string name="settings_about_sub">Community fork of BeamNG\'s Remote Control app. Not affiliated with BeamNG GmbH.</string>
-    <string name="settings_haptics_when">Vibrate for</string>
     <string name="haptic_gear">Gear change</string>
     <string name="haptic_gear_sub">A short tick on every shift</string>
     <string name="haptic_impact">Impact</string>
@@ -151,7 +150,6 @@
     <string name="settings_heading">Settings</string>
     <string name="settings_sec_driving">Driving</string>
     <string name="settings_sec_dashboard">Dashboard</string>
-    <string name="settings_sec_feedback">Feedback</string>
     <string name="settings_sec_general">General</string>
     <string name="control_gyro_sub">Tilt the phone like a steering wheel</string>
     <string name="control_slider_sub">Turn the wheel on the screen with your finger</string>
@@ -278,7 +276,6 @@
     <string name="mod_key_recover">Recover</string>
     <string name="mod_key_horn">Horn</string>
     <string name="mod_key_handbrake">Handbrake</string>
-    <string name="settings_sec_mod">Mod</string>
     <string name="mod_status_title">RemoteControlPro mod</string>
     <string name="mod_status_never">Not detected yet. The mod is optional. Everything else works without it.</string>
     <string name="mod_status_seen">Last connected: %1$s, mod %2$s</string>
@@ -293,7 +290,6 @@
     <string name="mod_install_2">Move the zip, without extracting it, into the game\'s mods folder: AppData › Local › BeamNG › BeamNG.drive › current › mods</string>
     <string name="mod_install_3">Start the game and tap Connect in this app. A MOD label on the drive screen shows the link is active.</string>
     <string name="mod_install_note">Nothing in the game is replaced. To remove the mod, delete the zip. If the mod is not found, the app connects the usual way.</string>
-    <string name="mod_keys_title">Keys on the drive screen</string>
     <string name="mod_show_shift">Gear shift</string>
     <string name="mod_show_shift_sub">− and + beside the pedals</string>
     <string name="mod_show_handbrake">Handbrake</string>
@@ -324,7 +320,7 @@
     <string name="mod_what_7">Force-feedback steering: let go of the on-screen wheel and the car turns it, as on a wheel set</string>
     <string name="mod_what_8">Camera, automatic/manual gearbox, reset, pause, map and interact keys, and looking around by dragging the gauges</string>
     <string name="guide_mod_without_4">When you let go of the on-screen wheel, its return is only an estimate of the car\'s real forces</string>
-    <string name="mod_vehicle_title">Vehicle keys (second page)</string>
+    <string name="mod_vehicle_title">Vehicle keys</string>
     <string name="mod_vehicle_note">Tap the ⋯ key at the end of the key row to reach these. A key only appears on cars that have that system. Needs mod 2.1 or newer.</string>
     <string name="mod_show_drive_mode">Drive mode / ESC</string>
     <string name="mod_show_drive_mode_sub">ESC key: next drive mode, or next ESC / traction control mode</string>
@@ -338,7 +334,7 @@
     <string name="mod_show_low_range_sub">Switches the transfer case between high and low range</string>
     <string name="mod_show_diff_lock">Differential lock</string>
     <string name="mod_show_diff_lock_sub">Locks and unlocks the differentials</string>
-    <string name="mod_game_title">Game keys (their own page)</string>
+    <string name="mod_game_title">Game keys</string>
     <string name="mod_game_note">Tap the ⋯ key at the end of the key row to reach these. Needs mod 2.2 or newer.</string>
     <string name="mod_show_camera">Camera</string>
     <string name="mod_show_camera_sub">Steps through the car\'s cameras</string>
@@ -436,7 +432,6 @@
     <string name="drive_gforce">G-FORCE</string>
     <string name="banner_reconnecting">Connection lost. Reconnecting…</string>
     <string name="banner_disconnect">Disconnect</string>
-    <string name="settings_presets_heading">Quick presets</string>
     <string name="preset_daily">Daily</string>
     <string name="preset_daily_sub">Modern dash, Sport wheel</string>
     <string name="preset_drift">Drift</string>
@@ -493,14 +488,19 @@
     <string name="walk_tilt">Look around by tilting</string>
     <string name="walk_tilt_sub">This phone has no gyroscope. Tilt it right or left and the camera turns, level it to stop. Drag to look up and down.</string>
     <string name="walk_tilt_speed_sub">How fast the camera turns while the phone is tilted</string>
-    <string name="guide_trouble_tilt">Does the wheel stutter or react late when you tilt the phone? Your phone has no gyroscope. Settings → Driving → Get to know my phone fits it to your phone in about 20 seconds.</string>
+    <string name="guide_trouble_tilt">Does the wheel stutter or react late when you tilt the phone? Your phone has no gyroscope. Settings → Driving → Control type → Get to know my phone fits it to your phone in about 20 seconds.</string>
     <string name="reset_all">Reset all settings</string>
     <string name="reset_all_sub">The app goes back to how it was on first launch</string>
     <string name="reset_all_ask">Reset all settings?</string>
     <string name="reset_all_text">Your language, theme, steering, dashboard, key and vibration settings go back to the start. The saved PC is removed too, so you need to connect again. This cannot be undone.</string>
     <string name="reset_all_yes">Reset</string>
 
-    <string name="settings_sec_news">Updates and news</string>
+    <string name="settings_sec_news">News</string>
+    <string name="settings_sec_keys">Keys</string>
+    <string name="keys_drive">Steering and pedal keys</string>
+    <string name="keys_on">%1$d of %2$d on</string>
+    <string name="settings_pedals_shift">Pedals and shifting</string>
+    <string name="settings_fine_tuning">Fine tuning</string>
     <string name="update_ready">New version available</string>
     <string name="update_versions">%1$s, you have %2$s</string>
     <string name="update_download">Download</string>

@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -251,7 +250,7 @@ internal fun BoardWizard(
                         u * 6.4f, if (step == Step.DONE) Graphite.Green else Graphite.Text, maxLines = 2, align = TextAlign.Center,
                     )
                 }
-                BoardPicture({ tilt.floatValue }, u)
+                BoardPicture({ tilt.floatValue }, u, Modifier.fillMaxWidth().weight(1f))
             }
         }
     }
@@ -289,7 +288,7 @@ private fun LessonStep(
 
 /** The board as it lies now, seen from the side of the screen. */
 @Composable
-private fun ColumnScope.BoardPicture(tilt: () -> Float, u: Dp) = Canvas(Modifier.fillMaxWidth().weight(1f)) {
+internal fun BoardPicture(tilt: () -> Float, u: Dp, modifier: Modifier) = Canvas(modifier) {
     val unit = u.toPx()
     val pivot = Offset(center.x, size.height * 0.6f)
     val half = minOf(size.width * 0.44f, unit * 34)

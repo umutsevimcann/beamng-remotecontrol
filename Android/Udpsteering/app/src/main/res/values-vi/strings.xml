@@ -135,7 +135,6 @@
     <string name="theme_system">Hệ thống</string>
     <string name="settings_guide_sub">Từng bước, với giá trị của chính bạn</string>
     <string name="settings_about_sub">Phiên bản cộng đồng của ứng dụng Remote Control từ BeamNG. Không liên kết với BeamNG GmbH.</string>
-    <string name="settings_haptics_when">Rung khi</string>
     <string name="haptic_gear">Chuyển số</string>
     <string name="haptic_gear_sub">Rung nhẹ một nhịp mỗi lần sang số</string>
     <string name="haptic_impact">Va chạm</string>
@@ -151,7 +150,6 @@
     <string name="settings_heading">Cài đặt</string>
     <string name="settings_sec_driving">Lái xe</string>
     <string name="settings_sec_dashboard">Đồng hồ</string>
-    <string name="settings_sec_feedback">Rung</string>
     <string name="settings_sec_general">Chung</string>
     <string name="control_gyro_sub">Nghiêng điện thoại như vô lăng</string>
     <string name="control_slider_sub">Xoay vô lăng trên màn hình bằng ngón tay</string>
@@ -278,7 +276,6 @@
     <string name="mod_key_recover">Cứu xe</string>
     <string name="mod_key_horn">Còi</string>
     <string name="mod_key_handbrake">Phanh tay</string>
-    <string name="settings_sec_mod">Mod</string>
     <string name="mod_status_title">Mod RemoteControlPro</string>
     <string name="mod_status_never">Chưa phát hiện. Mod là tùy chọn. Mọi thứ khác vẫn hoạt động khi không có mod.</string>
     <string name="mod_status_seen">Kết nối gần nhất: %1$s, mod %2$s</string>
@@ -293,7 +290,6 @@
     <string name="mod_install_2">Chuyển tệp zip, không giải nén, vào thư mục mods của game: AppData › Local › BeamNG › BeamNG.drive › current › mods</string>
     <string name="mod_install_3">Khởi động game và chạm Kết nối trong ứng dụng này. Nhãn MOD trên màn hình lái cho biết mod đang hoạt động.</string>
     <string name="mod_install_note">Không có gì trong game bị thay thế. Muốn gỡ mod, chỉ cần xóa tệp zip. Nếu không tìm thấy mod, ứng dụng kết nối theo cách thông thường.</string>
-    <string name="mod_keys_title">Nút trên màn hình lái</string>
     <string name="mod_show_shift">Chuyển số</string>
     <string name="mod_show_shift_sub">− và + bên cạnh bàn đạp</string>
     <string name="mod_show_handbrake">Phanh tay</string>
@@ -324,7 +320,7 @@
     <string name="mod_what_7">Vô lăng phản hồi lực: thả vô lăng trên màn hình và xe sẽ tự xoay nó, như bộ vô lăng thật</string>
     <string name="mod_what_8">Nút camera, hộp số tự động/số sàn, đặt lại, tạm dừng, bản đồ và tương tác, cùng khả năng nhìn quanh bằng cách kéo đồng hồ</string>
     <string name="guide_mod_without_4">Khi thả vô lăng trên màn hình, lực trả lái chỉ là ước tính từ lực thật của xe</string>
-    <string name="mod_vehicle_title">Nút của xe (trang thứ hai)</string>
+    <string name="mod_vehicle_title">Nút của xe</string>
     <string name="mod_vehicle_note">Chạm nút ⋯ ở cuối hàng nút để mở. Mỗi nút chỉ hiện trên xe có hệ thống đó. Cần mod 2.1 trở lên.</string>
     <string name="mod_show_drive_mode">Chế độ lái / ESC</string>
     <string name="mod_show_drive_mode_sub">Nút ESC: chế độ lái tiếp theo, hoặc chế độ ESC / kiểm soát lực kéo tiếp theo</string>
@@ -338,7 +334,7 @@
     <string name="mod_show_low_range_sub">Chuyển hộp số phụ giữa cầu nhanh và cầu chậm</string>
     <string name="mod_show_diff_lock">Khóa vi sai</string>
     <string name="mod_show_diff_lock_sub">Khóa và mở khóa các bộ vi sai</string>
-    <string name="mod_game_title">Nút của game (trang riêng)</string>
+    <string name="mod_game_title">Nút của game</string>
     <string name="mod_game_note">Chạm nút ⋯ ở cuối hàng nút để mở. Cần mod 2.2 trở lên.</string>
     <string name="mod_show_camera">Camera</string>
     <string name="mod_show_camera_sub">Chuyển lần lượt qua các camera của xe</string>
@@ -436,7 +432,6 @@
     <string name="drive_gforce">LỰC G</string>
     <string name="banner_reconnecting">Mất kết nối. Đang kết nối lại…</string>
     <string name="banner_disconnect">Ngắt kết nối</string>
-    <string name="settings_presets_heading">Cấu hình nhanh</string>
     <string name="preset_daily">Hằng ngày</string>
     <string name="preset_daily_sub">Đồng hồ Hiện đại, vô lăng Thể thao</string>
     <string name="preset_drift">Drift</string>
@@ -493,14 +488,19 @@
     <string name="walk_tilt">Nhìn quanh bằng cách nghiêng máy</string>
     <string name="walk_tilt_sub">Điện thoại này không có con quay. Nghiêng sang phải hoặc trái thì camera xoay, giữ thẳng thì dừng. Kéo để nhìn lên và xuống.</string>
     <string name="walk_tilt_speed_sub">Camera xoay nhanh đến mức nào khi điện thoại nghiêng</string>
-    <string name="guide_trouble_tilt">Vô lăng bị giật hoặc phản hồi chậm khi bạn nghiêng điện thoại? Điện thoại của bạn không có con quay. Cài đặt → Lái xe → Làm quen với máy của tôi chỉnh cho hợp với máy trong khoảng 20 giây.</string>
+    <string name="guide_trouble_tilt">Vô lăng bị giật hoặc phản hồi chậm khi bạn nghiêng điện thoại? Điện thoại của bạn không có con quay. Cài đặt → Lái xe → Kiểu điều khiển → Làm quen với máy của tôi chỉnh cho hợp với máy trong khoảng 20 giây.</string>
     <string name="reset_all">Đặt lại mọi cài đặt</string>
     <string name="reset_all_sub">Ứng dụng trở về như lần mở đầu tiên</string>
     <string name="reset_all_ask">Đặt lại mọi cài đặt?</string>
     <string name="reset_all_text">Ngôn ngữ, giao diện, cách lái, đồng hồ, phím và rung trở về ban đầu. PC đã lưu cũng bị xóa, bạn sẽ phải kết nối lại. Không thể hoàn tác.</string>
     <string name="reset_all_yes">Đặt lại</string>
 
-    <string name="settings_sec_news">Cập nhật và tin mới</string>
+    <string name="settings_sec_news">Có gì mới</string>
+    <string name="settings_sec_keys">Nút</string>
+    <string name="keys_drive">Nút vô lăng và bàn đạp</string>
+    <string name="keys_on">Đang bật %1$d/%2$d</string>
+    <string name="settings_pedals_shift">Bàn đạp và sang số</string>
+    <string name="settings_fine_tuning">Tinh chỉnh</string>
     <string name="update_ready">Đã có phiên bản mới</string>
     <string name="update_versions">%1$s, bạn đang dùng %2$s</string>
     <string name="update_download">Tải về</string>

@@ -198,7 +198,10 @@ data class PageTab<T>(val page: T, val icon: GameIcon, val label: String)
 @Composable
 fun <T> PagesScreen(
     title: String, onBack: () -> Unit, tabs: List<PageTab<T>>, open: T, onOpen: (T) -> Unit,
-    under: (@Composable ColumnScope.(u: Dp) -> Unit)? = null, page: @Composable ColumnScope.(u: Dp) -> Unit,
+    under: (@Composable ColumnScope.(u: Dp) -> Unit)? = null,
+    /** A change of it scrolls back to the top. */
+    place: Any? = open,
+    page: @Composable ColumnScope.(u: Dp) -> Unit,
 ) = GameScreen(quiet = true) { u ->
     ScreenTitle(title, u, onBack)
     Spacer(Modifier.height(u * 2.6f))
@@ -229,7 +232,7 @@ fun <T> PagesScreen(
             }
             under?.invoke(this, u)
         }
-        val scroll = key(open) { rememberScrollState() }
+        val scroll = key(place) { rememberScrollState() }
         Column(
             Modifier.weight(1f).fillMaxHeight().background(Graphite.Sheet).verticalScroll(scroll).padding(horizontal = u * 3, vertical = u * 2.4f),
             verticalArrangement = Arrangement.spacedBy(u * 1.2f),

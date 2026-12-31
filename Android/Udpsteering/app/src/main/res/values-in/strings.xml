@@ -135,7 +135,6 @@
     <string name="theme_system">Sistem</string>
     <string name="settings_guide_sub">Langkah demi langkah, dengan nilai Anda sendiri</string>
     <string name="settings_about_sub">Versi komunitas dari aplikasi Remote Control BeamNG. Tidak berafiliasi dengan BeamNG GmbH.</string>
-    <string name="settings_haptics_when">Bergetar saat</string>
     <string name="haptic_gear">Ganti gigi</string>
     <string name="haptic_gear_sub">Getaran singkat setiap pindah gigi</string>
     <string name="haptic_impact">Benturan</string>
@@ -151,7 +150,6 @@
     <string name="settings_heading">Pengaturan</string>
     <string name="settings_sec_driving">Mengemudi</string>
     <string name="settings_sec_dashboard">Dasbor</string>
-    <string name="settings_sec_feedback">Getaran</string>
     <string name="settings_sec_general">Umum</string>
     <string name="control_gyro_sub">Miringkan ponsel seperti setir</string>
     <string name="control_slider_sub">Putar setir di layar dengan jari</string>
@@ -278,7 +276,6 @@
     <string name="mod_key_recover">Pulihkan</string>
     <string name="mod_key_horn">Klakson</string>
     <string name="mod_key_handbrake">Rem tangan</string>
-    <string name="settings_sec_mod">Mod</string>
     <string name="mod_status_title">Mod RemoteControlPro</string>
     <string name="mod_status_never">Belum terdeteksi. Mod ini opsional. Semua yang lain tetap berfungsi tanpa mod.</string>
     <string name="mod_status_seen">Terakhir terhubung: %1$s, mod %2$s</string>
@@ -293,7 +290,6 @@
     <string name="mod_install_2">Pindahkan file zip, tanpa mengekstraknya, ke folder mods game: AppData › Local › BeamNG › BeamNG.drive › current › mods</string>
     <string name="mod_install_3">Jalankan game dan ketuk Hubungkan di aplikasi ini. Label MOD di layar mengemudi menandakan mod sudah aktif.</string>
     <string name="mod_install_note">Tidak ada file game yang diganti. Untuk menghapus mod, hapus file zip-nya. Jika mod tidak ditemukan, aplikasi terhubung dengan cara biasa.</string>
-    <string name="mod_keys_title">Tombol di layar mengemudi</string>
     <string name="mod_show_shift">Ganti gigi</string>
     <string name="mod_show_shift_sub">− dan + di samping pedal</string>
     <string name="mod_show_handbrake">Rem tangan</string>
@@ -324,7 +320,7 @@
     <string name="mod_what_7">Setir force feedback: lepas setir di layar dan mobil yang memutarnya, seperti pada perangkat setir</string>
     <string name="mod_what_8">Tombol kamera, transmisi otomatis/manual, reset, jeda, peta, dan interaksi, serta melihat sekeliling dengan menggeser indikator</string>
     <string name="guide_mod_without_4">Saat setir di layar dilepas, gerak baliknya hanya perkiraan dari gaya mobil yang sebenarnya</string>
-    <string name="mod_vehicle_title">Tombol kendaraan (halaman kedua)</string>
+    <string name="mod_vehicle_title">Tombol kendaraan</string>
     <string name="mod_vehicle_note">Ketuk tombol ⋯ di ujung baris tombol untuk membukanya. Tombol hanya muncul pada mobil yang punya sistem tersebut. Perlu mod 2.1 atau lebih baru.</string>
     <string name="mod_show_drive_mode">Mode berkendara / ESC</string>
     <string name="mod_show_drive_mode_sub">Tombol ESC: mode berkendara berikutnya, atau mode ESC / kontrol traksi berikutnya</string>
@@ -338,7 +334,7 @@
     <string name="mod_show_low_range_sub">Mengganti transfer case antara rentang tinggi dan rendah</string>
     <string name="mod_show_diff_lock">Kunci diferensial</string>
     <string name="mod_show_diff_lock_sub">Mengunci dan membuka kunci diferensial</string>
-    <string name="mod_game_title">Tombol game (halaman tersendiri)</string>
+    <string name="mod_game_title">Tombol game</string>
     <string name="mod_game_note">Ketuk tombol ⋯ di ujung baris tombol untuk membukanya. Perlu mod 2.2 atau lebih baru.</string>
     <string name="mod_show_camera">Kamera</string>
     <string name="mod_show_camera_sub">Berganti antarkamera mobil</string>
@@ -436,7 +432,6 @@
     <string name="drive_gforce">GAYA G</string>
     <string name="banner_reconnecting">Koneksi terputus. Menghubungkan ulang…</string>
     <string name="banner_disconnect">Putuskan</string>
-    <string name="settings_presets_heading">Preset cepat</string>
     <string name="preset_daily">Harian</string>
     <string name="preset_daily_sub">Dasbor Modern, setir Sport</string>
     <string name="preset_drift">Drift</string>
@@ -493,14 +488,19 @@
     <string name="walk_tilt">Melihat sekeliling dengan memiringkan</string>
     <string name="walk_tilt_sub">Ponsel ini tidak punya giroskop. Miringkan ke kanan atau kiri dan kamera berputar, luruskan untuk berhenti. Geser untuk melihat ke atas dan ke bawah.</string>
     <string name="walk_tilt_speed_sub">Seberapa cepat kamera berputar saat ponsel miring</string>
-    <string name="guide_trouble_tilt">Setir tersendat atau terlambat saat ponsel dimiringkan? Ponselmu tidak punya giroskop. Pengaturan → Mengemudi → Kenali ponselku menyesuaikannya dengan ponselmu dalam sekitar 20 detik.</string>
+    <string name="guide_trouble_tilt">Setir tersendat atau terlambat saat ponsel dimiringkan? Ponselmu tidak punya giroskop. Pengaturan → Mengemudi → Tipe kontrol → Kenali ponselku menyesuaikannya dengan ponselmu dalam sekitar 20 detik.</string>
     <string name="reset_all">Reset semua pengaturan</string>
     <string name="reset_all_sub">Aplikasi kembali seperti saat pertama dibuka</string>
     <string name="reset_all_ask">Reset semua pengaturan?</string>
     <string name="reset_all_text">Bahasa, tema, kemudi, dasbor, tombol, dan getaran kembali seperti semula. PC yang tersimpan juga dihapus, jadi kamu perlu menghubungkan lagi. Tindakan ini tidak bisa dibatalkan.</string>
     <string name="reset_all_yes">Reset</string>
 
-    <string name="settings_sec_news">Pembaruan dan kabar baru</string>
+    <string name="settings_sec_news">Yang baru</string>
+    <string name="settings_sec_keys">Tombol</string>
+    <string name="keys_drive">Tombol setir dan pedal</string>
+    <string name="keys_on">%1$d dari %2$d aktif</string>
+    <string name="settings_pedals_shift">Pedal dan gigi</string>
+    <string name="settings_fine_tuning">Penyetelan halus</string>
     <string name="update_ready">Versi baru tersedia</string>
     <string name="update_versions">%1$s, versimu %2$s</string>
     <string name="update_download">Unduh</string>

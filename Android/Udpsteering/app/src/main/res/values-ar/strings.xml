@@ -135,7 +135,6 @@
     <string name="theme_system">النظام</string>
     <string name="settings_guide_sub">خطوة بخطوة، بالقيم الخاصة بك</string>
     <string name="settings_about_sub">نسخة مجتمعية من تطبيق Remote Control من BeamNG. غير تابعة لشركة BeamNG GmbH.</string>
-    <string name="settings_haptics_when">يهتز عند</string>
     <string name="haptic_gear">تبديل الغيار</string>
     <string name="haptic_gear_sub">نقرة قصيرة مع كل تبديل</string>
     <string name="haptic_impact">الاصطدام</string>
@@ -151,7 +150,6 @@
     <string name="settings_heading">الإعدادات</string>
     <string name="settings_sec_driving">القيادة</string>
     <string name="settings_sec_dashboard">العدادات</string>
-    <string name="settings_sec_feedback">الاهتزاز</string>
     <string name="settings_sec_general">عام</string>
     <string name="control_gyro_sub">أمِل الهاتف كأنه عجلة قيادة</string>
     <string name="control_slider_sub">أدر عجلة القيادة على الشاشة بإصبعك</string>
@@ -278,7 +276,6 @@
     <string name="mod_key_recover">إنقاذ</string>
     <string name="mod_key_horn">بوق</string>
     <string name="mod_key_handbrake">فرامل يد</string>
-    <string name="settings_sec_mod">المود</string>
     <string name="mod_status_title">مود RemoteControlPro</string>
     <string name="mod_status_never">لم يُكتشف بعد. المود اختياري. كل شيء آخر يعمل بدونه.</string>
     <string name="mod_status_seen">آخر اتصال: %1$s، مود %2$s</string>
@@ -293,7 +290,6 @@
     <string name="mod_install_2">انقل ملف zip دون فك ضغطه إلى مجلد المودات في اللعبة: AppData › Local › BeamNG › BeamNG.drive › current › mods</string>
     <string name="mod_install_3">شغّل اللعبة واضغط «اتصال» في هذا التطبيق. ظهور علامة MOD على شاشة القيادة يعني أن الربط يعمل.</string>
     <string name="mod_install_note">لا يُستبدل أي شيء في اللعبة. لإزالة المود احذف ملف zip. إذا لم يُعثر على المود يتصل التطبيق بالطريقة المعتادة.</string>
-    <string name="mod_keys_title">أزرار شاشة القيادة</string>
     <string name="mod_show_shift">تبديل الغيار</string>
     <string name="mod_show_shift_sub">− و + بجانب الدواسات</string>
     <string name="mod_show_handbrake">فرامل اليد</string>
@@ -324,7 +320,7 @@
     <string name="mod_what_7">عجلة قيادة بارتداد القوة (FFB): اترك العجلة على الشاشة فتديرها السيارة، كما في أجهزة القيادة</string>
     <string name="mod_what_8">أزرار الكاميرا والغيار الأوتوماتيكي/اليدوي وإعادة الضبط والإيقاف المؤقت والخريطة والتفاعل، والنظر حولك بسحب العدادات</string>
     <string name="guide_mod_without_4">عند ترك عجلة القيادة على الشاشة يكون رجوعها مجرد تقدير للقوى الحقيقية للسيارة</string>
-    <string name="mod_vehicle_title">أزرار السيارة (الصفحة الثانية)</string>
+    <string name="mod_vehicle_title">أزرار السيارة</string>
     <string name="mod_vehicle_note">اضغط زر ⋯ في نهاية صف الأزرار للوصول إليها. يظهر الزر فقط في السيارات المزودة بذلك النظام. يتطلب مود 2.1 أو أحدث.</string>
     <string name="mod_show_drive_mode">وضع القيادة / ESC</string>
     <string name="mod_show_drive_mode_sub">زر ESC: وضع القيادة التالي، أو وضع ESC / التحكم بالجر التالي</string>
@@ -338,7 +334,7 @@
     <string name="mod_show_low_range_sub">يبدّل علبة نقل الحركة بين النطاق السريع والبطيء</string>
     <string name="mod_show_diff_lock">قفل التفاضلي</string>
     <string name="mod_show_diff_lock_sub">يقفل التروس التفاضلية ويفتحها</string>
-    <string name="mod_game_title">أزرار اللعبة (في صفحة خاصة)</string>
+    <string name="mod_game_title">أزرار اللعبة</string>
     <string name="mod_game_note">اضغط زر ⋯ في نهاية صف الأزرار للوصول إليها. يتطلب مود 2.2 أو أحدث.</string>
     <string name="mod_show_camera">الكاميرا</string>
     <string name="mod_show_camera_sub">يتنقل بين كاميرات السيارة</string>
@@ -436,7 +432,6 @@
     <string name="drive_gforce">قوة G</string>
     <string name="banner_reconnecting">انقطع الاتصال. جارٍ إعادة الاتصال…\u200F</string>
     <string name="banner_disconnect">قطع الاتصال</string>
-    <string name="settings_presets_heading">أوضاع قيادة جاهزة</string>
     <string name="preset_daily">يومي</string>
     <string name="preset_daily_sub">عدادات عصرية، عجلة قيادة رياضية</string>
     <string name="preset_drift">دريفت</string>
@@ -493,14 +488,19 @@
     <string name="walk_tilt">النظر حولك بالإمالة</string>
     <string name="walk_tilt_sub">لا يوجد جيروسكوب في هذا الهاتف. أمله يميناً أو يساراً فتدور الكاميرا، وأعده مستوياً فتتوقف. اسحب للنظر إلى أعلى وأسفل.</string>
     <string name="walk_tilt_speed_sub">سرعة دوران الكاميرا أثناء إمالة الهاتف</string>
-    <string name="guide_trouble_tilt">هل تتقطع عجلة القيادة أو تتأخر عند إمالة الهاتف؟ لا يوجد جيروسكوب في هاتفك. الإعدادات → القيادة → التعرف على هاتفي يضبطها حسب هاتفك في نحو 20 ثانية.</string>
+    <string name="guide_trouble_tilt">هل تتقطع عجلة القيادة أو تتأخر عند إمالة الهاتف؟ لا يوجد جيروسكوب في هاتفك. الإعدادات → القيادة → نوع التحكم → التعرف على هاتفي يضبطها حسب هاتفك في نحو 20 ثانية.</string>
     <string name="reset_all">إعادة ضبط كل الإعدادات</string>
     <string name="reset_all_sub">يعود التطبيق كما كان عند أول تشغيل</string>
     <string name="reset_all_ask">هل تريد إعادة ضبط كل الإعدادات؟</string>
     <string name="reset_all_text">تعود إعدادات اللغة والمظهر والتوجيه والعدادات والأزرار والاهتزاز إلى حالتها الأولى. يُحذف أيضاً الكمبيوتر المحفوظ، وعليك الاتصال من جديد. لا يمكن التراجع عن ذلك.</string>
     <string name="reset_all_yes">إعادة الضبط</string>
 
-    <string name="settings_sec_news">التحديثات والجديد</string>
+    <string name="settings_sec_news">الجديد</string>
+    <string name="settings_sec_keys">الأزرار</string>
+    <string name="keys_drive">أزرار المقود والدواسات</string>
+    <string name="keys_on">%1$d من %2$d مفعّلة</string>
+    <string name="settings_pedals_shift">الدواسات والتروس</string>
+    <string name="settings_fine_tuning">ضبط دقيق</string>
     <string name="update_ready">يتوفر إصدار جديد</string>
     <string name="update_versions">%1$s، لديك %2$s</string>
     <string name="update_download">تنزيل</string>

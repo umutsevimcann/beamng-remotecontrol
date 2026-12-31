@@ -135,7 +135,6 @@
     <string name="theme_system">跟隨系統</string>
     <string name="settings_guide_sub">使用你的實際數值，逐步說明</string>
     <string name="settings_about_sub">以 BeamNG 的 Remote Control 應用程式為基礎的社群分支版本，與 BeamNG GmbH 無關。</string>
-    <string name="settings_haptics_when">震動時機</string>
     <string name="haptic_gear">換檔</string>
     <string name="haptic_gear_sub">每次換檔時短促震動一下</string>
     <string name="haptic_impact">碰撞</string>
@@ -151,7 +150,6 @@
     <string name="settings_heading">設定</string>
     <string name="settings_sec_driving">駕駛</string>
     <string name="settings_sec_dashboard">儀表板</string>
-    <string name="settings_sec_feedback">震動回饋</string>
     <string name="settings_sec_general">一般</string>
     <string name="control_gyro_sub">像轉方向盤一樣傾斜手機</string>
     <string name="control_slider_sub">用手指轉動螢幕上的方向盤</string>
@@ -278,7 +276,6 @@
     <string name="mod_key_recover">復原</string>
     <string name="mod_key_horn">喇叭</string>
     <string name="mod_key_handbrake">手煞車</string>
-    <string name="settings_sec_mod">模組</string>
     <string name="mod_status_title">RemoteControlPro 模組</string>
     <string name="mod_status_never">尚未偵測到。模組是選用的。沒有它，其他功能照常使用。</string>
     <string name="mod_status_seen">上次連線：%1$s，模組 %2$s</string>
@@ -293,7 +290,6 @@
     <string name="mod_install_2">不用解壓縮，直接將 zip 檔移到遊戲的 mods 資料夾：AppData › Local › BeamNG › BeamNG.drive › current › mods</string>
     <string name="mod_install_3">啟動遊戲，然後在本應用程式中點一下「連線」。駕駛畫面上出現 MOD 標籤即表示模組已連線。</string>
     <string name="mod_install_note">不會取代遊戲中的任何內容。要移除模組，刪除 zip 檔即可。如果找不到模組，應用程式會以一般方式連線。</string>
-    <string name="mod_keys_title">駕駛畫面上的按鍵</string>
     <string name="mod_show_shift">換檔</string>
     <string name="mod_show_shift_sub">踏板旁的 − 和 +</string>
     <string name="mod_show_handbrake">手煞車</string>
@@ -324,7 +320,7 @@
     <string name="mod_what_7">力回饋轉向：放開螢幕上的方向盤後，車輛會帶動它轉動，就像賽車方向盤控制器一樣</string>
     <string name="mod_what_8">視角、自排/手排變速箱、重置、暫停、地圖和互動按鍵，以及拖曳儀表環顧四周</string>
     <string name="guide_mod_without_4">放開螢幕上的方向盤後，回正只是對車輛真實受力的估算</string>
-    <string name="mod_vehicle_title">車輛按鍵（第二頁）</string>
+    <string name="mod_vehicle_title">車輛按鍵</string>
     <string name="mod_vehicle_note">點一下按鍵列末端的 ⋯ 鍵即可看到這些按鍵。只有車輛配備相應系統時才會顯示對應按鍵。需要模組 2.1 以上版本。</string>
     <string name="mod_show_drive_mode">駕駛模式 / ESC</string>
     <string name="mod_show_drive_mode_sub">ESC 鍵：切換到下一個駕駛模式，或下一個 ESC / 循跡控制模式</string>
@@ -338,7 +334,7 @@
     <string name="mod_show_low_range_sub">在分動箱的高速檔和低速檔之間切換</string>
     <string name="mod_show_diff_lock">差速器鎖</string>
     <string name="mod_show_diff_lock_sub">鎖定和解鎖差速器</string>
-    <string name="mod_game_title">遊戲按鍵（獨立頁面）</string>
+    <string name="mod_game_title">遊戲按鍵</string>
     <string name="mod_game_note">點一下按鍵列末端的 ⋯ 鍵即可看到這些按鍵。需要模組 2.2 以上版本。</string>
     <string name="mod_show_camera">視角</string>
     <string name="mod_show_camera_sub">依序切換車輛的各個視角</string>
@@ -436,7 +432,6 @@
     <string name="drive_gforce">G 力</string>
     <string name="banner_reconnecting">連線中斷。正在重新連線…</string>
     <string name="banner_disconnect">中斷連線</string>
-    <string name="settings_presets_heading">快速預設</string>
     <string name="preset_daily">日常</string>
     <string name="preset_daily_sub">現代儀表板、運動方向盤</string>
     <string name="preset_drift">甩尾</string>
@@ -493,14 +488,19 @@
     <string name="walk_tilt">傾斜手機環顧四周</string>
     <string name="walk_tilt_sub">這支手機沒有陀螺儀。向右或向左傾斜時鏡頭轉動，放平後停止。上下查看請拖曳。</string>
     <string name="walk_tilt_speed_sub">手機傾斜時鏡頭轉動的速度</string>
-    <string name="guide_trouble_tilt">傾斜手機時方向盤卡頓或反應慢？你的手機沒有陀螺儀。用 設定 → 駕駛 → 熟悉我的手機，約 20 秒即可依你的手機調好。</string>
+    <string name="guide_trouble_tilt">傾斜手機時方向盤卡頓或反應慢？你的手機沒有陀螺儀。用 設定 → 駕駛 → 操控方式 → 熟悉我的手機，約 20 秒即可依你的手機調好。</string>
     <string name="reset_all">重設所有設定</string>
     <string name="reset_all_sub">應用程式會恢復到首次開啟時的狀態</string>
     <string name="reset_all_ask">要重設所有設定嗎？</string>
     <string name="reset_all_text">語言、主題、轉向、儀表、按鍵和震動設定都會恢復到最初狀態。已儲存的電腦也會刪除，需要重新連線。此操作無法復原。</string>
     <string name="reset_all_yes">重設</string>
 
-    <string name="settings_sec_news">更新與新功能</string>
+    <string name="settings_sec_news">新功能</string>
+    <string name="settings_sec_keys">按鍵</string>
+    <string name="keys_drive">方向盤和踏板按鍵</string>
+    <string name="keys_on">%2$d 個中已開啟 %1$d 個</string>
+    <string name="settings_pedals_shift">踏板和換檔</string>
+    <string name="settings_fine_tuning">微調</string>
     <string name="update_ready">有新版本</string>
     <string name="update_versions">%1$s，目前為 %2$s</string>
     <string name="update_download">下載</string>

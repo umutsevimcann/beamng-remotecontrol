@@ -22,6 +22,7 @@ import com.beamng.remotecontrol.input.TiltRecording
 import com.beamng.remotecontrol.input.hasOnlyAccelerometer
 import com.beamng.remotecontrol.input.tiltSensor
 import com.beamng.remotecontrol.settings.SettingsManager
+import com.beamng.remotecontrol.ui.settings.SettingsPage
 import com.beamng.remotecontrol.ui.settings.SettingsScreen
 import com.beamng.remotecontrol.ui.theme.RemoteTheme
 import org.junit.Assert.assertEquals
@@ -99,7 +100,7 @@ class TiltLearningTest {
     // ---- who sees it ----
 
     private fun shownTexts(): Int {
-        compose.setContent { RemoteTheme { SettingsScreen(settings, {}, {}) } }
+        compose.setContent { RemoteTheme { SettingsScreen(settings, {}, {}, initialPage = SettingsPage.CONTROL) } }
         compose.waitForIdle()
         return listOf(R.string.tilt_ask_title, R.string.tilt_learn, R.string.tilt_auto)
             .sumOf { compose.onAllNodesWithText(context.getString(it)).fetchSemanticsNodes().size }

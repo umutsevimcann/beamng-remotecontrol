@@ -135,7 +135,6 @@
     <string name="theme_system">Sistema</string>
     <string name="settings_guide_sub">Passo a passo, com os seus valores</string>
     <string name="settings_about_sub">Versão da comunidade do aplicativo Remote Control da BeamNG. Sem vínculo com a BeamNG GmbH.</string>
-    <string name="settings_haptics_when">Vibra em</string>
     <string name="haptic_gear">Troca de marcha</string>
     <string name="haptic_gear_sub">Um toque curto a cada troca</string>
     <string name="haptic_impact">Batida</string>
@@ -151,7 +150,6 @@
     <string name="settings_heading">Configurações</string>
     <string name="settings_sec_driving">Direção</string>
     <string name="settings_sec_dashboard">Painel</string>
-    <string name="settings_sec_feedback">Vibração</string>
     <string name="settings_sec_general">Geral</string>
     <string name="control_gyro_sub">Incline o celular como um volante</string>
     <string name="control_slider_sub">Gire o volante na tela com o dedo</string>
@@ -278,7 +276,6 @@
     <string name="mod_key_recover">Recuperar</string>
     <string name="mod_key_horn">Buzina</string>
     <string name="mod_key_handbrake">Freio mão</string>
-    <string name="settings_sec_mod">Mod</string>
     <string name="mod_status_title">Mod RemoteControlPro</string>
     <string name="mod_status_never">Ainda não detectado. O mod é opcional. Todo o resto funciona sem ele.</string>
     <string name="mod_status_seen">Última conexão: %1$s, mod %2$s</string>
@@ -293,7 +290,6 @@
     <string name="mod_install_2">Mova o zip, sem extrair, para a pasta de mods do jogo: AppData › Local › BeamNG › BeamNG.drive › current › mods</string>
     <string name="mod_install_3">Inicie o jogo e toque em Conectar neste app. A etiqueta MOD na tela de direção mostra que a ligação está ativa.</string>
     <string name="mod_install_note">Nada é substituído no jogo. Para remover o mod, apague o zip. Se o mod não for encontrado, o app conecta do modo habitual.</string>
-    <string name="mod_keys_title">Teclas na tela de direção</string>
     <string name="mod_show_shift">Troca de marcha</string>
     <string name="mod_show_shift_sub">− e + ao lado dos pedais</string>
     <string name="mod_show_handbrake">Freio de mão</string>
@@ -324,7 +320,7 @@
     <string name="mod_what_7">Volante com force feedback: solte-o e o carro o gira, como em um volante de jogo</string>
     <string name="mod_what_8">Teclas de câmera, câmbio automático/manual, reinício, pausa, mapa e interação; olhar ao redor arrastando os mostradores</string>
     <string name="guide_mod_without_4">Ao soltar o volante na tela, o retorno dele é só uma estimativa das forças reais do carro</string>
-    <string name="mod_vehicle_title">Teclas do veículo (segunda página)</string>
+    <string name="mod_vehicle_title">Teclas do veículo</string>
     <string name="mod_vehicle_note">Toque na tecla ⋯ no fim da fileira para chegar a elas. Uma tecla só aparece nos carros que têm esse sistema. Requer o mod 2.1 ou mais recente.</string>
     <string name="mod_show_drive_mode">Modo de condução / ESC</string>
     <string name="mod_show_drive_mode_sub">Tecla ESC: próximo modo de condução, ou próximo modo de ESC / controle de tração</string>
@@ -338,7 +334,7 @@
     <string name="mod_show_low_range_sub">Alterna a caixa de transferência entre alta e reduzida</string>
     <string name="mod_show_diff_lock">Bloqueio do diferencial</string>
     <string name="mod_show_diff_lock_sub">Bloqueia e desbloqueia os diferenciais</string>
-    <string name="mod_game_title">Teclas do jogo (página própria)</string>
+    <string name="mod_game_title">Teclas do jogo</string>
     <string name="mod_game_note">Acessíveis pela tecla ⋯ no fim da fileira. Requer o mod 2.2 ou mais novo.</string>
     <string name="mod_show_camera">Câmera</string>
     <string name="mod_show_camera_sub">Alterna entre as câmeras do carro</string>
@@ -437,7 +433,6 @@
     <string name="drive_gforce">FORÇA G</string>
     <string name="banner_reconnecting">Conexão perdida. Reconectando…</string>
     <string name="banner_disconnect">Desconectar</string>
-    <string name="settings_presets_heading">Perfis rápidos</string>
     <string name="preset_daily">Dia a dia</string>
     <string name="preset_daily_sub">Painel moderno, volante Esporte</string>
     <string name="preset_drift">Drift</string>
@@ -494,14 +489,19 @@
     <string name="walk_tilt">Olhar ao redor inclinando</string>
     <string name="walk_tilt_sub">Este celular não tem giroscópio. Incline para a direita ou para a esquerda e a câmera gira, endireite e ela para. Arraste para olhar para cima e para baixo.</string>
     <string name="walk_tilt_speed_sub">Velocidade da câmera com o celular inclinado</string>
-    <string name="guide_trouble_tilt">O volante trava ou responde tarde quando você inclina o celular? Seu celular não tem giroscópio. Configurações → Direção → Conhecer meu celular ajusta ao seu celular em cerca de 20 segundos.</string>
+    <string name="guide_trouble_tilt">O volante trava ou responde tarde quando você inclina o celular? Seu celular não tem giroscópio. Configurações → Direção → Tipo de controle → Conhecer meu celular ajusta ao seu celular em cerca de 20 segundos.</string>
     <string name="reset_all">Redefinir todas as configurações</string>
     <string name="reset_all_sub">O aplicativo volta a ficar como na primeira vez</string>
     <string name="reset_all_ask">Redefinir todas as configurações?</string>
     <string name="reset_all_text">Idioma, tema, direção, painel, botões e vibração voltam ao estado inicial. O PC salvo também é removido e você precisará se conectar de novo. Isso não pode ser desfeito.</string>
     <string name="reset_all_yes">Redefinir</string>
 
-    <string name="settings_sec_news">Atualizações e novidades</string>
+    <string name="settings_sec_news">Novidades</string>
+    <string name="settings_sec_keys">Botões</string>
+    <string name="keys_drive">Botões do volante e dos pedais</string>
+    <string name="keys_on">%1$d de %2$d ativados</string>
+    <string name="settings_pedals_shift">Pedais e câmbio</string>
+    <string name="settings_fine_tuning">Ajuste fino</string>
     <string name="update_ready">Nova versão disponível</string>
     <string name="update_versions">%1$s, você tem a %2$s</string>
     <string name="update_download">Baixar</string>

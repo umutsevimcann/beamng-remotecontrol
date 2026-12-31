@@ -135,7 +135,6 @@
     <string name="theme_system">Sistem</string>
     <string name="settings_guide_sub">Senin değerlerinle, adım adım</string>
     <string name="settings_about_sub">BeamNG\'nin Remote Control uygulamasının topluluk sürümü. BeamNG GmbH ile bağlantılı değildir.</string>
-    <string name="settings_haptics_when">Ne zaman titreşir</string>
     <string name="haptic_gear">Vites değişimi</string>
     <string name="haptic_gear_sub">Her vites geçişinde kısa bir tık</string>
     <string name="haptic_impact">Çarpma</string>
@@ -151,7 +150,6 @@
     <string name="settings_heading">Ayarlar</string>
     <string name="settings_sec_driving">Sürüş</string>
     <string name="settings_sec_dashboard">Gösterge</string>
-    <string name="settings_sec_feedback">Geri bildirim</string>
     <string name="settings_sec_general">Genel</string>
     <string name="control_gyro_sub">Telefonu direksiyon gibi eğ</string>
     <string name="control_slider_sub">Ekrandaki direksiyonu parmağınla çevir</string>
@@ -278,7 +276,6 @@
     <string name="mod_key_recover">Kurtar</string>
     <string name="mod_key_horn">Korna</string>
     <string name="mod_key_handbrake">El freni</string>
-    <string name="settings_sec_mod">Mod</string>
     <string name="mod_status_title">RemoteControlPro modu</string>
     <string name="mod_status_never">Henüz algılanmadı. Mod isteğe bağlı. Diğer her şey modsuz da çalışır.</string>
     <string name="mod_status_seen">Son bağlantı: %1$s, mod %2$s</string>
@@ -293,7 +290,6 @@
     <string name="mod_install_2">Zip dosyasını açmadan oyunun mods klasörüne taşı: AppData › Local › BeamNG › BeamNG.drive › current › mods</string>
     <string name="mod_install_3">Oyunu başlat ve bu uygulamada Bağlan\'a dokun. Sürüş ekranındaki MOD etiketi bağlantının etkin olduğunu gösterir.</string>
     <string name="mod_install_note">Oyunda hiçbir dosya değiştirilmez. Modu kaldırmak için zip dosyasını sil. Mod bulunamazsa uygulama her zamanki yoldan bağlanır.</string>
-    <string name="mod_keys_title">Sürüş ekranındaki tuşlar</string>
     <string name="mod_show_shift">Vites</string>
     <string name="mod_show_shift_sub">Pedalların yanında − ve +</string>
     <string name="mod_show_handbrake">El freni</string>
@@ -324,7 +320,7 @@
     <string name="mod_what_7">Force feedback direksiyon: ekrandaki direksiyonu bırakınca onu araba çevirir, direksiyon setindeki gibi</string>
     <string name="mod_what_8">Kamera, otomatik/manuel vites, sıfırlama, duraklatma, harita ve etkileşim tuşları; göstergeleri sürükleyerek etrafa bakma</string>
     <string name="guide_mod_without_4">Ekrandaki direksiyonu bırakınca geri dönüşü, arabanın gerçek kuvvetlerinin yalnızca bir tahminidir</string>
-    <string name="mod_vehicle_title">Araç tuşları (ikinci sayfa)</string>
+    <string name="mod_vehicle_title">Araç tuşları</string>
     <string name="mod_vehicle_note">Bunlara tuş sırasının sonundaki ⋯ tuşuyla ulaşılır. Bir tuş yalnızca o sistemi olan araçlarda görünür. Mod 2.1 veya üstü gerekir.</string>
     <string name="mod_show_drive_mode">Sürüş modu / ESC</string>
     <string name="mod_show_drive_mode_sub">ESC tuşu: sonraki sürüş modu ya da sonraki ESC / çekiş kontrolü modu</string>
@@ -338,7 +334,7 @@
     <string name="mod_show_low_range_sub">Aktarma kutusunu yüksek ve düşük vites arasında değiştirir</string>
     <string name="mod_show_diff_lock">Diferansiyel kilidi</string>
     <string name="mod_show_diff_lock_sub">Diferansiyelleri kilitler ve açar</string>
-    <string name="mod_game_title">Oyun tuşları (ayrı sayfa)</string>
+    <string name="mod_game_title">Oyun tuşları</string>
     <string name="mod_game_note">Tuş sırasının sonundaki ⋯ tuşuyla ulaşılır. Mod 2.2 veya yenisi gerekir.</string>
     <string name="mod_show_camera">Kamera</string>
     <string name="mod_show_camera_sub">Aracın kameraları arasında geçer</string>
@@ -436,7 +432,6 @@
     <string name="drive_gforce">G-KUVVETİ</string>
     <string name="banner_reconnecting">Bağlantı koptu. Yeniden bağlanıyor…</string>
     <string name="banner_disconnect">Bağlantıyı kes</string>
-    <string name="settings_presets_heading">Hızlı profiller</string>
     <string name="preset_daily">Günlük</string>
     <string name="preset_daily_sub">Modern gösterge, Spor direksiyon</string>
     <string name="preset_drift">Drift</string>
@@ -493,14 +488,19 @@
     <string name="walk_tilt">Telefonu eğerek etrafa bak</string>
     <string name="walk_tilt_sub">Bu telefonda jiroskop yok. Sağa ya da sola eğince kamera döner, düzeltince durur. Yukarı ve aşağı bakmak için sürükle.</string>
     <string name="walk_tilt_speed_sub">Telefon eğikken kameranın ne kadar hızlı döneceği</string>
-    <string name="guide_trouble_tilt">Telefonu eğerken direksiyon takılıyor ya da geç mi dönüyor? Telefonunda jiroskop yok. Ayarlar → Sürüş → Telefonumu tanı ile yaklaşık 20 saniyede telefonuna göre ayarla.</string>
+    <string name="guide_trouble_tilt">Telefonu eğerken direksiyon takılıyor ya da geç mi dönüyor? Telefonunda jiroskop yok. Ayarlar → Sürüş → Kontrol tipi → Telefonumu tanı ile yaklaşık 20 saniyede telefonuna göre ayarla.</string>
     <string name="reset_all">Tüm ayarları sıfırla</string>
     <string name="reset_all_sub">Uygulama ilk açıldığı haline döner</string>
     <string name="reset_all_ask">Tüm ayarlar sıfırlansın mı?</string>
     <string name="reset_all_text">Dil, tema, direksiyon, gösterge, tuş ve titreşim ayarların ilk haline döner. Kayıtlı bilgisayar da silinir, yeniden bağlanman gerekir. Bu işlem geri alınamaz.</string>
     <string name="reset_all_yes">Sıfırla</string>
 
-    <string name="settings_sec_news">Güncelleme ve yenilikler</string>
+    <string name="settings_sec_news">Yenilikler</string>
+    <string name="settings_sec_keys">Tuşlar</string>
+    <string name="keys_drive">Direksiyon ve pedal tuşları</string>
+    <string name="keys_on">%2$d tuştan %1$d tanesi açık</string>
+    <string name="settings_pedals_shift">Pedallar ve vites</string>
+    <string name="settings_fine_tuning">İnce ayar</string>
     <string name="update_ready">Yeni sürüm hazır</string>
     <string name="update_versions">%1$s, sende %2$s var</string>
     <string name="update_download">İndir</string>

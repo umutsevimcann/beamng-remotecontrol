@@ -135,7 +135,6 @@
     <string name="theme_system">Podle systému</string>
     <string name="settings_guide_sub">Krok za krokem, s vašimi hodnotami</string>
     <string name="settings_about_sub">Komunitní fork aplikace Remote Control od BeamNG. Bez vazby na BeamNG GmbH.</string>
-    <string name="settings_haptics_when">Kdy vibruje</string>
     <string name="haptic_gear">Řazení</string>
     <string name="haptic_gear_sub">Krátké ťuknutí při každém přeřazení</string>
     <string name="haptic_impact">Náraz</string>
@@ -151,7 +150,6 @@
     <string name="settings_heading">Nastavení</string>
     <string name="settings_sec_driving">Řízení</string>
     <string name="settings_sec_dashboard">Přístroje</string>
-    <string name="settings_sec_feedback">Odezva</string>
     <string name="settings_sec_general">Obecné</string>
     <string name="control_gyro_sub">Naklánějte telefon jako volant</string>
     <string name="control_slider_sub">Otáčejte volantem na obrazovce prstem</string>
@@ -278,7 +276,6 @@
     <string name="mod_key_recover">Vyprostit</string>
     <string name="mod_key_horn">Klakson</string>
     <string name="mod_key_handbrake">Ruční</string>
-    <string name="settings_sec_mod">Mod</string>
     <string name="mod_status_title">Mod RemoteControlPro</string>
     <string name="mod_status_never">Zatím nezjištěn. Mod je volitelný. Všechno ostatní funguje i bez něj.</string>
     <string name="mod_status_seen">Naposledy připojeno: %1$s, mod %2$s</string>
@@ -293,7 +290,6 @@
     <string name="mod_install_2">Přesuňte zip bez rozbalení do složky s mody hry: AppData › Local › BeamNG › BeamNG.drive › current › mods</string>
     <string name="mod_install_3">Spusťte hru a v této aplikaci klepněte na Připojit. Štítek MOD na obrazovce jízdy ukazuje, že je spojení aktivní.</string>
     <string name="mod_install_note">Ve hře se nic nenahrazuje. Mod odstraníte smazáním zipu. Pokud se mod nenajde, aplikace se připojí obvyklým způsobem.</string>
-    <string name="mod_keys_title">Tlačítka na obrazovce jízdy</string>
     <string name="mod_show_shift">Řazení</string>
     <string name="mod_show_shift_sub">− a + vedle pedálů</string>
     <string name="mod_show_handbrake">Ruční brzda</string>
@@ -324,7 +320,7 @@
     <string name="mod_what_7">Force feedback: pusťte volant na obrazovce a auto s ním točí jako u herního volantu</string>
     <string name="mod_what_8">Tlačítka kamery, automatu/manuálu, resetu, pauzy, mapy a interakce a rozhlížení tažením po přístrojích</string>
     <string name="guide_mod_without_4">Když pustíte volant na obrazovce, jeho vracení je jen odhad skutečných sil auta</string>
-    <string name="mod_vehicle_title">Tlačítka vozidla (druhá stránka)</string>
+    <string name="mod_vehicle_title">Tlačítka vozidla</string>
     <string name="mod_vehicle_note">Dostanete se k nim klepnutím na ⋯ na konci řady tlačítek. Tlačítko se objeví jen u aut, která daný systém mají. Vyžaduje mod 2.1 nebo novější.</string>
     <string name="mod_show_drive_mode">Jízdní režim / ESC</string>
     <string name="mod_show_drive_mode_sub">Tlačítko ESC: další jízdní režim, nebo další režim ESC / kontroly trakce</string>
@@ -338,7 +334,7 @@
     <string name="mod_show_low_range_sub">Přepíná rozdělovací převodovku mezi vysokým a nízkým převodem</string>
     <string name="mod_show_diff_lock">Uzávěrka diferenciálu</string>
     <string name="mod_show_diff_lock_sub">Zamyká a odemyká diferenciály</string>
-    <string name="mod_game_title">Herní tlačítka (vlastní stránka)</string>
+    <string name="mod_game_title">Herní tlačítka</string>
     <string name="mod_game_note">Dostanete se k nim klepnutím na ⋯ na konci řady tlačítek. Vyžaduje mod 2.2 nebo novější.</string>
     <string name="mod_show_camera">Kamera</string>
     <string name="mod_show_camera_sub">Přepíná kamery auta</string>
@@ -436,7 +432,6 @@
     <string name="drive_gforce">PŘETÍŽENÍ</string>
     <string name="banner_reconnecting">Spojení ztraceno. Znovu připojuji…</string>
     <string name="banner_disconnect">Odpojit</string>
-    <string name="settings_presets_heading">Rychlé profily</string>
     <string name="preset_daily">Na každý den</string>
     <string name="preset_daily_sub">Moderní přístroje, sportovní volant</string>
     <string name="preset_drift">Drift</string>
@@ -493,14 +488,19 @@
     <string name="walk_tilt">Rozhlížet se nakláněním</string>
     <string name="walk_tilt_sub">Tento telefon nemá gyroskop. Nakloňte ho doprava nebo doleva a kamera se otáčí, vyrovnejte ho a zastaví se. Nahoru a dolů se díváte tažením.</string>
     <string name="walk_tilt_speed_sub">Jak rychle se kamera otáčí, když je telefon nakloněný</string>
-    <string name="guide_trouble_tilt">Volant při naklánění telefonu cuká nebo reaguje pozdě? Váš telefon nemá gyroskop. Nastavení → Řízení → Poznat můj telefon ho přizpůsobí telefonu asi za 20 sekund.</string>
+    <string name="guide_trouble_tilt">Volant při naklánění telefonu cuká nebo reaguje pozdě? Váš telefon nemá gyroskop. Nastavení → Řízení → Typ ovládání → Poznat můj telefon ho přizpůsobí telefonu asi za 20 sekund.</string>
     <string name="reset_all">Obnovit všechna nastavení</string>
     <string name="reset_all_sub">Aplikace bude jako při prvním spuštění</string>
     <string name="reset_all_ask">Obnovit všechna nastavení?</string>
     <string name="reset_all_text">Jazyk, motiv, řízení, přístroje, tlačítka a vibrace se vrátí do původního stavu. Odstraní se i uložený počítač a budete se muset připojit znovu. Tuto akci nelze vrátit zpět.</string>
     <string name="reset_all_yes">Obnovit</string>
 
-    <string name="settings_sec_news">Aktualizace a novinky</string>
+    <string name="settings_sec_news">Novinky</string>
+    <string name="settings_sec_keys">Tlačítka</string>
+    <string name="keys_drive">Tlačítka u volantu a pedálů</string>
+    <string name="keys_on">Zapnuto %1$d z %2$d</string>
+    <string name="settings_pedals_shift">Pedály a řazení</string>
+    <string name="settings_fine_tuning">Jemné doladění</string>
     <string name="update_ready">Je k dispozici nová verze</string>
     <string name="update_versions">%1$s, máte %2$s</string>
     <string name="update_download">Stáhnout</string>

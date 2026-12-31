@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +42,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,11 +52,14 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.os.ConfigurationCompat
 import com.beamng.remotecontrol.ui.BodyText
 import com.beamng.remotecontrol.ui.Chosen
 import com.beamng.remotecontrol.ui.FitText
+import com.beamng.remotecontrol.ui.GameIcon
 import com.beamng.remotecontrol.ui.MainButton
 import com.beamng.remotecontrol.ui.rowCard
 import com.beamng.remotecontrol.ui.theme.Graphite
@@ -93,6 +99,83 @@ internal fun settingToggle(
     ) { GameSwitch(on, u) }
     return on
 }
+
+/** An on/off setting with its two texts, for a page that shows many of them. */
+internal class Toggle(@StringRes val title: Int, @StringRes val subtitle: Int, val setting: KMutableProperty0<Boolean>)
+
+/** Switches in two columns; every one of them is still a setting of its own. */
+@Composable
+internal fun ToggleGrid(toggles: List<Toggle>, u: Dp, onChange: () -> Unit = {}) {
+    for (pair in toggles.chunked(2)) Halves(u) { for (toggle in pair) ToggleCard(toggle, u, onChange) }
+}
+
+/**
+ * Up to two cards, each half as wide as the page and as tall as the taller one. A Row with weights
+ * asks for the height at a width that can be a pixel off, and a text that just fits loses a line.
+ */
+@Composable
+private fun Halves(u: Dp, cards: @Composable () -> Unit) = Layout(cards, Modifier.fillMaxWidth()) { measurables, room ->
+    val gap = (u * 1.4f).roundToPx()
+    val width = (room.maxWidth - gap) / 2
+    val height = measurables.maxOf { it.maxIntrinsicHeight(width) }
+    val placed = measurables.map { it.measure(Constraints.fixed(width, height)) }
+    layout(room.maxWidth, height) { placed.forEachIndexed { i, card -> card.placeRelative(i * (width + gap), 0) } }
+}
+
+@Composable
+private fun ToggleCard(toggle: Toggle, u: Dp, onChange: () -> Unit) {
+    var on by remember(toggle.setting.name) { mutableStateOf(toggle.setting.get()) }
+    Column(
+        Modifier.rowCard(u).toggleable(on, role = Role.Switch) {
+            on = it
+            toggle.setting.set(it)
+            onChange()
+        }.padding(horizontal = u * 2.2f, vertical = u * 1.5f),
+        verticalArrangement = Arrangement.spacedBy(u * 0.6f),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            FitText(stringResource(toggle.title), u * 4.2f, Graphite.Text, Modifier.weight(1f).padding(end = u * 2))
+            GameSwitch(on, u * 0.85f)
+        }
+        BodyText(stringResource(toggle.subtitle), u, soft = true)
+    }
+}
+
+/** The way to a page of its own: what is chosen there is shown as a [picture] and in words. */
+@Composable
+internal fun PageRow(title: String, value: String, u: Dp, onClick: () -> Unit, picture: @Composable BoxScope.() -> Unit) = Row(
+    Modifier.fillMaxWidth().rowCard(u).clickable(role = Role.Button, onClick = onClick).heightIn(min = u * 10.6f)
+        .padding(start = u * 0.6f, end = u * 2.6f, top = u * 0.4f, bottom = u * 0.4f),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Box(Modifier.size(u * 15, u * 9.8f).clip(RoundedCornerShape(u * 0.9f)).background(Graphite.Inset), contentAlignment = Alignment.Center, content = picture)
+    Column(Modifier.weight(1f).padding(horizontal = u * 2.4f)) { RowWords(title, value, u) }
+    GameIcon(GameIcon.FORWARD, Graphite.Orange, u * 5)
+}
+
+@Composable
+internal fun PageRow(title: String, value: String, icon: GameIcon, u: Dp, onClick: () -> Unit) =
+    PageRow(title, value, u, onClick) { GameIcon(icon, Graphite.Text, u * 6.4f) }
+
+/** Settings hardly anyone needs, out of the way until they are asked for. */
+@Composable
+internal fun Folded(title: String, subtitle: String, u: Dp, startOpen: Boolean, content: @Composable () -> Unit) {
+    var open by rememberSaveable { mutableStateOf(startOpen) }
+    SettingRow(title, subtitle, u, Modifier.clip(RoundedCornerShape(u * 1.1f)).clickable(role = Role.Button) { open = !open }) {
+        GameIcon(if (open) GameIcon.UP else GameIcon.DOWN, Graphite.Orange, u * 5)
+    }
+    if (open) content()
+}
+
+/** Short values one after the other, as the language writes a list. */
+@Composable
+internal fun listed(vararg values: String): String = values.filter { it.isNotEmpty() }.joinToString(
+    when (LocalConfiguration.current.let { ConfigurationCompat.getLocales(it)[0]?.language }) {
+        "ar" -> "، "
+        "ja", "zh" -> "、"
+        else -> ", "
+    },
+)
 
 @Composable
 private fun GameSwitch(on: Boolean, u: Dp) {
@@ -172,13 +255,13 @@ internal fun SettingOptions(
 internal fun EqualRow(u: Dp, content: @Composable RowScope.() -> Unit) =
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(u * 1.4f), content = content)
 
-/** A button that stays lit while it is the chosen one, with an optional second line. */
+/** A button that stays lit while it is the chosen one, with an optional second line; [low] where a whole page has to fit. */
 @Composable
 internal fun Choice(
-    label: String, on: Boolean, u: Dp, modifier: Modifier, ground: Color = Graphite.Row, subtitle: String? = null, onClick: () -> Unit,
+    label: String, on: Boolean, u: Dp, modifier: Modifier, ground: Color = Graphite.Row, subtitle: String? = null, low: Boolean = false, onClick: () -> Unit,
 ) = Column(
     modifier
-        .heightIn(min = u * 11)
+        .heightIn(min = u * if (low) 8.8f else 11f)
         .clip(RoundedCornerShape(u * 1.1f))
         .background(if (on) Chosen else ground)
         .clickable(role = Role.RadioButton, onClick = onClick)

@@ -135,7 +135,6 @@
     <string name="theme_system">System</string>
     <string name="settings_guide_sub">Schritt für Schritt, mit deinen Werten</string>
     <string name="settings_about_sub">Community-Fork der Remote-Control-App von BeamNG. Nicht mit der BeamNG GmbH verbunden.</string>
-    <string name="settings_haptics_when">Vibriert bei</string>
     <string name="haptic_gear">Gangwechsel</string>
     <string name="haptic_gear_sub">Kurzer Tick bei jedem Schalten</string>
     <string name="haptic_impact">Aufprall</string>
@@ -151,7 +150,6 @@
     <string name="settings_heading">Einstellungen</string>
     <string name="settings_sec_driving">Fahren</string>
     <string name="settings_sec_dashboard">Anzeige</string>
-    <string name="settings_sec_feedback">Feedback</string>
     <string name="settings_sec_general">Allgemein</string>
     <string name="control_gyro_sub">Handy wie ein Lenkrad neigen</string>
     <string name="control_slider_sub">Lenkrad auf dem Bildschirm mit dem Finger drehen</string>
@@ -278,7 +276,6 @@
     <string name="mod_key_recover">Bergen</string>
     <string name="mod_key_horn">Hupe</string>
     <string name="mod_key_handbrake">Handbremse</string>
-    <string name="settings_sec_mod">Mod</string>
     <string name="mod_status_title">RemoteControlPro-Mod</string>
     <string name="mod_status_never">Noch nicht erkannt. Die Mod ist optional. Alles andere funktioniert auch ohne sie.</string>
     <string name="mod_status_seen">Zuletzt verbunden: %1$s, Mod %2$s</string>
@@ -293,7 +290,6 @@
     <string name="mod_install_2">Verschiebe die Zip-Datei, ohne sie zu entpacken, in den Mods-Ordner des Spiels: AppData › Local › BeamNG › BeamNG.drive › current › mods</string>
     <string name="mod_install_3">Starte das Spiel und tippe in dieser App auf Verbinden. Das Etikett MOD auf dem Fahrbildschirm zeigt, dass die Verbindung aktiv ist.</string>
     <string name="mod_install_note">Im Spiel wird nichts ersetzt. Zum Entfernen die Zip-Datei löschen. Wird die Mod nicht gefunden, verbindet sich die App auf dem üblichen Weg.</string>
-    <string name="mod_keys_title">Tasten auf dem Fahrbildschirm</string>
     <string name="mod_show_shift">Gangwechsel</string>
     <string name="mod_show_shift_sub">− und + neben den Pedalen</string>
     <string name="mod_show_handbrake">Handbremse</string>
@@ -324,7 +320,7 @@
     <string name="mod_what_7">Force-Feedback-Lenkung: Lässt du das Lenkrad los, dreht das Auto es wie bei einem Lenkrad-Set</string>
     <string name="mod_what_8">Tasten für Kamera, Automatik/Schaltgetriebe, Zurücksetzen, Pause, Karte und Interaktion; Umsehen durch Ziehen über die Anzeigen</string>
     <string name="guide_mod_without_4">Lässt du das Lenkrad auf dem Bildschirm los, sind die echten Kräfte des Autos beim Zurückdrehen nur geschätzt</string>
-    <string name="mod_vehicle_title">Fahrzeugtasten (zweite Seite)</string>
+    <string name="mod_vehicle_title">Fahrzeugtasten</string>
     <string name="mod_vehicle_note">Mit der Taste ⋯ am Ende der Tastenreihe erreichbar. Eine Taste erscheint nur bei Autos, die das System haben. Benötigt Mod 2.1 oder neuer.</string>
     <string name="mod_show_drive_mode">Fahrmodus / ESC</string>
     <string name="mod_show_drive_mode_sub">ESC-Taste: nächster Fahrmodus oder nächster ESC- / Traktionskontroll-Modus</string>
@@ -338,7 +334,7 @@
     <string name="mod_show_low_range_sub">Schaltet das Verteilergetriebe zwischen Straßen- und Geländeuntersetzung</string>
     <string name="mod_show_diff_lock">Differenzialsperre</string>
     <string name="mod_show_diff_lock_sub">Sperrt und entsperrt die Differenziale</string>
-    <string name="mod_game_title">Spieltasten (eigene Seite)</string>
+    <string name="mod_game_title">Spieltasten</string>
     <string name="mod_game_note">Über die Taste ⋯ am Ende der Tastenreihe erreichbar. Erfordert Mod 2.2 oder neuer.</string>
     <string name="mod_show_camera">Kamera</string>
     <string name="mod_show_camera_sub">Wechselt durch die Fahrzeugkameras</string>
@@ -436,7 +432,6 @@
     <string name="drive_gforce">G-KRAFT</string>
     <string name="banner_reconnecting">Verbindung verloren. Verbinde neu…</string>
     <string name="banner_disconnect">Trennen</string>
-    <string name="settings_presets_heading">Schnellprofile</string>
     <string name="preset_daily">Alltag</string>
     <string name="preset_daily_sub">Moderne Anzeige, Sportlenkrad</string>
     <string name="preset_drift">Drift</string>
@@ -493,14 +488,19 @@
     <string name="walk_tilt">Durch Neigen umsehen</string>
     <string name="walk_tilt_sub">Dieses Handy hat kein Gyroskop. Neige es nach rechts oder links, dann dreht sich die Kamera, gerade gehalten stoppt sie. Zum Hoch- und Runterschauen ziehen.</string>
     <string name="walk_tilt_speed_sub">Wie schnell sich die Kamera dreht, solange das Handy geneigt ist</string>
-    <string name="guide_trouble_tilt">Ruckelt das Lenkrad beim Neigen oder reagiert es spät? Dein Handy hat kein Gyroskop. Einstellungen → Fahren → Mein Handy kennenlernen passt es in etwa 20 Sekunden an dein Handy an.</string>
+    <string name="guide_trouble_tilt">Ruckelt das Lenkrad beim Neigen oder reagiert es spät? Dein Handy hat kein Gyroskop. Einstellungen → Fahren → Steuerungsart → Mein Handy kennenlernen passt es in etwa 20 Sekunden an dein Handy an.</string>
     <string name="reset_all">Alle Einstellungen zurücksetzen</string>
     <string name="reset_all_sub">Die App ist wieder wie beim ersten Start</string>
     <string name="reset_all_ask">Alle Einstellungen zurücksetzen?</string>
     <string name="reset_all_text">Sprache, Design, Lenkung, Anzeigen, Tasten und Vibration sind wieder wie am Anfang. Auch der gespeicherte PC wird entfernt, du musst dich neu verbinden. Das lässt sich nicht rückgängig machen.</string>
     <string name="reset_all_yes">Zurücksetzen</string>
 
-    <string name="settings_sec_news">Updates und Neues</string>
+    <string name="settings_sec_news">Neues</string>
+    <string name="settings_sec_keys">Tasten</string>
+    <string name="keys_drive">Tasten an Lenkrad und Pedalen</string>
+    <string name="keys_on">%1$d von %2$d an</string>
+    <string name="settings_pedals_shift">Pedale und Schaltung</string>
+    <string name="settings_fine_tuning">Feineinstellung</string>
     <string name="update_ready">Neue Version verfügbar</string>
     <string name="update_versions">%1$s, du hast %2$s</string>
     <string name="update_download">Laden</string>

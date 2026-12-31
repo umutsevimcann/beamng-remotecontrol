@@ -29,7 +29,8 @@ class LanguageSwitchTest {
     @Test fun headingAndTabsChangeAtOnce() {
         compose.onNodeWithText("Settings").assertExists()
         compose.onNodeWithText("General").performClick()
-        for ((language, heading, tab) in listOf(Triple("Türkçe", "Ayarlar", "Sürüş"), Triple("Deutsch", "Einstellungen", "Fahren"))) {
+        compose.onNodeWithText("Language").performClick()
+        for ((language, heading, tab) in listOf(Triple("Türkçe", "Dil", "Sürüş"), Triple("Deutsch", "Sprache", "Fahren"))) {
             compose.onNodeWithText(language).performClick()
             compose.waitForIdle()
             compose.onNodeWithText(heading).assertExists()

@@ -66,16 +66,17 @@ import com.beamng.remotecontrol.ui.menu.MainMenuScreen
 import com.beamng.remotecontrol.ui.menu.SearchUi
 import com.beamng.remotecontrol.ui.menu.UpdateUi
 import com.beamng.remotecontrol.ui.settings.CheckState
-import com.beamng.remotecontrol.ui.settings.DrivingControls
+import com.beamng.remotecontrol.ui.settings.ControlPage
 import com.beamng.remotecontrol.ui.settings.NewsSection
 import com.beamng.remotecontrol.ui.settings.ResetCard
 import com.beamng.remotecontrol.ui.settings.SettingsScreen
 import com.beamng.remotecontrol.ui.settings.SettingsSection
 import com.beamng.remotecontrol.ui.settings.TiltIntroCard
 import com.beamng.remotecontrol.ui.settings.TiltWizard
-import com.beamng.remotecontrol.ui.settings.WalkSection
+import com.beamng.remotecontrol.ui.settings.WalkLookPage
 import com.beamng.remotecontrol.ui.settings.BoardWizard
 import com.beamng.remotecontrol.ui.settings.PedalPhoneControls
+import com.beamng.remotecontrol.ui.settings.SettingsPage
 import com.beamng.remotecontrol.ui.settings.WheelTurnControls
 import com.beamng.remotecontrol.ui.TroubleChapter
 import com.beamng.remotecontrol.ui.tearsWord
@@ -122,6 +123,7 @@ class OverflowTest(private val language: String) {
             add("menu, new version" to { Menu("192.168.1.2", "DESKTOP-9K2LQ7X", usb = true, update = UpdateUi("3.10.10", "3.0.10")) })
             add("code card" to { ManualCodeCard({}, {}, {}) })
             for (section in SettingsSection.entries) add("settings, $section" to { SettingsScreen(settings, {}, {}, section) })
+            for (page in SettingsPage.entries) add("settings, $page" to { SettingsScreen(settings, {}, {}, initialPage = page) })
             for (state in CheckState.entries) for (found in listOf("", "99.10.10")) add("news, $state $found" to {
                 settings.latestVersion = found
                 settings.newsFile = News.bundled(LocalContext.current).replace("3.0.10", "99.10.10")
@@ -133,8 +135,8 @@ class OverflowTest(private val language: String) {
             add("tilt settings without a gyroscope" to {
                 val u = minOf(LocalConfiguration.current.screenHeightDp / 100f, LocalConfiguration.current.screenWidthDp / 165f).dp
                 Column(Modifier.width(u * 101).verticalScroll(rememberScrollState())) {
-                    DrivingControls(settings, u, noGyroscope = true)
-                    WalkSection(settings, u, noGyroscope = true)
+                    ControlPage(settings, u, noGyroscope = true, {}, startOpen = true)
+                    WalkLookPage(settings, u, noGyroscope = true)
                     TroubleChapter(u, noGyroscope = true)
                 }
             })

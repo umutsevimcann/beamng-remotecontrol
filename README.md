@@ -308,7 +308,7 @@ The game's own phone remote cannot walk; all of this needs the mod.
 * **Nothing arrives?** Allow BeamNG.drive through the Windows Firewall, and confirm
   phone + PC share the same network (guest Wi-Fi often isolates devices).
 * **Tilt steering stutters or reacts late?** If the phone has no gyroscope, run
-  **Get to know my phone** in Settings → Driving, with **Tilt phone** selected.
+  **Get to know my phone** in Settings → Driving → Control type, with **Tilt phone** selected.
 * **Settings mixed up?** Settings → General → **Reset all settings** takes the app back to its
   first launch. The saved PC is removed too, so connect again afterwards.
 * **Throttle/brake feel on/off rather than gradual?** That's stock game behavior —

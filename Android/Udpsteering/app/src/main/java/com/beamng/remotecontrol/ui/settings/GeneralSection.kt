@@ -63,55 +63,23 @@ import com.beamng.remotecontrol.ui.theme.ThemeMode
 import com.beamng.remotecontrol.ui.theme.ThemeState
 import com.beamng.remotecontrol.ui.theme.asSp
 import com.beamng.remotecontrol.ui.theme.isArabic
-import androidx.compose.foundation.background
+
+private val THEMES = listOf(ThemeMode.DARK to R.string.theme_dark, ThemeMode.LIGHT to R.string.theme_light, ThemeMode.SYSTEM to R.string.theme_system)
 
 @Composable
-internal fun GeneralSection(
-    settings: SettingsManager, u: Dp, onSetupGuide: () -> Unit, onReset: () -> Unit, onBackup: () -> Unit, onRestore: () -> Unit,
-) {
-    SectionTitle(stringResource(R.string.settings_language), u)
-    var current by remember { mutableStateOf(AppLanguage.current()) }
-    for (languages in AppLanguage.entries.chunked(3)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 1.4f)) {
-            for (language in languages) {
-                LanguageChoice(language, language == current, u, Modifier.weight(1f)) {
-                    current = language
-                    AppLanguage.apply(language)
-                }
-            }
-            // keep the last row's cards the same width as the others
-            repeat(3 - languages.size) { Spacer(Modifier.weight(1f)) }
-        }
+internal fun GeneralSection(settings: SettingsManager, u: Dp, onOpen: (SettingsPage) -> Unit, onSetupGuide: () -> Unit, onReset: () -> Unit) {
+    val language = AppLanguage.current()
+    PageRow(stringResource(SettingsPage.LANGUAGE.title), language.nativeName, u, { onOpen(SettingsPage.LANGUAGE) }) {
+        Text(language.flag, fontSize = (u * 5.6f).asSp())
     }
-
-    SectionTitle(stringResource(R.string.settings_theme), u)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 1.8f)) {
-        val options = listOf(
-            ThemeMode.DARK to R.string.theme_dark, ThemeMode.LIGHT to R.string.theme_light, ThemeMode.SYSTEM to R.string.theme_system,
-        )
-        for ((mode, label) in options) {
-            PictureChoice(stringResource(label), ThemeState.mode == mode, u, Modifier.weight(1f), shape = 2.2f, onClick = {
-                ThemeState.mode = mode // repaints every screen at once
-                settings.themeMode = mode
-            }) { ThemePicture(mode) }
-        }
+    PageRow(stringResource(SettingsPage.THEME.title), stringResource(THEMES.first { it.first == ThemeState.mode }.second), u, { onOpen(SettingsPage.THEME) }) {
+        ThemePicture(ThemeState.mode)
     }
-    settingToggle(R.string.settings_color_blind, R.string.settings_color_blind_sub, settings::isColorBlind, u) { ThemeState.colorBlind = it }
-
-    SectionTitle("USB", u)
+    PageRow(stringResource(R.string.guide_title), stringResource(R.string.settings_guide_sub), GameIcon.GUIDE, u, onSetupGuide)
+    PageRow(stringResource(SettingsPage.BACKUP.title), listed(stringResource(R.string.backup_save), stringResource(R.string.backup_load)), GameIcon.NEWS, u) {
+        onOpen(SettingsPage.BACKUP)
+    }
     settingToggle(R.string.settings_usb_auto, R.string.settings_usb_auto_sub, settings::isUsbAutoConnect, u)
-
-    SectionTitle("BeamNG Remote", u)
-    SettingRow(
-        stringResource(R.string.guide_title), stringResource(R.string.settings_guide_sub), u,
-        Modifier.clip(RoundedCornerShape(u * 1.1f)).clickable(role = Role.Button, onClick = onSetupGuide),
-    ) { GameIcon(GameIcon.FORWARD, Graphite.Orange, u * 6.4f) }
-    SettingRow(stringResource(R.string.backup_title), stringResource(R.string.backup_sub), u) {
-        Column(Modifier.width(u * 32), verticalArrangement = Arrangement.spacedBy(u)) {
-            GameButton(stringResource(R.string.backup_save), u, Modifier.fillMaxWidth(), ButtonLook.SECOND, onClick = onBackup)
-            GameButton(stringResource(R.string.backup_load), u, Modifier.fillMaxWidth(), ButtonLook.SECOND, onClick = onRestore)
-        }
-    }
     var asking by remember { mutableStateOf(false) }
     SettingRow(
         stringResource(R.string.reset_all), stringResource(R.string.reset_all_sub), u,
@@ -133,6 +101,45 @@ internal fun GeneralSection(
     val context = LocalContext.current
     val version = remember { UpdateCheck.installed(context) }
     SettingRow("BeamNG Remote $version", stringResource(R.string.settings_about_sub), u) {}
+}
+
+@Composable
+internal fun LanguagePage(u: Dp) {
+    var current by remember { mutableStateOf(AppLanguage.current()) }
+    for (languages in AppLanguage.entries.chunked(3)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 1.4f)) {
+            for (language in languages) {
+                LanguageChoice(language, language == current, u, Modifier.weight(1f)) {
+                    current = language
+                    AppLanguage.apply(language)
+                }
+            }
+            // keep the last row's cards the same width as the others
+            repeat(3 - languages.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
+internal fun ThemePage(settings: SettingsManager, u: Dp) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 1.8f)) {
+        for ((mode, label) in THEMES) {
+            PictureChoice(stringResource(label), ThemeState.mode == mode, u, Modifier.weight(1f), shape = 2.2f, onClick = {
+                ThemeState.mode = mode // repaints every screen at once
+                settings.themeMode = mode
+            }) { ThemePicture(mode) }
+        }
+    }
+    settingToggle(R.string.settings_color_blind, R.string.settings_color_blind_sub, settings::isColorBlind, u) { ThemeState.colorBlind = it }
+}
+
+@Composable
+internal fun BackupPage(u: Dp, onBackup: () -> Unit, onRestore: () -> Unit) {
+    BodyText(stringResource(R.string.backup_sub), u, Modifier.padding(u))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 1.4f)) {
+        GameButton(stringResource(R.string.backup_save), u, Modifier.weight(1f).height(u * 13), ButtonLook.SECOND, onClick = onBackup)
+        GameButton(stringResource(R.string.backup_load), u, Modifier.weight(1f).height(u * 13), ButtonLook.SECOND, onClick = onRestore)
+    }
 }
 
 /** The question before everything is reset, on its own so that it can be drawn without a second window. */

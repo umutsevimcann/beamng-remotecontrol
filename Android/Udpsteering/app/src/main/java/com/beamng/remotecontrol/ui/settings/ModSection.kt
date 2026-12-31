@@ -1,5 +1,10 @@
 package com.beamng.remotecontrol.ui.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.beamng.remotecontrol.ui.GameIcon
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,68 +34,103 @@ internal val MOD_FEATURES = listOf(
 )
 internal val MOD_INSTALL_STEPS = listOf(R.string.mod_install_1, R.string.mod_install_2, R.string.mod_install_3)
 
-/**
- * The optional RemoteControlPro game mod: whether we have ever met it, which of its keys
- * the drive screen shows (a switch for each), what it adds and how to install it.
- */
-@Composable
-internal fun ModSection(settings: SettingsManager, u: Dp, onArrange: () -> Unit) {
-    val modVersion = settings.lastModVersion
-    if (modVersion.isNotEmpty()) {
-        val seen = stringResource(R.string.mod_status_seen, settings.lastPcName.ifEmpty { "PC" }, modVersion)
-        NoteCard(stringResource(R.string.mod_status_title), seen, Graphite.Green, u)
-    } else {
-        NoteCard(stringResource(R.string.mod_status_title), stringResource(R.string.mod_status_never), Graphite.Soft, u)
-    }
+private fun driveKeys(settings: SettingsManager) = listOf(
+    Toggle(R.string.mod_show_start, R.string.mod_show_start_sub, settings::modShowStart),
+    Toggle(R.string.mod_show_shift, R.string.mod_show_shift_sub, settings::modShowShift),
+    Toggle(R.string.mod_volume_shift, R.string.mod_volume_shift_sub, settings::isVolumeShift),
+    Toggle(R.string.mod_show_lights, R.string.mod_show_lights_sub, settings::modShowLights),
+    Toggle(R.string.mod_show_handbrake, R.string.mod_show_handbrake_sub, settings::modShowHandbrake),
+    Toggle(R.string.mod_show_clutch, R.string.mod_show_clutch_sub, settings::modShowClutch),
+    Toggle(R.string.mod_show_horn, R.string.mod_show_horn_sub, settings::modShowHorn),
+)
 
-    SectionTitle(stringResource(R.string.mod_keys_title), u)
-    ArrangeRow(u, onArrange)
-    settingToggle(R.string.mod_show_start, R.string.mod_show_start_sub, settings::modShowStart, u)
-    settingToggle(R.string.mod_show_shift, R.string.mod_show_shift_sub, settings::modShowShift, u)
-    settingToggle(R.string.mod_volume_shift, R.string.mod_volume_shift_sub, settings::isVolumeShift, u)
-    settingToggle(R.string.mod_show_lights, R.string.mod_show_lights_sub, settings::modShowLights, u)
-    // Each key's own choice sits right under its switch.
-    if (settingToggle(R.string.mod_show_handbrake, R.string.mod_show_handbrake_sub, settings::modShowHandbrake, u)) {
+private fun vehicleKeys(settings: SettingsManager) = listOf(
+    Toggle(R.string.mod_show_drive_mode, R.string.mod_show_drive_mode_sub, settings::modShowDriveMode),
+    Toggle(R.string.mod_show_4wd, R.string.mod_show_4wd_sub, settings::modShow4wd),
+    Toggle(R.string.mod_show_low_range, R.string.mod_show_low_range_sub, settings::modShowLowRange),
+    Toggle(R.string.mod_show_diff_lock, R.string.mod_show_diff_lock_sub, settings::modShowDiffLock),
+    Toggle(R.string.mod_show_nitrous, R.string.mod_show_nitrous_sub, settings::modShowNitrous),
+    Toggle(R.string.mod_show_doors, R.string.mod_show_doors_sub, settings::modShowDoors),
+)
+
+private fun gameKeys(settings: SettingsManager) = listOf(
+    Toggle(R.string.mod_show_camera, R.string.mod_show_camera_sub, settings::modShowCamera),
+    Toggle(R.string.mod_show_gearbox, R.string.mod_show_gearbox_sub, settings::modShowGearbox),
+    Toggle(R.string.mod_show_reset, R.string.mod_show_reset_sub, settings::modShowReset),
+    Toggle(R.string.mod_show_pause, R.string.mod_show_pause_sub, settings::modShowPause),
+    Toggle(R.string.mod_show_map, R.string.mod_show_map_sub, settings::modShowMap),
+    Toggle(R.string.mod_show_walk, R.string.mod_show_walk_sub, settings::modShowWalk),
+    Toggle(R.string.mod_show_interact, R.string.mod_show_interact_sub, settings::modShowInteract),
+    Toggle(R.string.mod_show_menu, R.string.mod_show_menu_sub, settings::modShowMenu),
+    Toggle(R.string.mod_show_slow_mo, R.string.mod_show_slow_mo_sub, settings::modShowSlowMo),
+    Toggle(R.string.mod_show_cruise, R.string.mod_show_cruise_sub, settings::modShowCruise),
+    Toggle(R.string.mod_show_damage, R.string.mod_show_damage_sub, settings::modShowDamage),
+)
+
+/** The keys of the drive screen in their groups, where they lie, and the mod that they need. */
+@Composable
+internal fun KeysSection(settings: SettingsManager, u: Dp, onOpen: (SettingsPage) -> Unit, onArrange: () -> Unit) {
+    val groups = listOf(
+        Triple(SettingsPage.KEYS_DRIVE, GameIcon.WHEEL, driveKeys(settings)),
+        Triple(SettingsPage.KEYS_VEHICLE, GameIcon.CAR, vehicleKeys(settings)),
+        Triple(SettingsPage.KEYS_GAME, GameIcon.KEYS, gameKeys(settings)),
+    )
+    for ((page, icon, keys) in groups) {
+        PageRow(stringResource(page.title), stringResource(R.string.keys_on, keys.count { it.setting.get() }, keys.size), icon, u) { onOpen(page) }
+    }
+    PageRow(stringResource(R.string.arrange_open), stringResource(R.string.arrange_open_sub), GameIcon.SETTINGS, u, onArrange)
+    PageRow(stringResource(SettingsPage.MOD_INFO.title), modStatus(settings), GameIcon.MOD, u) { onOpen(SettingsPage.MOD_INFO) }
+}
+
+@Composable
+private fun modStatus(settings: SettingsManager) = settings.lastModVersion.let { version ->
+    if (version.isEmpty()) stringResource(R.string.mod_status_never)
+    else stringResource(R.string.mod_status_seen, settings.lastPcName.ifEmpty { "PC" }, version)
+}
+
+@Composable
+internal fun DriveKeysPage(settings: SettingsManager, u: Dp) {
+    var handbrake by remember { mutableStateOf(settings.modShowHandbrake) }
+    var horn by remember { mutableStateOf(settings.modShowHorn) }
+    ToggleGrid(driveKeys(settings), u) {
+        handbrake = settings.modShowHandbrake
+        horn = settings.modShowHorn
+    }
+    // What a key can be set to is only there while the key is.
+    if (handbrake) {
         SettingOptions(
             R.string.settings_handbrake_style, R.string.settings_handbrake_style_sub,
             listOf(R.string.settings_handbrake_latch, R.string.settings_handbrake_hold), if (settings.isHandbrakeHold) 1 else 0, u,
         ) { settings.isHandbrakeHold = it == 1 }
     }
-    settingToggle(R.string.mod_show_clutch, R.string.mod_show_clutch_sub, settings::modShowClutch, u)
-    if (settingToggle(R.string.mod_show_horn, R.string.mod_show_horn_sub, settings::modShowHorn, u)) {
+    if (horn) {
         SettingOptions(
             R.string.settings_horn_place, R.string.settings_horn_place_sub,
             listOf(R.string.settings_horn_key, R.string.settings_horn_hub, R.string.settings_horn_both), settings.hornPlace, u,
         ) { settings.hornPlace = it }
     }
+}
 
-    SectionTitle(stringResource(R.string.mod_vehicle_title), u)
+@Composable
+internal fun VehicleKeysPage(settings: SettingsManager, u: Dp) {
     BodyText(stringResource(R.string.mod_vehicle_note), u, Modifier.padding(horizontal = u), soft = true)
-    settingToggle(R.string.mod_show_drive_mode, R.string.mod_show_drive_mode_sub, settings::modShowDriveMode, u)
-    settingToggle(R.string.mod_show_4wd, R.string.mod_show_4wd_sub, settings::modShow4wd, u)
-    settingToggle(R.string.mod_show_low_range, R.string.mod_show_low_range_sub, settings::modShowLowRange, u)
-    settingToggle(R.string.mod_show_diff_lock, R.string.mod_show_diff_lock_sub, settings::modShowDiffLock, u)
-    settingToggle(R.string.mod_show_nitrous, R.string.mod_show_nitrous_sub, settings::modShowNitrous, u)
-    settingToggle(R.string.mod_show_doors, R.string.mod_show_doors_sub, settings::modShowDoors, u)
-    SectionTitle(stringResource(R.string.mod_game_title), u)
-    BodyText(stringResource(R.string.mod_game_note), u, Modifier.padding(horizontal = u), soft = true)
-    settingToggle(R.string.mod_show_camera, R.string.mod_show_camera_sub, settings::modShowCamera, u)
-    settingToggle(R.string.mod_show_gearbox, R.string.mod_show_gearbox_sub, settings::modShowGearbox, u)
-    settingToggle(R.string.mod_show_reset, R.string.mod_show_reset_sub, settings::modShowReset, u)
-    settingToggle(R.string.mod_show_pause, R.string.mod_show_pause_sub, settings::modShowPause, u)
-    settingToggle(R.string.mod_show_map, R.string.mod_show_map_sub, settings::modShowMap, u)
-    settingToggle(R.string.mod_show_walk, R.string.mod_show_walk_sub, settings::modShowWalk, u)
-    settingToggle(R.string.mod_show_interact, R.string.mod_show_interact_sub, settings::modShowInteract, u)
-    settingToggle(R.string.mod_show_menu, R.string.mod_show_menu_sub, settings::modShowMenu, u)
-    settingToggle(R.string.mod_show_slow_mo, R.string.mod_show_slow_mo_sub, settings::modShowSlowMo, u)
-    settingToggle(R.string.mod_show_cruise, R.string.mod_show_cruise_sub, settings::modShowCruise, u)
-    settingToggle(R.string.mod_show_damage, R.string.mod_show_damage_sub, settings::modShowDamage, u)
+    ToggleGrid(vehicleKeys(settings), u)
+}
 
+@Composable
+internal fun GameKeysPage(settings: SettingsManager, u: Dp) {
+    BodyText(stringResource(R.string.mod_game_note), u, Modifier.padding(horizontal = u), soft = true)
+    ToggleGrid(gameKeys(settings), u)
     // Not a key: dragging the gauges turns the camera.
     SectionTitle(stringResource(R.string.mod_look_heading), u)
     settingToggle(R.string.mod_look_drag, R.string.mod_look_drag_sub, settings::isLookDrag, u)
+}
 
-    // What the mod is and how to get it: reference, so it sits below the switches.
+/** Whether we have ever met the mod, what it adds and how to install it. */
+@Composable
+internal fun ModPage(settings: SettingsManager, u: Dp) {
+    val seen = settings.lastModVersion.isNotEmpty()
+    NoteCard(stringResource(R.string.mod_status_title), modStatus(settings), if (seen) Graphite.Green else Graphite.Soft, u)
     SectionTitle(stringResource(R.string.mod_what_title), u)
     Box(Modifier.fillMaxWidth().rowCard(u).padding(horizontal = u * 2.6f, vertical = u * 2)) { PointList(MOD_FEATURES, u) }
     SectionTitle(stringResource(R.string.mod_install_title), u)

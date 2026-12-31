@@ -135,7 +135,6 @@
     <string name="theme_system">Системна</string>
     <string name="settings_guide_sub">Крок за кроком, з вашими значеннями</string>
     <string name="settings_about_sub">Версія від спільноти на основі застосунку Remote Control від BeamNG. Не пов’язана з BeamNG GmbH.</string>
-    <string name="settings_haptics_when">Коли вібрує</string>
     <string name="haptic_gear">Зміна передачі</string>
     <string name="haptic_gear_sub">Короткий клац при кожному перемиканні</string>
     <string name="haptic_impact">Удар</string>
@@ -151,7 +150,6 @@
     <string name="settings_heading">Налаштування</string>
     <string name="settings_sec_driving">Водіння</string>
     <string name="settings_sec_dashboard">Прилади</string>
-    <string name="settings_sec_feedback">Відгук</string>
     <string name="settings_sec_general">Загальні</string>
     <string name="control_gyro_sub">Нахиляйте телефон як кермо</string>
     <string name="control_slider_sub">Крутіть кермо на екрані пальцем</string>
@@ -278,7 +276,6 @@
     <string name="mod_key_recover">Поверн.</string>
     <string name="mod_key_horn">Сигнал</string>
     <string name="mod_key_handbrake">Ручник</string>
-    <string name="settings_sec_mod">Мод</string>
     <string name="mod_status_title">Мод RemoteControlPro</string>
     <string name="mod_status_never">Поки не виявлено. Мод необов\'язковий. Усе інше працює і без нього.</string>
     <string name="mod_status_seen">Останнє підключення: %1$s, мод %2$s</string>
@@ -293,7 +290,6 @@
     <string name="mod_install_2">Перемістіть zip-файл, не розпаковуючи, до теки модів гри: AppData › Local › BeamNG › BeamNG.drive › current › mods</string>
     <string name="mod_install_3">Запустіть гру й натисніть «Підключити» в застосунку. Позначка MOD на екрані керування показує, що зв\'язок активний.</string>
     <string name="mod_install_note">У грі нічого не замінюється. Щоб видалити мод, видаліть zip-файл. Якщо мод не знайдено, застосунок підключається звичайним способом.</string>
-    <string name="mod_keys_title">Кнопки на екрані керування</string>
     <string name="mod_show_shift">Передачі</string>
     <string name="mod_show_shift_sub">− і + біля педалей</string>
     <string name="mod_show_handbrake">Ручник</string>
@@ -324,7 +320,7 @@
     <string name="mod_what_7">Кермо зі зворотним зв’язком: відпустіть кермо, і авто саме крутить його, як на ігровому кермі</string>
     <string name="mod_what_8">Кнопки камери, автомат/ручна коробка, скидання, пауза, карта та взаємодія; огляд проведенням по приладах</string>
     <string name="guide_mod_without_4">Коли ви відпускаєте кермо на екрані, його повернення лише приблизно передає реальні сили авто</string>
-    <string name="mod_vehicle_title">Кнопки автомобіля (друга сторінка)</string>
+    <string name="mod_vehicle_title">Кнопки автомобіля</string>
     <string name="mod_vehicle_note">Відкриваються кнопкою ⋯ у кінці ряду. Кнопка з\'являється лише на авто, де є ця система. Потрібен мод 2.1 або новіший.</string>
     <string name="mod_show_drive_mode">Режим їзди / ESC</string>
     <string name="mod_show_drive_mode_sub">Кнопка ESC: наступний режим їзди або наступний режим ESC / антипробуксовки</string>
@@ -338,7 +334,7 @@
     <string name="mod_show_low_range_sub">Перемикає роздавальну коробку між підвищеною та зниженою</string>
     <string name="mod_show_diff_lock">Блокування диференціала</string>
     <string name="mod_show_diff_lock_sub">Блокує та розблоковує диференціали</string>
-    <string name="mod_game_title">Ігрові кнопки (окрема сторінка)</string>
+    <string name="mod_game_title">Ігрові кнопки</string>
     <string name="mod_game_note">Відкриваються кнопкою ⋯ у кінці ряду. Потрібен мод 2.2 або новіший.</string>
     <string name="mod_show_camera">Камера</string>
     <string name="mod_show_camera_sub">Перемикає камери авто</string>
@@ -437,7 +433,6 @@
     <string name="drive_gforce">G-СИЛИ</string>
     <string name="banner_reconnecting">З’єднання втрачено. Повторне підключення…</string>
     <string name="banner_disconnect">Відключитися</string>
-    <string name="settings_presets_heading">Швидкі профілі</string>
     <string name="preset_daily">На щодень</string>
     <string name="preset_daily_sub">Панель «Модерн», кермо «Спорт»</string>
     <string name="preset_drift">Дрифт</string>
@@ -494,14 +489,19 @@
     <string name="walk_tilt">Роззиратися нахилом</string>
     <string name="walk_tilt_sub">У цьому телефоні немає гіроскопа. Нахиліть його праворуч або ліворуч, і камера повернеться, вирівняйте, і вона зупиниться. Щоб дивитися вгору й униз, проведіть пальцем.</string>
     <string name="walk_tilt_speed_sub">Як швидко повертається камера, коли телефон нахилено</string>
-    <string name="guide_trouble_tilt">Кермо смикається або запізнюється, коли ви нахиляєте телефон? У вашому телефоні немає гіроскопа. Налаштування → Водіння → Вивчити мій телефон підлаштує його під телефон приблизно за 20 секунд.</string>
+    <string name="guide_trouble_tilt">Кермо смикається або запізнюється, коли ви нахиляєте телефон? У вашому телефоні немає гіроскопа. Налаштування → Водіння → Тип керування → Вивчити мій телефон підлаштує його під телефон приблизно за 20 секунд.</string>
     <string name="reset_all">Скинути всі налаштування</string>
     <string name="reset_all_sub">Застосунок стане таким, як під час першого запуску</string>
     <string name="reset_all_ask">Скинути всі налаштування?</string>
     <string name="reset_all_text">Мова, тема, керування, прилади, кнопки та вібрація повернуться до початкових. Збережений комп’ютер теж буде видалено, і вам доведеться підключитися знову. Скасувати це не можна.</string>
     <string name="reset_all_yes">Скинути</string>
 
-    <string name="settings_sec_news">Оновлення й новини</string>
+    <string name="settings_sec_news">Новини</string>
+    <string name="settings_sec_keys">Кнопки</string>
+    <string name="keys_drive">Кнопки біля керма та педалей</string>
+    <string name="keys_on">Увімкнено %1$d з %2$d</string>
+    <string name="settings_pedals_shift">Педалі та передачі</string>
+    <string name="settings_fine_tuning">Точне налаштування</string>
     <string name="update_ready">Вийшла нова версія</string>
     <string name="update_versions">%1$s, у вас %2$s</string>
     <string name="update_download">Завантажити</string>

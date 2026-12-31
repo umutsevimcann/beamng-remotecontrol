@@ -135,7 +135,6 @@
     <string name="theme_system">시스템</string>
     <string name="settings_guide_sub">내 휴대폰의 값으로 단계별 안내</string>
     <string name="settings_about_sub">BeamNG의 Remote Control 앱을 바탕으로 만든 커뮤니티 버전입니다. BeamNG GmbH와 관련이 없습니다.</string>
-    <string name="settings_haptics_when">진동 시점</string>
     <string name="haptic_gear">기어 변속</string>
     <string name="haptic_gear_sub">변속할 때마다 짧게 진동합니다</string>
     <string name="haptic_impact">충돌</string>
@@ -151,7 +150,6 @@
     <string name="settings_heading">설정</string>
     <string name="settings_sec_driving">주행</string>
     <string name="settings_sec_dashboard">계기판</string>
-    <string name="settings_sec_feedback">진동</string>
     <string name="settings_sec_general">일반</string>
     <string name="control_gyro_sub">휴대폰을 핸들처럼 기울입니다</string>
     <string name="control_slider_sub">화면의 핸들을 손가락으로 돌립니다</string>
@@ -278,7 +276,6 @@
     <string name="mod_key_recover">복구</string>
     <string name="mod_key_horn">경적</string>
     <string name="mod_key_handbrake">사이드</string>
-    <string name="settings_sec_mod">모드</string>
     <string name="mod_status_title">RemoteControlPro 모드</string>
     <string name="mod_status_never">아직 감지되지 않았습니다. 모드는 선택 사항입니다. 없어도 다른 기능은 모두 작동합니다.</string>
     <string name="mod_status_seen">마지막 연결: %1$s, 모드 %2$s</string>
@@ -293,7 +290,6 @@
     <string name="mod_install_2">zip 파일을 압축 해제하지 말고 게임의 mods 폴더로 옮기세요: AppData › Local › BeamNG › BeamNG.drive › current › mods</string>
     <string name="mod_install_3">게임을 시작하고 이 앱에서 연결을 누르세요. 주행 화면에 MOD 표시가 나타나면 모드가 연결된 것입니다.</string>
     <string name="mod_install_note">게임 파일은 바뀌지 않습니다. 모드를 제거하려면 zip 파일을 삭제하세요. 모드를 찾지 못하면 앱은 기존 방식으로 연결합니다.</string>
-    <string name="mod_keys_title">주행 화면의 버튼</string>
     <string name="mod_show_shift">기어 변속</string>
     <string name="mod_show_shift_sub">페달 옆의 − 및 +</string>
     <string name="mod_show_handbrake">핸드브레이크</string>
@@ -324,7 +320,7 @@
     <string name="mod_what_7">포스 피드백 조향: 화면의 핸들을 놓으면 레이싱 휠처럼 차의 움직임에 따라 핸들이 돌아갑니다</string>
     <string name="mod_what_8">카메라, 자동/수동 변속기, 초기화, 일시정지, 지도, 상호작용 버튼과 게이지를 드래그해 둘러보기</string>
     <string name="guide_mod_without_4">화면의 핸들을 놓았을 때 돌아오는 움직임은 차의 실제 힘을 추정한 값일 뿐입니다</string>
-    <string name="mod_vehicle_title">차량 버튼(두 번째 페이지)</string>
+    <string name="mod_vehicle_title">차량 버튼</string>
     <string name="mod_vehicle_note">버튼 줄 끝의 ⋯ 버튼을 탭하면 나옵니다. 해당 장치가 있는 차에서만 버튼이 표시됩니다. 모드 2.1 이상이 필요합니다.</string>
     <string name="mod_show_drive_mode">드라이브 모드 / ESC</string>
     <string name="mod_show_drive_mode_sub">ESC 버튼: 다음 드라이브 모드 또는 다음 ESC / 트랙션 컨트롤 모드</string>
@@ -338,7 +334,7 @@
     <string name="mod_show_low_range_sub">트랜스퍼 케이스를 하이 레인지와 로우 레인지로 전환합니다</string>
     <string name="mod_show_diff_lock">디퍼렌셜 잠금</string>
     <string name="mod_show_diff_lock_sub">디퍼렌셜을 잠그고 풉니다</string>
-    <string name="mod_game_title">게임 버튼(별도 페이지)</string>
+    <string name="mod_game_title">게임 버튼</string>
     <string name="mod_game_note">버튼 줄 끝의 ⋯ 버튼을 탭하면 나옵니다. 모드 2.2 이상이 필요합니다.</string>
     <string name="mod_show_camera">카메라</string>
     <string name="mod_show_camera_sub">차량의 카메라를 차례로 전환합니다</string>
@@ -436,7 +432,6 @@
     <string name="drive_gforce">G-포스</string>
     <string name="banner_reconnecting">연결이 끊겼습니다. 다시 연결하는 중…</string>
     <string name="banner_disconnect">연결 해제</string>
-    <string name="settings_presets_heading">빠른 프리셋</string>
     <string name="preset_daily">일상</string>
     <string name="preset_daily_sub">모던 계기판, 스포츠 핸들</string>
     <string name="preset_drift">드리프트</string>
@@ -493,14 +488,19 @@
     <string name="walk_tilt">기울여서 둘러보기</string>
     <string name="walk_tilt_sub">이 휴대폰에는 자이로스코프가 없습니다. 오른쪽이나 왼쪽으로 기울이면 카메라가 돌고 수평으로 들면 멈춥니다. 위아래는 드래그로 봅니다.</string>
     <string name="walk_tilt_speed_sub">휴대폰을 기울인 동안 카메라가 도는 속도</string>
-    <string name="guide_trouble_tilt">휴대폰을 기울일 때 핸들이 끊기거나 늦게 반응하나요? 이 휴대폰에는 자이로스코프가 없습니다. 설정 → 주행 → 내 휴대폰 알아보기에서 약 20초 만에 휴대폰에 맞출 수 있습니다.</string>
+    <string name="guide_trouble_tilt">휴대폰을 기울일 때 핸들이 끊기거나 늦게 반응하나요? 이 휴대폰에는 자이로스코프가 없습니다. 설정 → 주행 → 조작 방식 → 내 휴대폰 알아보기에서 약 20초 만에 휴대폰에 맞출 수 있습니다.</string>
     <string name="reset_all">모든 설정 초기화</string>
     <string name="reset_all_sub">앱이 처음 실행했을 때 상태로 돌아갑니다</string>
     <string name="reset_all_ask">모든 설정을 초기화할까요?</string>
     <string name="reset_all_text">언어, 테마, 조향, 계기판, 키, 진동 설정이 처음 상태로 돌아갑니다. 저장된 PC도 삭제되므로 다시 연결해야 합니다. 되돌릴 수 없습니다.</string>
     <string name="reset_all_yes">초기화</string>
 
-    <string name="settings_sec_news">업데이트 및 새 소식</string>
+    <string name="settings_sec_news">새 소식</string>
+    <string name="settings_sec_keys">버튼</string>
+    <string name="keys_drive">핸들과 페달 버튼</string>
+    <string name="keys_on">%2$d개 중 %1$d개 켜짐</string>
+    <string name="settings_pedals_shift">페달과 변속</string>
+    <string name="settings_fine_tuning">세부 조정</string>
     <string name="update_ready">새 버전이 있습니다</string>
     <string name="update_versions">%1$s (현재 %2$s)</string>
     <string name="update_download">다운로드</string>

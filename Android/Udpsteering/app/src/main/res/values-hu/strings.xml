@@ -135,7 +135,6 @@
     <string name="theme_system">Rendszer</string>
     <string name="settings_guide_sub">Lépésről lépésre, a saját értékeiddel</string>
     <string name="settings_about_sub">A BeamNG Remote Control appjának közösségi változata. Nem áll kapcsolatban a BeamNG GmbH-val.</string>
-    <string name="settings_haptics_when">Mikor rezeg</string>
     <string name="haptic_gear">Sebességváltás</string>
     <string name="haptic_gear_sub">Rövid koppanás minden váltásnál</string>
     <string name="haptic_impact">Ütközés</string>
@@ -151,7 +150,6 @@
     <string name="settings_heading">Beállítások</string>
     <string name="settings_sec_driving">Vezetés</string>
     <string name="settings_sec_dashboard">Műszerfal</string>
-    <string name="settings_sec_feedback">Visszajelzés</string>
     <string name="settings_sec_general">Általános</string>
     <string name="control_gyro_sub">Döntsd a telefont, mint egy kormányt</string>
     <string name="control_slider_sub">Forgasd ujjal a kormányt a képernyőn</string>
@@ -278,7 +276,6 @@
     <string name="mod_key_recover">Talpra</string>
     <string name="mod_key_horn">Duda</string>
     <string name="mod_key_handbrake">Kézifék</string>
-    <string name="settings_sec_mod">Mod</string>
     <string name="mod_status_title">RemoteControlPro mod</string>
     <string name="mod_status_never">Még nem észlelhető. A mod opcionális. Minden más nélküle is működik.</string>
     <string name="mod_status_seen">Utolsó csatlakozás: %1$s, mod %2$s</string>
@@ -293,7 +290,6 @@
     <string name="mod_install_2">Kicsomagolás nélkül tedd a zipet a játék mods mappájába: AppData › Local › BeamNG › BeamNG.drive › current › mods</string>
     <string name="mod_install_3">Indítsd el a játékot, és koppints ebben az appban a Csatlakozás gombra. A vezetési képernyőn a MOD felirat jelzi, hogy él a kapcsolat.</string>
     <string name="mod_install_note">A játékban semmi sem cserélődik le. A mod eltávolításához töröld a zipet. Ha az app nem találja a modot, a szokásos módon csatlakozik.</string>
-    <string name="mod_keys_title">Gombok a vezetési képernyőn</string>
     <string name="mod_show_shift">Váltás</string>
     <string name="mod_show_shift_sub">− és + a pedálok mellett</string>
     <string name="mod_show_handbrake">Kézifék</string>
@@ -324,7 +320,7 @@
     <string name="mod_what_7">Force feedback: engedd el a kormányt a képernyőn, és az autó forgatja, mint egy játékkormányt</string>
     <string name="mod_what_8">Kamera, automata/kézi váltó, reset, szünet, térkép és interakció gombok, valamint körülnézés a műszerek húzásával</string>
     <string name="guide_mod_without_4">Ha elengeded a kormányt a képernyőn, a visszatérése csak becslés az autó valódi erőiről</string>
-    <string name="mod_vehicle_title">Járműgombok (második oldal)</string>
+    <string name="mod_vehicle_title">Járműgombok</string>
     <string name="mod_vehicle_note">A gombsor végén lévő ⋯ gombbal éred el őket. Egy gomb csak olyan autónál jelenik meg, amelyikben megvan az adott rendszer. 2.1-es vagy újabb mod kell hozzá.</string>
     <string name="mod_show_drive_mode">Vezetési mód / ESC</string>
     <string name="mod_show_drive_mode_sub">ESC gomb: következő vezetési mód vagy következő ESC / kipörgésgátló mód</string>
@@ -338,7 +334,7 @@
     <string name="mod_show_low_range_sub">Az osztóművet váltja a normál és a terepfokozat között</string>
     <string name="mod_show_diff_lock">Differenciálzár</string>
     <string name="mod_show_diff_lock_sub">Zárja és oldja a differenciálműveket</string>
-    <string name="mod_game_title">Játékgombok (külön oldalon)</string>
+    <string name="mod_game_title">Játékgombok</string>
     <string name="mod_game_note">A gombsor végén lévő ⋯ gombbal éred el őket. 2.2-es vagy újabb mod kell hozzá.</string>
     <string name="mod_show_camera">Kamera</string>
     <string name="mod_show_camera_sub">Végiglépked az autó kameráin</string>
@@ -436,7 +432,6 @@
     <string name="drive_gforce">G-ERŐ</string>
     <string name="banner_reconnecting">A kapcsolat megszakadt. Újracsatlakozás…</string>
     <string name="banner_disconnect">Bontás</string>
-    <string name="settings_presets_heading">Gyorsprofilok</string>
     <string name="preset_daily">Hétköznapi</string>
     <string name="preset_daily_sub">Modern műszerfal, Sport kormány</string>
     <string name="preset_drift">Drift</string>
@@ -493,14 +488,19 @@
     <string name="walk_tilt">Körülnézés döntéssel</string>
     <string name="walk_tilt_sub">Ebben a telefonban nincs giroszkóp. Döntsd jobbra vagy balra, és a kamera fordul, tartsd egyenesen, és megáll. Fel és le húzással nézhetsz.</string>
     <string name="walk_tilt_speed_sub">Milyen gyorsan fordul a kamera, amíg a telefon meg van döntve</string>
-    <string name="guide_trouble_tilt">Akadozik vagy késik a kormány, amikor döntöd a telefont? A telefonodban nincs giroszkóp. Beállítások → Vezetés → Ismerd meg a telefonom: körülbelül 20 másodperc alatt a telefonodhoz igazítja.</string>
+    <string name="guide_trouble_tilt">Akadozik vagy késik a kormány, amikor döntöd a telefont? A telefonodban nincs giroszkóp. Beállítások → Vezetés → Vezérlés típusa → Ismerd meg a telefonom: körülbelül 20 másodperc alatt a telefonodhoz igazítja.</string>
     <string name="reset_all">Minden beállítás visszaállítása</string>
     <string name="reset_all_sub">Az app olyan lesz, mint az első indításkor</string>
     <string name="reset_all_ask">Visszaállítod az összes beállítást?</string>
     <string name="reset_all_text">A nyelv, a téma, a kormányzás, a műszerek, a gombok és a rezgés visszaáll a kezdeti állapotba. A mentett számítógép is törlődik, újra kell csatlakoznod. Ez nem vonható vissza.</string>
     <string name="reset_all_yes">Visszaállítás</string>
 
-    <string name="settings_sec_news">Frissítések és újdonságok</string>
+    <string name="settings_sec_news">Újdonságok</string>
+    <string name="settings_sec_keys">Gombok</string>
+    <string name="keys_drive">Kormány- és pedálgombok</string>
+    <string name="keys_on">%2$d gombból %1$d bekapcsolva</string>
+    <string name="settings_pedals_shift">Pedálok és váltó</string>
+    <string name="settings_fine_tuning">Finomhangolás</string>
     <string name="update_ready">Új verzió érhető el</string>
     <string name="update_versions">%1$s, nálad %2$s van</string>
     <string name="update_download">Letöltés</string>

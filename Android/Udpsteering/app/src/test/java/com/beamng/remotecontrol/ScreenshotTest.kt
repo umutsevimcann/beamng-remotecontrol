@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import com.beamng.remotecontrol.ui.settings.WalkSection
 import com.beamng.remotecontrol.ui.settings.WheelTurnControls
 import org.robolectric.shadows.ShadowSensor
 import org.robolectric.Shadows.shadowOf
@@ -83,7 +82,11 @@ import com.beamng.remotecontrol.ui.drive.WheelStyle
 import com.beamng.remotecontrol.ui.menu.MainMenuScreen
 import com.beamng.remotecontrol.ui.menu.SearchUi
 import com.beamng.remotecontrol.ui.menu.UpdateUi
-import com.beamng.remotecontrol.ui.settings.DrivingControls
+import com.beamng.remotecontrol.ui.settings.ControlPage
+import com.beamng.remotecontrol.ui.settings.PedalsPage
+import com.beamng.remotecontrol.ui.settings.SettingsPage
+import com.beamng.remotecontrol.ui.settings.WalkLookPage
+import com.beamng.remotecontrol.ui.settings.WheelPage
 import com.beamng.remotecontrol.ui.settings.ResetCard
 import com.beamng.remotecontrol.ui.settings.SettingsScreen
 import com.beamng.remotecontrol.ui.settings.SettingsSection
@@ -405,7 +408,8 @@ class ScreenshotTest {
         settings.controlType = SettingsManager.CONTROL_SLIDER
         for (l in listOf(false, true)) repeat(2) { ui(l, "secim") {
             RemoteTheme { Column(Modifier.background(com.beamng.remotecontrol.ui.theme.Graphite.Bg1).padding(12.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
-                com.beamng.remotecontrol.ui.settings.DrivingControls(settings, 3.6.dp)
+                WheelPage(settings, 3.6.dp)
+                PedalsPage(settings, 3.6.dp)
             } }
         } }
     }
@@ -558,6 +562,7 @@ class ScreenshotTest {
         for (section in SettingsSection.entries) {
             shoot("settings-" + section.name.lowercase()) { SettingsScreen(settings, onBack = {}, onSetupGuide = {}, initialSection = section) }
         }
+        for (page in SettingsPage.entries) shoot("page-" + page.name.lowercase()) { SettingsScreen(settings, onBack = {}, onSetupGuide = {}, initialPage = page) }
     }
 
     /** What only a phone without a gyroscope shows. */
@@ -571,8 +576,8 @@ class ScreenshotTest {
         val manager = ApplicationProvider.getApplicationContext<Context>().getSystemService(Context.SENSOR_SERVICE) as SensorManager
         shadowOf(manager).addSensor(ShadowSensor.newInstance(Sensor.TYPE_ACCELEROMETER))
         shoot("tilt-guide") { SetupGuideScreen(phoneIp = "192.168.1.5", onBack = {}, initialChapter = GuideChapter.TROUBLE) }
-        shoot("tilt-walk") { Column(Modifier.background(Color(0xFF151820)).verticalScroll(rememberScrollState(900))) { WalkSection(settings, 3.6.dp, noGyroscope = true) } }
-        shoot("tilt-settings") { Column { DrivingControls(settings, 3.6.dp, noGyroscope = true) } }
+        shoot("tilt-walk") { Column(Modifier.background(Color(0xFF151820)).verticalScroll(rememberScrollState(900))) { WalkLookPage(settings, 3.6.dp, noGyroscope = true) } }
+        shoot("tilt-settings") { Column { ControlPage(settings, 3.6.dp, noGyroscope = true, {}, startOpen = true) } }
     }
 
     @Test fun guide() {

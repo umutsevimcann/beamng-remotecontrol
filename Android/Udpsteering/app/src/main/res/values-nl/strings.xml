@@ -135,7 +135,6 @@
     <string name="theme_system">Systeem</string>
     <string name="settings_guide_sub">Stap voor stap, met je eigen waarden</string>
     <string name="settings_about_sub">Community-fork van de Remote Control-app van BeamNG. Niet verbonden aan BeamNG GmbH.</string>
-    <string name="settings_haptics_when">Trilt bij</string>
     <string name="haptic_gear">Schakelen</string>
     <string name="haptic_gear_sub">Een kort tikje bij elke schakeling</string>
     <string name="haptic_impact">Botsing</string>
@@ -151,7 +150,6 @@
     <string name="settings_heading">Instellingen</string>
     <string name="settings_sec_driving">Rijden</string>
     <string name="settings_sec_dashboard">Dashboard</string>
-    <string name="settings_sec_feedback">Feedback</string>
     <string name="settings_sec_general">Algemeen</string>
     <string name="control_gyro_sub">Kantel de telefoon als een stuur</string>
     <string name="control_slider_sub">Draai met je vinger aan het stuur op het scherm</string>
@@ -278,7 +276,6 @@
     <string name="mod_key_recover">Herstel</string>
     <string name="mod_key_horn">Claxon</string>
     <string name="mod_key_handbrake">Handrem</string>
-    <string name="settings_sec_mod">Mod</string>
     <string name="mod_status_title">RemoteControlPro-mod</string>
     <string name="mod_status_never">Nog niet gedetecteerd. De mod is optioneel. Al het andere werkt ook zonder.</string>
     <string name="mod_status_seen">Laatst verbonden: %1$s, mod %2$s</string>
@@ -293,7 +290,6 @@
     <string name="mod_install_2">Zet de zip, zonder hem uit te pakken, in de mods-map van het spel: AppData › Local › BeamNG › BeamNG.drive › current › mods</string>
     <string name="mod_install_3">Start het spel en tik in deze app op Verbinden. Een MOD-label op het rijscherm laat zien dat de koppeling actief is.</string>
     <string name="mod_install_note">Er wordt niets in het spel vervangen. Wil je de mod weghalen, verwijder dan de zip. Wordt de mod niet gevonden, dan verbindt de app op de gewone manier.</string>
-    <string name="mod_keys_title">Toetsen op het rijscherm</string>
     <string name="mod_show_shift">Schakelen</string>
     <string name="mod_show_shift_sub">− en + naast de pedalen</string>
     <string name="mod_show_handbrake">Handrem</string>
@@ -324,7 +320,7 @@
     <string name="mod_what_7">Force feedback: laat het stuur op het scherm los en de auto draait het, net als bij een racestuur</string>
     <string name="mod_what_8">Toetsen voor camera, automaat/handgeschakeld, reset, pauze, kaart en interactie, en rondkijken door over de meters te slepen</string>
     <string name="guide_mod_without_4">Laat je het stuur op het scherm los, dan is het terugdraaien maar een schatting van de echte krachten van de auto</string>
-    <string name="mod_vehicle_title">Voertuigtoetsen (tweede pagina)</string>
+    <string name="mod_vehicle_title">Voertuigtoetsen</string>
     <string name="mod_vehicle_note">Tik op de ⋯-toets aan het einde van de toetsenrij om hier te komen. Een toets verschijnt alleen bij auto\'s die dat systeem hebben. Vereist mod 2.1 of nieuwer.</string>
     <string name="mod_show_drive_mode">Rijmodus / ESC</string>
     <string name="mod_show_drive_mode_sub">ESC-toets: volgende rijmodus, of volgende stand van ESC / tractiecontrole</string>
@@ -338,7 +334,7 @@
     <string name="mod_show_low_range_sub">Schakelt de tussenbak tussen hoge en lage gearing</string>
     <string name="mod_show_diff_lock">Differentieelslot</string>
     <string name="mod_show_diff_lock_sub">Vergrendelt en ontgrendelt de differentiëlen</string>
-    <string name="mod_game_title">Speltoetsen (eigen pagina)</string>
+    <string name="mod_game_title">Speltoetsen</string>
     <string name="mod_game_note">Tik op de ⋯-toets aan het einde van de toetsenrij om hier te komen. Vereist mod 2.2 of nieuwer.</string>
     <string name="mod_show_camera">Camera</string>
     <string name="mod_show_camera_sub">Wisselt tussen de camera\'s van de auto</string>
@@ -436,7 +432,6 @@
     <string name="drive_gforce">G-KRACHT</string>
     <string name="banner_reconnecting">Verbinding verbroken. Opnieuw verbinden…</string>
     <string name="banner_disconnect">Verbreken</string>
-    <string name="settings_presets_heading">Snelle profielen</string>
     <string name="preset_daily">Dagelijks</string>
     <string name="preset_daily_sub">Modern dashboard, Sport-stuur</string>
     <string name="preset_drift">Drift</string>
@@ -493,14 +488,19 @@
     <string name="walk_tilt">Rondkijken door te kantelen</string>
     <string name="walk_tilt_sub">Deze telefoon heeft geen gyroscoop. Kantel hem naar rechts of links en de camera draait, houd hem recht en hij stopt. Sleep om omhoog en omlaag te kijken.</string>
     <string name="walk_tilt_speed_sub">Hoe snel de camera draait als de telefoon gekanteld is</string>
-    <string name="guide_trouble_tilt">Hapert het stuur of reageert het laat als je de telefoon kantelt? Je telefoon heeft geen gyroscoop. Instellingen → Rijden → Leer mijn telefoon kennen past het in ongeveer 20 seconden aan je telefoon aan.</string>
+    <string name="guide_trouble_tilt">Hapert het stuur of reageert het laat als je de telefoon kantelt? Je telefoon heeft geen gyroscoop. Instellingen → Rijden → Type besturing → Leer mijn telefoon kennen past het in ongeveer 20 seconden aan je telefoon aan.</string>
     <string name="reset_all">Alle instellingen herstellen</string>
     <string name="reset_all_sub">De app wordt weer zoals bij de eerste start</string>
     <string name="reset_all_ask">Alle instellingen herstellen?</string>
     <string name="reset_all_text">Taal, thema, sturen, meters, knoppen en trillingen worden weer zoals in het begin. Ook de opgeslagen pc wordt verwijderd, je moet opnieuw verbinden. Dit kan niet ongedaan worden gemaakt.</string>
     <string name="reset_all_yes">Herstellen</string>
 
-    <string name="settings_sec_news">Updates en nieuws</string>
+    <string name="settings_sec_news">Nieuws</string>
+    <string name="settings_sec_keys">Toetsen</string>
+    <string name="keys_drive">Toetsen bij stuur en pedalen</string>
+    <string name="keys_on">%1$d van %2$d aan</string>
+    <string name="settings_pedals_shift">Pedalen en schakelen</string>
+    <string name="settings_fine_tuning">Fijnafstelling</string>
     <string name="update_ready">Nieuwe versie beschikbaar</string>
     <string name="update_versions">%1$s, jij hebt %2$s</string>
     <string name="update_download">Downloaden</string>

@@ -135,7 +135,6 @@
     <string name="theme_system">Systemowy</string>
     <string name="settings_guide_sub">Krok po kroku, z twoimi wartościami</string>
     <string name="settings_about_sub">Społecznościowa wersja aplikacji Remote Control od BeamNG. Niezwiązana z BeamNG GmbH.</string>
-    <string name="settings_haptics_when">Kiedy wibruje</string>
     <string name="haptic_gear">Zmiana biegu</string>
     <string name="haptic_gear_sub">Krótkie kliknięcie przy każdej zmianie</string>
     <string name="haptic_impact">Uderzenie</string>
@@ -151,7 +150,6 @@
     <string name="settings_heading">Ustawienia</string>
     <string name="settings_sec_driving">Jazda</string>
     <string name="settings_sec_dashboard">Wskaźniki</string>
-    <string name="settings_sec_feedback">Wibracje</string>
     <string name="settings_sec_general">Ogólne</string>
     <string name="control_gyro_sub">Przechylaj telefon jak kierownicę</string>
     <string name="control_slider_sub">Kręć kierownicą na ekranie palcem</string>
@@ -278,7 +276,6 @@
     <string name="mod_key_recover">Przywróć</string>
     <string name="mod_key_horn">Klakson</string>
     <string name="mod_key_handbrake">Ręczny</string>
-    <string name="settings_sec_mod">Mod</string>
     <string name="mod_status_title">Mod RemoteControlPro</string>
     <string name="mod_status_never">Jeszcze nie wykryto. Mod jest opcjonalny. Wszystko inne działa bez niego.</string>
     <string name="mod_status_seen">Ostatnie połączenie: %1$s, mod %2$s</string>
@@ -293,7 +290,6 @@
     <string name="mod_install_2">Przenieś plik zip, bez rozpakowywania, do folderu modów gry: AppData › Local › BeamNG › BeamNG.drive › current › mods</string>
     <string name="mod_install_3">Uruchom grę i dotknij Połącz w tej aplikacji. Etykieta MOD na ekranie jazdy oznacza, że połączenie jest aktywne.</string>
     <string name="mod_install_note">W grze nic nie jest podmieniane. Aby usunąć mod, usuń plik zip. Jeśli mod nie zostanie znaleziony, aplikacja łączy się zwykłą drogą.</string>
-    <string name="mod_keys_title">Przyciski na ekranie jazdy</string>
     <string name="mod_show_shift">Zmiana biegów</string>
     <string name="mod_show_shift_sub">− i + obok pedałów</string>
     <string name="mod_show_handbrake">Hamulec ręczny</string>
@@ -324,7 +320,7 @@
     <string name="mod_what_7">Kierownica z force feedback: puść ją, a auto samo nią kręci, jak w kierownicy do gier</string>
     <string name="mod_what_8">Przyciski kamery, automat/manual, reset, pauza, mapa i interakcja; rozglądanie przeciągnięciem po wskaźnikach</string>
     <string name="guide_mod_without_4">Gdy puścisz kierownicę na ekranie, jej powrót jest tylko oszacowaniem prawdziwych sił auta</string>
-    <string name="mod_vehicle_title">Przyciski pojazdu (druga strona)</string>
+    <string name="mod_vehicle_title">Przyciski pojazdu</string>
     <string name="mod_vehicle_note">Dostępne po dotknięciu ⋯ na końcu rzędu przycisków. Przycisk pojawia się tylko w autach, które mają dany układ. Wymaga moda 2.1 lub nowszego.</string>
     <string name="mod_show_drive_mode">Tryb jazdy / ESC</string>
     <string name="mod_show_drive_mode_sub">Przycisk ESC: następny tryb jazdy albo następny tryb ESC / kontroli trakcji</string>
@@ -338,7 +334,7 @@
     <string name="mod_show_low_range_sub">Przełącza skrzynię rozdzielczą między biegiem wysokim a niskim</string>
     <string name="mod_show_diff_lock">Blokada dyferencjału</string>
     <string name="mod_show_diff_lock_sub">Blokuje i odblokowuje dyferencjały</string>
-    <string name="mod_game_title">Przyciski gry (osobna strona)</string>
+    <string name="mod_game_title">Przyciski gry</string>
     <string name="mod_game_note">Dostępne pod przyciskiem ⋯ na końcu rzędu. Wymaga moda 2.2 lub nowszego.</string>
     <string name="mod_show_camera">Kamera</string>
     <string name="mod_show_camera_sub">Przełącza kamery auta</string>
@@ -437,7 +433,6 @@
     <string name="drive_gforce">SIŁA G</string>
     <string name="banner_reconnecting">Utracono połączenie. Ponowne łączenie…</string>
     <string name="banner_disconnect">Rozłącz</string>
-    <string name="settings_presets_heading">Szybkie profile</string>
     <string name="preset_daily">Na co dzień</string>
     <string name="preset_daily_sub">Nowoczesne wskaźniki, kierownica Sport</string>
     <string name="preset_drift">Drift</string>
@@ -494,14 +489,19 @@
     <string name="walk_tilt">Rozglądanie się przechylaniem</string>
     <string name="walk_tilt_sub">Ten telefon nie ma żyroskopu. Przechyl go w prawo lub w lewo, a kamera się obróci, wyprostuj, a stanie. Przeciągnij, by spojrzeć w górę lub w dół.</string>
     <string name="walk_tilt_speed_sub">Jak szybko obraca się kamera przy przechylonym telefonie</string>
-    <string name="guide_trouble_tilt">Kierownica szarpie albo reaguje późno przy przechylaniu telefonu? Twój telefon nie ma żyroskopu. Ustawienia → Jazda → Poznaj mój telefon dopasuje ją do telefonu w około 20 sekund.</string>
+    <string name="guide_trouble_tilt">Kierownica szarpie albo reaguje późno przy przechylaniu telefonu? Twój telefon nie ma żyroskopu. Ustawienia → Jazda → Rodzaj sterowania → Poznaj mój telefon dopasuje ją do telefonu w około 20 sekund.</string>
     <string name="reset_all">Zresetuj wszystkie ustawienia</string>
     <string name="reset_all_sub">Aplikacja wróci do stanu z pierwszego uruchomienia</string>
     <string name="reset_all_ask">Zresetować wszystkie ustawienia?</string>
     <string name="reset_all_text">Język, motyw, kierowanie, wskaźniki, przyciski i wibracje wrócą do stanu początkowego. Zapisany komputer też zostanie usunięty i trzeba będzie połączyć się ponownie. Tego nie można cofnąć.</string>
     <string name="reset_all_yes">Zresetuj</string>
 
-    <string name="settings_sec_news">Aktualizacje i nowości</string>
+    <string name="settings_sec_news">Nowości</string>
+    <string name="settings_sec_keys">Przyciski</string>
+    <string name="keys_drive">Przyciski kierownicy i pedałów</string>
+    <string name="keys_on">Włączone: %1$d z %2$d</string>
+    <string name="settings_pedals_shift">Pedały i biegi</string>
+    <string name="settings_fine_tuning">Dokładne ustawienia</string>
     <string name="update_ready">Dostępna nowa wersja</string>
     <string name="update_versions">%1$s, masz %2$s</string>
     <string name="update_download">Pobierz</string>

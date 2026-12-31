@@ -39,6 +39,9 @@ enum class GameIcon(private val path: String, private val mirrored: Boolean = fa
     UP("M5 15l7-7 7 7"),
     DOWN("M5 9l7 7 7-7"),
     NEWS("M12 4v10M7.5 10l4.5 4.5 4.5-4.5M4.5 19.5h15"),
+    KEYS("M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"),
+    CAR("M3 16v-4l2.5-5.5h13L21 12v4M3 16h18M3 12h18M6.5 16v2.5M17.5 16v2.5"),
+    LOOK("M2.5 12c5-8 14-8 19 0-5 8-14 8-19 0z" + circle(12f, 12f, 2.5f)),
     CLOSE("M6.5 6.5l11 11M17.5 6.5l-11 11"),
     PHOTO("M4 6h16v13H4zM4 16l5-5 4 4 3-3 4 4" + circle(15.5f, 9.5f, 1.2f));
 

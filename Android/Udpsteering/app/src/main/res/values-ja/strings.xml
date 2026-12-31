@@ -135,7 +135,6 @@
     <string name="theme_system">システム</string>
     <string name="settings_guide_sub">自分の値を見ながら順番に設定</string>
     <string name="settings_about_sub">BeamNGのRemote Controlアプリを基にしたコミュニティ版です。BeamNG GmbHとは関係ありません。</string>
-    <string name="settings_haptics_when">振動するタイミング</string>
     <string name="haptic_gear">シフトチェンジ</string>
     <string name="haptic_gear_sub">変速するたびに短く振動します</string>
     <string name="haptic_impact">衝突</string>
@@ -151,7 +150,6 @@
     <string name="settings_heading">設定</string>
     <string name="settings_sec_driving">運転</string>
     <string name="settings_sec_dashboard">メーター</string>
-    <string name="settings_sec_feedback">振動</string>
     <string name="settings_sec_general">全般</string>
     <string name="control_gyro_sub">スマホをハンドルのように傾けます</string>
     <string name="control_slider_sub">画面上のハンドルを指で回します</string>
@@ -278,7 +276,6 @@
     <string name="mod_key_recover">復帰</string>
     <string name="mod_key_horn">ホーン</string>
     <string name="mod_key_handbrake">サイド</string>
-    <string name="settings_sec_mod">MOD</string>
     <string name="mod_status_title">RemoteControlPro MOD</string>
     <string name="mod_status_never">まだ検出されていません。MODは任意です。なくても、ほかの機能はすべて使えます。</string>
     <string name="mod_status_seen">前回の接続：%1$s、MOD %2$s</string>
@@ -293,7 +290,6 @@
     <string name="mod_install_2">zipを解凍せずに、ゲームのmodsフォルダーへ移動します：AppData › Local › BeamNG › BeamNG.drive › current › mods</string>
     <string name="mod_install_3">ゲームを起動し、このアプリで接続をタップします。走行画面にMODと表示されれば、MODと接続できています。</string>
     <string name="mod_install_note">ゲームのファイルは何も書き換えません。MODを削除するには、zipを削除してください。MODが見つからない場合、アプリは通常の方法で接続します。</string>
-    <string name="mod_keys_title">走行画面のボタン</string>
     <string name="mod_show_shift">シフト操作</string>
     <string name="mod_show_shift_sub">ペダルの横の−と+</string>
     <string name="mod_show_handbrake">サイドブレーキ</string>
@@ -324,7 +320,7 @@
     <string name="mod_what_7">フォースフィードバック対応のハンドル：画面上のハンドルから指を離すと、ハンドルコントローラーのように車の動きで回ります</string>
     <string name="mod_what_8">カメラ、オートマ/マニュアル切り替え、リセット、ポーズ、マップ、インタラクトの各ボタンと、メーターのドラッグによる見回し</string>
     <string name="guide_mod_without_4">画面上のハンドルを離したときの戻り方は、車の実際の力を推定したものです</string>
-    <string name="mod_vehicle_title">車両ボタン（2ページ目）</string>
+    <string name="mod_vehicle_title">車両ボタン</string>
     <string name="mod_vehicle_note">ボタン列の端にある⋯をタップすると表示されます。各ボタンは、その装備がある車でのみ表示されます。MOD 2.1以降が必要です。</string>
     <string name="mod_show_drive_mode">ドライブモード / ESC</string>
     <string name="mod_show_drive_mode_sub">ESCボタン：次のドライブモード、または次のESC / トラクションコントロールモード</string>
@@ -338,7 +334,7 @@
     <string name="mod_show_low_range_sub">トランスファーをハイレンジとローレンジで切り替えます</string>
     <string name="mod_show_diff_lock">デフロック</string>
     <string name="mod_show_diff_lock_sub">デフのロックと解除を切り替えます</string>
-    <string name="mod_game_title">ゲームボタン（専用ページ）</string>
+    <string name="mod_game_title">ゲームボタン</string>
     <string name="mod_game_note">ボタン列の端にある⋯をタップすると表示されます。MOD 2.2以降が必要です。</string>
     <string name="mod_show_camera">カメラ</string>
     <string name="mod_show_camera_sub">車のカメラを順番に切り替えます</string>
@@ -436,7 +432,6 @@
     <string name="drive_gforce">Gフォース</string>
     <string name="banner_reconnecting">接続が切れました。再接続中…</string>
     <string name="banner_disconnect">切断</string>
-    <string name="settings_presets_heading">クイックプリセット</string>
     <string name="preset_daily">デイリー</string>
     <string name="preset_daily_sub">モダンメーター、スポーツハンドル</string>
     <string name="preset_drift">ドリフト</string>
@@ -493,14 +488,19 @@
     <string name="walk_tilt">傾けて見回す</string>
     <string name="walk_tilt_sub">このスマホにはジャイロがありません。右や左に傾けるとカメラが回り、水平に戻すと止まります。上下はドラッグで見ます。</string>
     <string name="walk_tilt_speed_sub">スマホを傾けている間にカメラが回る速さ</string>
-    <string name="guide_trouble_tilt">スマホを傾けるとハンドルがカクついたり遅れたりしますか？このスマホにはジャイロがありません。設定 → 運転 → スマホを調整する で、約20秒でスマホに合わせられます。</string>
+    <string name="guide_trouble_tilt">スマホを傾けるとハンドルがカクついたり遅れたりしますか？このスマホにはジャイロがありません。設定 → 運転 → 操作方法 → スマホを調整する で、約20秒でスマホに合わせられます。</string>
     <string name="reset_all">すべての設定をリセット</string>
     <string name="reset_all_sub">アプリが初めて開いたときの状態に戻ります</string>
     <string name="reset_all_ask">すべての設定をリセットしますか？</string>
     <string name="reset_all_text">言語、テーマ、ハンドル、メーター、キー、振動の設定が最初の状態に戻ります。保存したPCも削除されるので、もう一度接続が必要です。元に戻すことはできません。</string>
     <string name="reset_all_yes">リセット</string>
 
-    <string name="settings_sec_news">更新とお知らせ</string>
+    <string name="settings_sec_news">お知らせ</string>
+    <string name="settings_sec_keys">ボタン</string>
+    <string name="keys_drive">ハンドルとペダルのボタン</string>
+    <string name="keys_on">%2$d個中%1$d個オン</string>
+    <string name="settings_pedals_shift">ペダルとシフト</string>
+    <string name="settings_fine_tuning">細かい調整</string>
     <string name="update_ready">新しいバージョンがあります</string>
     <string name="update_versions">%1$s（お使いの版：%2$s）</string>
     <string name="update_download">ダウンロード</string>

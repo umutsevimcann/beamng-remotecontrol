@@ -43,8 +43,10 @@ class ResetSettingsTest {
             ThemeState.colorBlind = true
         }
         compose.onNodeWithText("General").performClick()
+        compose.onNodeWithText("Language").performClick()
         compose.onNodeWithText("Deutsch").performClick()
         compose.waitForIdle()
+        compose.onNodeWithText("Allgemein").performClick()
         compose.onNodeWithText("Alle Einstellungen zurücksetzen").performScrollTo().performClick()
     }
 
