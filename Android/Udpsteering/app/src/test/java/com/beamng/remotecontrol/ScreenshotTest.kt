@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.beamng.remotecontrol.ui.settings.WalkSection
+import com.beamng.remotecontrol.ui.settings.WheelTurnControls
 import org.robolectric.shadows.ShadowSensor
 import org.robolectric.Shadows.shadowOf
 import android.hardware.SensorManager
@@ -69,6 +70,9 @@ import com.beamng.remotecontrol.ui.drive.StartKey
 import com.beamng.remotecontrol.ui.drive.PedalStyle
 import com.beamng.remotecontrol.ui.drive.ShiftStyle
 import com.beamng.remotecontrol.ui.drive.WalkScreen
+import com.beamng.remotecontrol.ui.drive.MountedLook
+import com.beamng.remotecontrol.ui.drive.MountedScreen
+import com.beamng.remotecontrol.ui.drive.TurnFrame
 import com.beamng.remotecontrol.ui.drive.WheelStyle
 import com.beamng.remotecontrol.ui.menu.MainMenuScreen
 import com.beamng.remotecontrol.ui.menu.SearchUi
@@ -82,6 +86,7 @@ import com.beamng.remotecontrol.ui.settings.TiltWizard
 import com.beamng.remotecontrol.ui.theme.RemoteTheme
 import com.beamng.remotecontrol.ui.theme.ThemeMode
 import com.beamng.remotecontrol.ui.theme.ThemeState
+import com.beamng.remotecontrol.ui.theme.Graphite
 import com.beamng.remotecontrol.ui.theme.screenBackground
 import java.io.File
 import java.util.Locale
@@ -184,12 +189,12 @@ class ScreenshotTest {
         layout: DashLayout = DashLayout.MODERN, mod: ModControls? = this.mod, gForce: Boolean = false,
         control: Int = SettingsManager.CONTROL_SLIDER, split: Boolean = false, dashOnly: Boolean = false,
         wheel: WheelStyle = WheelStyle.SPORT, pedals: PedalStyle = PedalStyle.SPORT, shifter: ShiftStyle = ShiftStyle.LEVER,
-        mirrored: Boolean = false, damage: String? = null, open: Boolean = false, car: CarView? = null,
+        mirrored: Boolean = false, damage: String? = null, open: Boolean = false, car: CarView? = null, steer: Float = 0.2f,
     ) = DriveScreen(
         telemetry = telemetry.apply { this.damage = damage?.let { DamageReport.parse(it)!! }; this.car = car }, showDamage = true, damageOpen = open, metricUnits = true, controlType = control, dashboardOnly = dashOnly,
         perfTimerEnabled = false, showGForce = gForce, analogPedals = true, splitPedals = split, layout = layout,
         mirrored = mirrored, mod = mod, wheelLockDeg = 450f, wheelStyle = wheel, pedalStyle = pedals, shiftStyle = shifter, wheelScale = 1f, wheelRest = null,
-        wheelRestStrength = { 1f }, wheelGameAngle = { null }, onWheelHeld = {}, onLookDrag = null, steering = { 0.2f },
+        wheelRestStrength = { 1f }, wheelGameAngle = { null }, onWheelHeld = {}, onLookDrag = null, steering = { steer },
         onThrottle = {}, onBrake = {}, onSteerLeft = {}, onSteerRight = {}, onWheel = {}, onWheelRelease = {},
         onOpenSettings = {},
     )
@@ -299,6 +304,44 @@ class ScreenshotTest {
     @Test fun driveGForce() = shoot("drive-gforce") { Drive(DashLayout.RACE, gForce = true, wheel = WheelStyle.FORMULA) }
     @Test fun driveGameKeys() = shoot("drive-gamekeys") { Drive(mod = mod.copy(showLights = false, showDriveMode = false, show4wd = false, showLowRange = false, showDiffLock = false, showNitrous = false, showDoors = false)) }
     @Test fun driveTilt() = shoot("drive-tilt-split") { Drive(control = SettingsManager.CONTROL_GYROSCOPE, split = true) }
+    /** A phone fixed to a wheel: driving, at the rev limit, crooked before the first use, without keys. */
+    @Test fun mounted() {
+        val settings = SettingsManager.getInstance(ApplicationProvider.getApplicationContext<Context>())
+        settings.controlType = SettingsManager.CONTROL_GYROSCOPE
+        settings.isWheelTurns = true
+        settings.isWheelMounted = true
+        settings.wheelTurnDeg = 450
+        for (light in listOf(false, true)) {
+            fun screen(name: String, angle: Float, phone: Float = angle, set: Boolean = true, speed: Float = 26.7f, rpm: Float = 4600f, look: MountedLook = MountedLook()) = ui(light, "mount-$name") {
+                val state = remember {
+                    TelemetryUiState().apply {
+                        speedMs = speed
+                        this.rpm = rpm
+                        gear = if (speed > 0f) "4" else "N"
+                    }
+                }
+                MountedScreen({ angle }, { phone }, 450f, set, look, state, true, mod, {}, {})
+            }
+            screen("drive", 0f)
+            screen("limit", 80f, rpm = 6450f)
+            screen("plain", 180f, rpm = 6450f, look = MountedLook(false, false, false))
+            screen("first", 9f, set = false, speed = 0f, rpm = 800f)
+            ui(light, "mount-settings") { Column(Modifier.fillMaxSize().background(Graphite.Bg1).padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) { WheelTurnControls(settings, 2.3.dp) } }
+        }
+        settings.resetAll()
+    }
+
+    /** The simple screen of the wheel turns at a quarter, a half and one and a quarter turns. */
+    @Test fun wheelTurns() {
+        for ((name, angle) in listOf("straight" to 0f, "quarter" to 90f, "half" to 180f, "full" to 450f, "left" to -200f)) for (light in listOf(false, true)) {
+            ui(light, "turn-$name") {
+                TurnFrame({ angle }, 450f, telemetry, true, mod, PedalStyle.SPORT, true, false, {}, {}, {}) { _, _ ->
+                    Drive(control = SettingsManager.CONTROL_GYROSCOPE, split = true, steer = angle / 450f)
+                }
+            }
+        }
+    }
+
     @Test fun driveDashOnly() = shoot("drive-dash-only") { Drive(DashLayout.CLASSIC, dashOnly = true) }
     @Test fun driveCabin() = shoot("drive-cabin") { Drive(DashLayout.CABIN) }
     @Test fun driveCabinTilt() = shoot("drive-cabin-tilt") { Drive(DashLayout.CABIN, control = SettingsManager.CONTROL_GYROSCOPE, split = true, wheel = WheelStyle.CLASSIC) }

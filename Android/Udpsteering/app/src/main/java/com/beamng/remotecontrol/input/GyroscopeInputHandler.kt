@@ -10,6 +10,8 @@ import android.view.Surface
 import android.view.WindowManager
 
 import com.beamng.remotecontrol.settings.SettingsManager
+import kotlin.math.abs
+import kotlin.math.sign
 
 /**
  * Tilt-based steering using Android's fused rotation vector sensor.
@@ -36,6 +38,56 @@ class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEven
     private val recording = TiltRecording()
     private val speedLimit = SteeringSpeedLimit()
 
+    // Steering over whole turns; see [WheelTurns].
+    private val turns = WheelTurns()
+    private val turnFilter = OneEuroFilter()
+    private var countsTurns = false
+
+    /** The steering lock of the player's car in degrees, for the setting that follows it. */
+    @Volatile
+    var carLockDegrees = 0f
+
+    /** Phone angle for full lock when it is turned like a wheel. */
+    val turnLockDegrees: Float
+        get() = settings.wheelTurnDeg.toFloat().takeIf { it > 0f }
+            ?: carLockDegrees.takeIf { it.isFinite() && it > 0f }?.coerceIn(CAR_LOCK_MIN, CAR_LOCK_MAX)
+            ?: SettingsManager.DEFAULT_WHEEL_TURN_DEG.toFloat()
+
+    /** How far the phone is turned now, over whole turns; 0 when they are not counted. */
+    @Volatile
+    var turnedDegrees = 0f
+        private set
+
+    /** Which way up the phone itself is; differs from [turnedDegrees] if it is fixed crookedly. */
+    val phoneDegrees: Float get() = turnedDegrees + straightDegrees
+
+    @Volatile
+    private var straightDegrees = 0f
+
+    /** For a phone fixed to a wheel: this position is straight ahead from now on. Main thread. */
+    fun setStraight() {
+        turns.setStraight()
+        turnFilter.reset()
+        smoothedRoll = 0f
+        turnedDegrees = 0f
+        straightDegrees = turns.straight
+        settings.mountStraightDeg = halfTurn(turns.straight + screenTurn(lastRotation))
+    }
+
+    /** The screen may come up either way round; what is stored must mean the same position in both. */
+    private fun screenTurn(rotation: Int) = if (rotation == Surface.ROTATION_270 || rotation == Surface.ROTATION_180) 180f else 0f
+
+    private fun halfTurn(degrees: Float) = degrees - 360f * Math.round(degrees / 360f)
+
+    /** Main thread, like the sensor events. Only with the phone about level, or the car would swerve. */
+    fun centreTurns() {
+        if (abs(turns.degrees - 360f * Math.round(turns.degrees / 360f)) > CENTRE_WITHIN) return
+        turns.centre()
+        turnFilter.reset()
+        smoothedRoll = 0f
+        turnedDegrees = turns.degrees
+    }
+
     override fun getSteeringValue(): Float = currentSteering
 
     override fun start() {
@@ -43,6 +95,11 @@ class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEven
         accelTilt.reset()
         recording.clear()
         speedLimit.reset()
+        countsTurns = settings.isWheelTurns
+        if (countsTurns) lastRotation = -1
+        turns.reset()
+        turnFilter.reset()
+        turnedDegrees = 0f
         accelTilt.gapDegrees = settings.tiltSensorGap
         currentSteering = 0f
 
@@ -75,6 +132,10 @@ class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEven
             lastRotation = rotation
             smoothedRoll = 0f
             accelTilt.reset()
+            turns.reset()
+            turnFilter.reset()
+            turns.straight = if (settings.isWheelMounted && settings.isMountStraightSet) halfTurn(settings.mountStraightDeg + screenTurn(rotation)) else 0f
+            straightDegrees = turns.straight
         }
 
         // "Up" (opposite of gravity) in device coordinates. Both sensor paths
@@ -95,6 +156,11 @@ class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEven
             upY = rotationMatrix[7]
             upZ = rotationMatrix[8]
         } else {
+            return
+        }
+
+        if (countsTurns) {
+            steerByTurns(rotation, upX, upY, upZ, event.timestamp)
             return
         }
 
@@ -135,6 +201,28 @@ class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEven
         currentSteering = limited((smoothedRoll / lockAngle).coerceIn(-1f, 1f), event.timestamp)
     }
 
+    private fun steerByTurns(rotation: Int, upX: Float, upY: Float, upZ: Float, timestampNanos: Long) {
+        val lock = turnLockDegrees
+        val before = turns.degrees
+        val angle = turns.follow(rotation, upX, upY, upZ, lock)
+        // A whole turn was forgotten at the end of the wheel: the filters must not follow that step.
+        if (abs(angle - before) > 180f) {
+            smoothedRoll = angle
+            turnFilter.reset()
+        }
+        val quickness = (1f - settings.steeringSmoothing).coerceIn(0.1f, 1f)
+        smoothedRoll = if (useAccelerometerFallback) {
+            turnFilter.quickness = quickness * 2f
+            turnFilter.filter(angle, timestampNanos)
+        } else {
+            smoothedRoll * (1f - quickness) + angle * quickness
+        }
+        turnedDegrees = smoothedRoll
+        val beyond = (abs(smoothedRoll) - settings.deadZone).coerceAtLeast(0f)
+        val span = (lock - settings.deadZone).coerceAtLeast(1f)
+        currentSteering = limited(sign(smoothedRoll) * (beyond / span).coerceAtMost(1f), timestampNanos)
+    }
+
     private fun limited(steering: Float, timestampNanos: Long): Float =
         speedLimit.follow(steering, timestampNanos, if (settings.isSteeringSpeedLimited) settings.fullLockSeconds else 0f)
 
@@ -144,6 +232,12 @@ class GyroscopeInputHandler(context: Context) : SteeringInputHandler, SensorEven
     private companion object {
         /** 20 s at 100 Hz: less says little about how the phone is held. */
         const val DRIVE_SAMPLES = 2000
+
+        /** What a car may report as its steering lock. */
+        const val CAR_LOCK_MIN = 90f
+        const val CAR_LOCK_MAX = 1080f
+
+        const val CENTRE_WITHIN = 25f
     }
 }
 

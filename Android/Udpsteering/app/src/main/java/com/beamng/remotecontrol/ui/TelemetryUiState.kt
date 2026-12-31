@@ -52,6 +52,9 @@ class TelemetryUiState {
     var engine by mutableStateOf(ModProtocol.EngineState.NONE)
     var isElectric by mutableStateOf(false)
 
+    /** Nothing left to shift up to (mod 2.8+). */
+    var inTopGear by mutableStateOf(false)
+
     // The player's own car from above (mod 2.6+, Drift dashboard and damage screen); null = the drawn car.
     var car by mutableStateOf<CarView?>(null)
     var carLive by mutableStateOf<CarLive?>(null)

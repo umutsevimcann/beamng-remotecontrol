@@ -43,6 +43,45 @@ class SettingsManager private constructor(context: Context) {
             .let { if (it.isFinite()) it.coerceIn(FULL_LOCK_SECONDS_MIN, FULL_LOCK_SECONDS_MAX) else DEFAULT_FULL_LOCK_SECONDS }
         set(v) = prefs.edit().putFloat(KEY_FULL_LOCK_SECONDS, v.coerceIn(FULL_LOCK_SECONDS_MIN, FULL_LOCK_SECONDS_MAX)).apply()
 
+    /** Tilt steering turns the phone like a real wheel, more than once around if needed. */
+    var isWheelTurns: Boolean
+        get() = prefs.getBoolean(KEY_WHEEL_TURNS, false)
+        set(on) = prefs.edit().putBoolean(KEY_WHEEL_TURNS, on).apply()
+
+    /** Degrees from centre to full lock with [isWheelTurns], one of [WHEEL_TURN_CHOICES]; 0 = what the car has. */
+    var wheelTurnDeg: Int
+        get() = prefs.getInt(KEY_WHEEL_TURN_DEG, DEFAULT_WHEEL_TURN_DEG).takeIf { it in WHEEL_TURN_CHOICES } ?: DEFAULT_WHEEL_TURN_DEG
+        set(degrees) = prefs.edit().putInt(KEY_WHEEL_TURN_DEG, degrees).apply()
+
+    /** With [isWheelTurns]: the phone is fixed to a wheel, so its screen has no pedals. */
+    var isWheelMounted: Boolean
+        get() = prefs.getBoolean(KEY_WHEEL_MOUNTED, false)
+        set(on) = prefs.edit().putBoolean(KEY_WHEEL_MOUNTED, on).apply()
+
+    /** Where the fixed phone stands when the wheel is straight. */
+    val isMountStraightSet: Boolean get() = prefs.contains(KEY_MOUNT_STRAIGHT)
+    var mountStraightDeg: Float
+        get() = prefs.getFloat(KEY_MOUNT_STRAIGHT, 0f).let { if (it.isFinite()) it.coerceIn(-180f, 180f) else 0f }
+        set(degrees) = prefs.edit().putFloat(KEY_MOUNT_STRAIGHT, degrees).apply()
+
+    var isMountHorn: Boolean
+        get() = prefs.getBoolean(KEY_MOUNT_HORN, true)
+        set(on) = prefs.edit().putBoolean(KEY_MOUNT_HORN, on).apply()
+    var isMountHandbrake: Boolean
+        get() = prefs.getBoolean(KEY_MOUNT_HANDBRAKE, true)
+        set(on) = prefs.edit().putBoolean(KEY_MOUNT_HANDBRAKE, on).apply()
+    var isMountShift: Boolean
+        get() = prefs.getBoolean(KEY_MOUNT_SHIFT, true)
+        set(on) = prefs.edit().putBoolean(KEY_MOUNT_SHIFT, on).apply()
+
+    /** The sides of the fixed phone light up from [mountLightPercent] of the rev limit. */
+    var isMountLight: Boolean
+        get() = prefs.getBoolean(KEY_MOUNT_LIGHT, true)
+        set(on) = prefs.edit().putBoolean(KEY_MOUNT_LIGHT, on).apply()
+    var mountLightPercent: Int
+        get() = prefs.getInt(KEY_MOUNT_LIGHT_PERCENT, 95).coerceIn(MOUNT_LIGHT_MIN, MOUNT_LIGHT_MAX)
+        set(percent) = prefs.edit().putInt(KEY_MOUNT_LIGHT_PERCENT, percent.coerceIn(MOUNT_LIGHT_MIN, MOUNT_LIGHT_MAX)).apply()
+
     // ==================== UNITS ====================
 
     fun useMetricUnits(): Boolean = prefs.getBoolean(KEY_USE_METRIC, DEFAULT_USE_METRIC)
@@ -485,6 +524,15 @@ class SettingsManager private constructor(context: Context) {
         const val KEY_STEERING_LOCK = "steering_lock_deg"
         const val KEY_STEERING_SPEED_LIMIT = "steering_speed_limit"
         const val KEY_FULL_LOCK_SECONDS = "full_lock_seconds"
+        const val KEY_WHEEL_TURNS = "wheel_turns"
+        const val KEY_WHEEL_TURN_DEG = "wheel_turn_deg"
+        const val KEY_WHEEL_MOUNTED = "wheel_mounted"
+        const val KEY_MOUNT_STRAIGHT = "mount_straight_deg"
+        const val KEY_MOUNT_HORN = "mount_horn"
+        const val KEY_MOUNT_HANDBRAKE = "mount_handbrake"
+        const val KEY_MOUNT_SHIFT = "mount_shift"
+        const val KEY_MOUNT_LIGHT = "mount_light"
+        const val KEY_MOUNT_LIGHT_PERCENT = "mount_light_percent"
         const val KEY_USE_METRIC = "use_metric"
         const val KEY_HAPTIC_ENABLED = "haptic_enabled"
         const val KEY_HAPTIC_GEAR = "haptic_gear"
@@ -602,6 +650,10 @@ class SettingsManager private constructor(context: Context) {
         // Defaults
         private const val DEFAULT_CONTROL_TYPE = CONTROL_GYROSCOPE
         private const val DEFAULT_STEERING_LOCK = 70f
+        val WHEEL_TURN_CHOICES = listOf(180, 360, 450, 0)
+        const val DEFAULT_WHEEL_TURN_DEG = 360
+        const val MOUNT_LIGHT_MIN = 70
+        const val MOUNT_LIGHT_MAX = 98
         const val FULL_LOCK_SECONDS_MIN = 0.3f
         const val FULL_LOCK_SECONDS_MAX = 3f
         private const val DEFAULT_FULL_LOCK_SECONDS = 0.8f

@@ -24,7 +24,8 @@ import java.nio.ByteOrder
  *   mod   -> phone "RCPV|<maxRpm>|<steeringLockDeg>|<vehicle>[|<features>]"
  *                    features (mod 2.1+): 1 drive modes/ESC, 2 4WD, 4 nitrous,
  *                    8 (mod 2.6+) cruise control is holding a speed right now,
- *                    16 * [EngineState] and 128 for an electric car (mod 2.7+)
+ *                    16 * [EngineState] and 128 for an electric car (mod 2.7+),
+ *                    256 in the highest gear (mod 2.8+)
  *   mod   -> phone "RCPS|<angle>"                          released wheel, ~60 Hz (mod 2.2+; 30 Hz before 2.6)
  *   mod   -> phone "RCPW|<0|1>"                            the player is on foot (mod 2.3+)
  *                    angle -1..1: where the game's force feedback has turned the
@@ -106,6 +107,7 @@ object ModProtocol {
     private const val ENGINE_SHIFT = 4
     private const val ENGINE_MASK = 7
     private const val STATE_ELECTRIC = 128
+    private const val STATE_TOP_GEAR = 256
 
     /** What the car's engine is doing, numbered as in the mod's vehicle/extensions/remotecontrolpro/engine.lua. */
     enum class EngineState {
@@ -163,6 +165,8 @@ object ModProtocol {
             get() = EngineState.entries.getOrElse(((features ?: 0) shr ENGINE_SHIFT) and ENGINE_MASK) { EngineState.NONE }
 
         val isElectric: Boolean get() = features != null && features and STATE_ELECTRIC != 0
+
+        val inTopGear: Boolean get() = features != null && features and STATE_TOP_GEAR != 0
     }
 
     const val WHEEL_RETURN_MIN = 20

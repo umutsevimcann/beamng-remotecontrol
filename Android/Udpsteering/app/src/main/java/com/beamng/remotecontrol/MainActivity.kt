@@ -2,6 +2,7 @@ package com.beamng.remotecontrol
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -37,6 +38,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 import com.beamng.remotecontrol.input.ButtonInputHandler
+import com.beamng.remotecontrol.input.GyroscopeInputHandler
 import com.beamng.remotecontrol.input.InputHandlerFactory
 import com.beamng.remotecontrol.input.SliderInputHandler
 import com.beamng.remotecontrol.input.SteeringInputHandler
@@ -79,6 +81,9 @@ import com.beamng.remotecontrol.ui.drive.WheelStyle
 import com.beamng.remotecontrol.ui.GuideChapter
 import com.beamng.remotecontrol.ui.drive.DriveScreen
 import com.beamng.remotecontrol.ui.drive.ModControls
+import com.beamng.remotecontrol.ui.drive.MountedLook
+import com.beamng.remotecontrol.ui.drive.MountedScreen
+import com.beamng.remotecontrol.ui.drive.TurnFrame
 import com.beamng.remotecontrol.ui.drive.WHEEL_LOCK_DEG
 import com.beamng.remotecontrol.ui.TelemetryUiState
 import com.beamng.remotecontrol.ui.theme.RemoteTheme
@@ -146,6 +151,16 @@ class MainActivity : AppCompatActivity() {
     private var modFeatures by mutableStateOf<Int?>(null)
     private var handbrakeOn by mutableStateOf(false)
     private var wheelLockDeg by mutableFloatStateOf(WHEEL_LOCK_DEG)
+
+    /** The phone is turned like a real wheel, over whole turns, and this is its full lock. */
+    private var wheelTurns by mutableStateOf(false)
+    /** Non-null: the phone is fixed to a wheel and shows [MountedScreen]. */
+    private var mountedLook by mutableStateOf<MountedLook?>(null)
+    private var straightSet by mutableStateOf(false)
+    private var turnLockDeg by mutableFloatStateOf(WHEEL_LOCK_DEG)
+
+    // sensorLandscape would turn the picture round at half a turn of the wheel.
+    private val holdScreen = Runnable { requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED }
     private var wheelSelfAlign by mutableStateOf(true)
     private var wheelStyle by mutableStateOf(WheelStyle.SPORT)
     private var pedalStyle by mutableStateOf(PedalStyle.SPORT)
@@ -352,7 +367,69 @@ class MainActivity : AppCompatActivity() {
                         },
                     )
                 } else {
-                DriveScreen(
+                val modControls = if (modLinked) {
+                    ModControls(
+                        showShift = modShowShift, showHandbrake = modShowHandbrake,
+                        showHorn = modShowHorn && hornPlace != SettingsManager.HORN_HUB, showLights = modShowLights,
+                        showDriveMode = modShowDriveMode && modHasVehicleKeys,
+                        show4wd = modShow4wd && modHasVehicleKeys,
+                        showNitrous = modShowNitrous && modHasVehicleKeys,
+                        showDoors = modShowDoors && modHasVehicleKeys,
+                        showLowRange = modShowLowRange && modHasVehicleKeys,
+                        showDiffLock = modShowDiffLock && modHasVehicleKeys,
+                        showCamera = modShowCamera && modHasGameKeys,
+                        showGearbox = modShowGearbox && modHasGameKeys,
+                        // Reset has been in the mod's inputmap since 2.0.
+                        showReset = modShowReset,
+                        showPause = modShowPause && modHasGameKeys,
+                        showMap = modShowMap && modHasMapKey,
+                        // Walking mode came in the same mod release as the map key.
+                        showWalk = modShowWalk && modHasMapKey,
+                        showInteract = modShowInteract && modHasMapKey,
+                        showMenu = modShowMenu && modHasMenuKeys,
+                        showSlowMo = modShowSlowMo && modHasExtraKeys,
+                        showCruise = modShowCruise && modHasExtraKeys,
+                        showStart = modShowStart && modHasStartKey,
+                        showClutch = modShowClutch,
+                        gameKeyOrder = arrangement.gameOrder,
+                        slots = arrangement.slots,
+                        onMenuPad = { openMenuPad() },
+                        handbrakeHold = handbrakeHold,
+                        hornOnHub = modShowHorn && hornPlace != SettingsManager.HORN_KEY,
+                        features = modFeatures,
+                        handbrakeOn = handbrakeOn,
+                        onButton = { bit, pressed ->
+                            modButtons = if (pressed) modButtons or bit else modButtons and bit.inv()
+                        },
+                        onHandbrake = { on ->
+                            handbrakeOn = on
+                            handbrakeValue = if (on) 1f else 0f
+                        },
+                        onClutch = { value -> clutchValue = value },
+                        onEngine = { command -> tapButton(command.bit) },
+                    )
+                } else {
+                    null
+                }
+                val mounted = mountedLook
+                if (wheelTurns && mounted != null) MountedScreen(
+                    turned = { (steeringInputHandler as? GyroscopeInputHandler)?.turnedDegrees ?: 0f },
+                    phone = { (steeringInputHandler as? GyroscopeInputHandler)?.phoneDegrees ?: 0f },
+                    lockDegrees = turnLockDeg, straightSet = straightSet, look = mounted,
+                    telemetry = telemetry, metricUnits = metricUnits, mod = modControls,
+                    onStraight = {
+                        (steeringInputHandler as? GyroscopeInputHandler)?.setStraight()
+                        straightSet = true
+                    },
+                    onOpenSettings = { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) },
+                ) else TurnFrame(
+                    angle = if (wheelTurns) ({ (steeringInputHandler as? GyroscopeInputHandler)?.turnedDegrees ?: 0f }) else null,
+                    lockDegrees = turnLockDeg, telemetry = telemetry, metricUnits = metricUnits, mod = modControls,
+                    pedalStyle = pedalStyle, analogPedals = analogPedals, mirrored = mirrored,
+                    onCentre = { (steeringInputHandler as? GyroscopeInputHandler)?.centreTurns() },
+                    onThrottle = { value -> thrpushed = value },
+                    onBrake = { value -> brpushed = value },
+                ) { onThrottle, onBrake -> DriveScreen(
                     telemetry = telemetry,
                     metricUnits = metricUnits,
                     controlType = controlType,
@@ -363,50 +440,7 @@ class MainActivity : AppCompatActivity() {
                     splitPedals = splitPedals,
                     layout = dashLayout,
                     mirrored = mirrored,
-                    mod = if (modLinked) {
-                        ModControls(
-                            showShift = modShowShift, showHandbrake = modShowHandbrake,
-                            showHorn = modShowHorn && hornPlace != SettingsManager.HORN_HUB, showLights = modShowLights,
-                            showDriveMode = modShowDriveMode && modHasVehicleKeys,
-                            show4wd = modShow4wd && modHasVehicleKeys,
-                            showNitrous = modShowNitrous && modHasVehicleKeys,
-                            showDoors = modShowDoors && modHasVehicleKeys,
-                            showLowRange = modShowLowRange && modHasVehicleKeys,
-                            showDiffLock = modShowDiffLock && modHasVehicleKeys,
-                            showCamera = modShowCamera && modHasGameKeys,
-                            showGearbox = modShowGearbox && modHasGameKeys,
-                            // Reset has been in the mod's inputmap since 2.0.
-                            showReset = modShowReset,
-                            showPause = modShowPause && modHasGameKeys,
-                            showMap = modShowMap && modHasMapKey,
-                            // Walking mode came in the same mod release as the map key.
-                            showWalk = modShowWalk && modHasMapKey,
-                            showInteract = modShowInteract && modHasMapKey,
-                            showMenu = modShowMenu && modHasMenuKeys,
-                            showSlowMo = modShowSlowMo && modHasExtraKeys,
-                            showCruise = modShowCruise && modHasExtraKeys,
-                            showStart = modShowStart && modHasStartKey,
-                            showClutch = modShowClutch,
-                            gameKeyOrder = arrangement.gameOrder,
-                            slots = arrangement.slots,
-                            onMenuPad = { openMenuPad() },
-                            handbrakeHold = handbrakeHold,
-                            hornOnHub = modShowHorn && hornPlace != SettingsManager.HORN_KEY,
-                            features = modFeatures,
-                            handbrakeOn = handbrakeOn,
-                            onButton = { bit, pressed ->
-                                modButtons = if (pressed) modButtons or bit else modButtons and bit.inv()
-                            },
-                            onHandbrake = { on ->
-                                handbrakeOn = on
-                                handbrakeValue = if (on) 1f else 0f
-                            },
-                            onClutch = { value -> clutchValue = value },
-                            onEngine = { command -> tapButton(command.bit) },
-                        )
-                    } else {
-                        null
-                    },
+                    mod = modControls,
                     wheelLockDeg = wheelLockDeg,
                     wheelStyle = wheelStyle,
                     pedalStyle = pedalStyle,
@@ -437,8 +471,8 @@ class MainActivity : AppCompatActivity() {
                         // An angle from before this grab says nothing about the next release.
                         gameWheelAngleMs = 0L
                     },
-                    onThrottle = { value -> thrpushed = value },
-                    onBrake = { value -> brpushed = value },
+                    onThrottle = onThrottle,
+                    onBrake = onBrake,
                     onSteerLeft = { pressed ->
                         (steeringInputHandler as? ButtonInputHandler)?.pressLeft(pressed)
                     },
@@ -467,7 +501,7 @@ class MainActivity : AppCompatActivity() {
                     onOpenGuide = {
                         startActivity(Intent(this@MainActivity, SetupGuideActivity::class.java).putExtra(SetupGuideActivity.EXTRA_CHAPTER, GuideChapter.DASHBOARD.name))
                     },
-                )
+                ) }
                 }
                 // Split screen (mod 2.5): which player this phone is, in the game's colour.
                 playerTag?.let { PlayerTagOverlay(it) }
@@ -573,13 +607,27 @@ class MainActivity : AppCompatActivity() {
         }
         handbrakeHold = hold
         // A key hidden in settings must not stay applied with no way to release it.
-        if (!modShowHandbrake) {
+        if (!modShowHandbrake && !(settingsManager.isWheelTurns && settingsManager.isWheelMounted)) {
             handbrakeOn = false
             handbrakeValue = 0f
         }
 
         setupInputHandler()
+        wheelTurns = settingsManager.isWheelTurns && steeringInputHandler is GyroscopeInputHandler
+        mountedLook = if (!settingsManager.isWheelMounted) null else MountedLook(
+            settingsManager.isMountHorn, settingsManager.isMountHandbrake, settingsManager.isMountShift,
+            if (settingsManager.isMountLight) settingsManager.mountLightPercent / 100f else 0f,
+        )
+        straightSet = settingsManager.isMountStraightSet
+        // The handbrake key may be on another screen now, or on none.
+        if (wheelTurns && mountedLook?.handbrake == false) {
+            handbrakeOn = false
+            handbrakeValue = 0f
+        }
+        followCarLock()
         steeringInputHandler?.start()
+        // Not at once: the screen may still be turning to the way the phone is held.
+        if (wheelTurns) window.decorView.postDelayed(holdScreen, HOLD_SCREEN_AFTER_MS)
 
         startUdpTasks()
     }
@@ -596,6 +644,8 @@ class MainActivity : AppCompatActivity() {
         stopUdpTasks()
         steeringInputHandler?.stop()
         setGyroAim(false)
+        window.decorView.removeCallbacks(holdScreen)
+        if (wheelTurns) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
     }
 
     override fun onDestroy() {
@@ -1099,6 +1149,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun followCarLock() {
+        val handler = steeringInputHandler as? GyroscopeInputHandler ?: return
+        handler.carLockDegrees = wheelLockDeg
+        turnLockDeg = handler.turnLockDegrees
+    }
+
     /** UI thread: the car the player sits in told us its rev limit and steering lock. */
     private fun onVehicleInfo(info: ModProtocol.VehicleInfo) {
         if (isFinishing || isDestroyed) return
@@ -1106,10 +1162,12 @@ class MainActivity : AppCompatActivity() {
             RpmScale(max = ceil(limit * 1.08f / 500f) * 500f, redline = limit)
         }
         wheelLockDeg = info.steeringLockDeg ?: WHEEL_LOCK_DEG
+        followCarLock()
         modFeatures = info.features
         telemetry.cruiseOn = info.cruiseOn
         telemetry.engine = info.engine
         telemetry.isElectric = info.isElectric
+        telemetry.inTopGear = info.inTopGear
     }
 
     /**
@@ -1301,6 +1359,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "BeamNG"
+        private const val HOLD_SCREEN_AFTER_MS = 700L
         private const val STATE_HANDBRAKE_ON = "handbrake_on"
         private const val HEARTBEAT_EVERY_TICKS = 300 // ~3s at the 10ms send rate
         private const val SEND_RETRY_DELAY_MS = 250L

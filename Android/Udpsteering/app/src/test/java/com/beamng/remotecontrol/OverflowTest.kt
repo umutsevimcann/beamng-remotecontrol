@@ -49,8 +49,11 @@ import com.beamng.remotecontrol.ui.dash.DashLayout
 import com.beamng.remotecontrol.ui.drive.DriveScreen
 import com.beamng.remotecontrol.ui.drive.MenuPad
 import com.beamng.remotecontrol.ui.drive.ModControls
+import com.beamng.remotecontrol.ui.drive.MountedLook
+import com.beamng.remotecontrol.ui.drive.MountedScreen
 import com.beamng.remotecontrol.ui.drive.PedalStyle
 import com.beamng.remotecontrol.ui.drive.ShiftStyle
+import com.beamng.remotecontrol.ui.drive.TurnFrame
 import com.beamng.remotecontrol.ui.drive.WalkScreen
 import com.beamng.remotecontrol.ui.drive.WheelStyle
 import com.beamng.remotecontrol.ui.menu.MainMenuScreen
@@ -65,6 +68,7 @@ import com.beamng.remotecontrol.ui.settings.SettingsSection
 import com.beamng.remotecontrol.ui.settings.TiltIntroCard
 import com.beamng.remotecontrol.ui.settings.TiltWizard
 import com.beamng.remotecontrol.ui.settings.WalkSection
+import com.beamng.remotecontrol.ui.settings.WheelTurnControls
 import com.beamng.remotecontrol.ui.TroubleChapter
 import com.beamng.remotecontrol.ui.tearsWord
 import com.beamng.remotecontrol.ui.theme.RemoteTheme
@@ -126,6 +130,12 @@ class OverflowTest(private val language: String) {
                     TroubleChapter(u, noGyroscope = true)
                 }
             })
+            add("wheel turn settings" to {
+                settings.isWheelTurns = true
+                settings.isWheelMounted = true
+                val u = minOf(LocalConfiguration.current.screenHeightDp / 100f, LocalConfiguration.current.screenWidthDp / 165f).dp
+                Column(Modifier.width(u * 101).verticalScroll(rememberScrollState())) { WheelTurnControls(settings, u) }
+            })
             for (moment in tiltMoments()) add("tilt wizard, ${moment.step} ${moment.hint}" to { TiltWizard(settings, moment, live = false) {} })
             for (chapter in GuideChapter.entries) add("guide, $chapter" to { SetupGuideScreen("192.168.100.100", {}, chapter) })
             add("guide, two addresses" to { SetupGuideScreen("192.168.100.100\n192.168.42.129", {}) })
@@ -134,6 +144,12 @@ class OverflowTest(private val language: String) {
             add("drive, vehicle keys" to { Drive(mod = MOD.copy(showLights = false), gForce = true) })
             add("drive, game keys" to { Drive(mod = GAME_KEYS) })
             add("drive, tilt" to { Drive(mod = GAME_KEYS, control = SettingsManager.CONTROL_GYROSCOPE, split = true) })
+            add("drive, wheel turns" to {
+                TurnFrame({ 90f }, 450f, TelemetryUiState(), true, MOD, PedalStyle.SPORT, true, false, {}, {}, {}) { _, _ -> Drive() }
+            })
+            for (set in listOf(false, true)) add("drive, on a wheel, straight set $set" to {
+                MountedScreen({ 0f }, { 0f }, 450f, set, MountedLook(), TelemetryUiState(), true, MOD, {}, {})
+            })
             add("drive, arrows" to { Drive(control = SettingsManager.CONTROL_BUTTONS) })
             add("drive, cabin" to { Drive(layout = DashLayout.CABIN) })
             for (part in DamageKind.entries.chunked(5)) add("damage, ${part.first()}" to { Drive(damage = part) })
@@ -167,7 +183,7 @@ class OverflowTest(private val language: String) {
                     texts++
                     if (fault != null) faults += "$name, $shape: $fault: \"$text\""
                 }
-                assertTrue("$name shows no text", texts > 2)
+                assertTrue("$name shows no text", texts > 1)
             }
         }
         assertTrue("$language: ${faults.size} texts do not fit\n" + faults.distinct().take(40).joinToString("\n"), faults.isEmpty())

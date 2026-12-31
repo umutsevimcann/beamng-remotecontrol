@@ -126,6 +126,33 @@ private fun DrivingSection(settings: SettingsManager, u: Dp, noGyroscope: Boolea
     key(presetTick, visit) { DrivingControls(settings, u, noGyroscope, onArrange, onLearn) }
 }
 
+/** What belongs to turning the phone like a wheel; every part of the mounted screen has its own switch. */
+@Composable
+internal fun WheelTurnControls(settings: SettingsManager, u: Dp) {
+    SettingOptions(
+        R.string.settings_turn_lock, R.string.settings_turn_lock_sub,
+        listOf(R.string.turn_half, R.string.turn_one, R.string.turn_one_quarter, R.string.turn_car),
+        SettingsManager.WHEEL_TURN_CHOICES.indexOf(settings.wheelTurnDeg), u,
+    ) { settings.wheelTurnDeg = SettingsManager.WHEEL_TURN_CHOICES[it] }
+    var mounted by remember { mutableStateOf(settings.isWheelMounted) }
+    SettingOptions(
+        R.string.settings_mount, R.string.settings_mount_sub, listOf(R.string.mount_hands, R.string.mount_wheel), if (mounted) 1 else 0, u,
+    ) {
+        mounted = it == 1
+        settings.isWheelMounted = mounted
+    }
+    if (!mounted) return
+    settingToggle(R.string.settings_mount_horn, R.string.settings_mount_key_sub, settings::isMountHorn, u)
+    settingToggle(R.string.settings_mount_handbrake, R.string.settings_mount_key_sub, settings::isMountHandbrake, u)
+    settingToggle(R.string.settings_mount_shift, R.string.settings_mount_key_sub, settings::isMountShift, u)
+    if (settingToggle(R.string.settings_mount_light, R.string.settings_mount_light_sub, settings::isMountLight, u)) {
+        SettingSlider(
+            R.string.settings_mount_light_from, R.string.settings_mount_light_from_sub, settings.mountLightPercent.toFloat(),
+            SettingsManager.MOUNT_LIGHT_MIN.toFloat()..SettingsManager.MOUNT_LIGHT_MAX.toFloat(), u, { percent(it) },
+        ) { settings.mountLightPercent = it.roundToInt() }
+    }
+}
+
 @Composable
 internal fun DrivingControls(settings: SettingsManager, u: Dp, noGyroscope: Boolean = false, onArrange: () -> Unit = {}, onLearn: () -> Unit = {}) {
     var controlType by remember { mutableIntStateOf(settings.controlType) }
@@ -157,7 +184,8 @@ internal fun DrivingControls(settings: SettingsManager, u: Dp, noGyroscope: Bool
             }
             key(autoTick) { settingToggle(R.string.tilt_auto, R.string.tilt_auto_sub, settings::isTiltAutoLearn, u) }
         }
-        SettingSlider(
+        if (settingToggle(R.string.settings_wheel_turns, R.string.settings_wheel_turns_sub, settings::isWheelTurns, u)) WheelTurnControls(settings, u)
+        else SettingSlider(
             R.string.settings_lock_angle, R.string.settings_lock_angle_sub, settings.steeringLockDeg, 30f..120f, u, { "${it.roundToInt()}°" },
         ) { settings.steeringLockDeg = it }
         if (settingToggle(R.string.settings_speed_limit, R.string.settings_speed_limit_sub, settings::isSteeringSpeedLimited, u)) {

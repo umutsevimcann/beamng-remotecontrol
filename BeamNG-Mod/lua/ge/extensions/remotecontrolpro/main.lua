@@ -45,7 +45,8 @@
 --                    older apps ignore the extra field), 8 cruise control is holding a
 --                    speed right now (2.6), then the engine for the start/stop button (2.7):
 --                    16 * state (0 none, 1 off, 2 ignition on, 3 cranking, 4 running, 5 stalled,
---                    6 broken) + 128 for an electric car. Also sent at once when it changes.
+--                    6 broken) + 128 for an electric car, + 256 in the highest gear (2.8). Also sent
+--                    at once when it changes.
 --   mod   -> phone "RCPS|<angle>"   ~60 Hz while the phone's wheel is free (mod 2.2)
 --                    Control buttons bit 31 = "nobody holds the on-screen wheel". The
 --                    mod then lets the game's own force feedback turn the wheel, as it
@@ -81,7 +82,7 @@
 local M = {}
 
 local logTag = 'remotecontrolpro'
-local MOD_VERSION = '2.7.0'
+local MOD_VERSION = '2.8.0'
 local PROTOCOL = 1
 local PORT = 4450
 local DEVICE_TYPE = 'bngremotectrlprov2' -- must match the inputmap file name
@@ -797,7 +798,8 @@ local function onDamage(vehId, report)
   tellPhonesIn(vehId, vehicleDamage[vehId])
 end
 
--- The engine of a car fired up, stalled, broke or was switched off.
+-- The engine of a car fired up, stalled, broke or was switched off, or the car went into
+-- or out of its highest gear.
 local function onEngineState(vehId)
   local vehicle = getObjectByID(vehId)
   if vehicle then vehicle:queueLuaCommand(VEHICLE_QUERY) end

@@ -145,6 +145,8 @@ class ModProtocolTest {
         val v = ModProtocol.parseVehicleInfo("RCPV|7200|270|vivace|${5 + 8 + 64 + 128}")!!
         assertEquals(ModProtocol.EngineState.RUNNING, v.engine)
         assertEquals(true, v.isElectric)
+        assertEquals(false, v.inTopGear)
+        assertEquals(true, ModProtocol.parseVehicleInfo("RCPV|7200|270|vivace|${64 + 256}")!!.inTopGear)
         assertEquals(true, v.cruiseOn)
         assertEquals(false, v.has(ModProtocol.FEATURE_4WD))
 

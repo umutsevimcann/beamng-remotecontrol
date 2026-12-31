@@ -473,6 +473,21 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(self.RUNNING, self.state(lua))
         self.assertEqual(self.RUNNING * 16 + 128, lua.eval("E.features()"))
 
+    def test_the_highest_gear_is_reported_at_once(self):
+        lua = self.car()
+        def top():
+            lua.execute("run(0.2)")
+            return lua.eval("E.features()") // 256
+        self.assertEqual(0, top())
+        lua.execute("electrics.values.maxGearIndex = 6 electrics.values.gearIndex = 5")
+        self.assertEqual(0, top())
+        before = lua.eval("reports")
+        lua.execute("electrics.values.gearIndex = 6")
+        self.assertEqual(1, top())
+        self.assertEqual(before + 1, lua.eval("reports"))
+        lua.execute("electrics.values.maxGearIndex = 0 electrics.values.gearIndex = 0")
+        self.assertEqual(0, top())
+
     def test_trailers_and_cars_without_an_engine_have_no_button(self):
         self.assertEqual(self.NONE, self.state(self.car(levels="{0}")))
         self.assertEqual(self.NONE, self.state(self.car(engine="nil")))

@@ -2,7 +2,7 @@
 -- Reads the state of this car's engine and carries out what the button asks for.
 --
 -- Loaded and driven by lua/ge/extensions/remotecontrolpro/main.lua:
---   remotecontrolpro_engine.features()   state * 16, plus 128 for an electric car
+--   remotecontrolpro_engine.features()   state * 16, plus 128 for an electric car, plus 256 in top gear (2.8)
 --   remotecontrolpro_engine.start() / stop() / ignition()
 
 local M = {}
@@ -56,9 +56,15 @@ local function read()
   return ran and STALLED or IGNITION, false
 end
 
+-- Same rule as the shift light of the game's own gauges (dynamicRedlineData.lua).
+local function inTopGear()
+  local top = electrics.values.maxGearIndex or 0
+  return top > 0 and (electrics.values.gearIndex or 0) >= top
+end
+
 function M.features()
   local state, electric = read()
-  return state * 16 + (electric and 128 or 0)
+  return state * 16 + (electric and 128 or 0) + (inTopGear() and 256 or 0)
 end
 
 function M.start()
@@ -107,7 +113,7 @@ local function updateGFX(dt)
     end
   end
 
-  local now = state * 2 + (electric and 1 or 0)
+  local now = state * 4 + (electric and 2 or 0) + (inTopGear() and 1 or 0)
   if now ~= reported then
     reported = now
     obj:queueGameEngineLua(string.format(
