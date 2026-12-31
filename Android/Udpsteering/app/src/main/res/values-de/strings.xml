@@ -198,9 +198,10 @@
     <string name="settings_wheel_turns_sub">Bis zum vollen Einschlag drehst du das Handy mehr als einmal herum. Aus: Neigen funktioniert wie bisher</string>
     <string name="settings_turn_lock">Von der Mitte bis zum Anschlag</string>
     <string name="settings_turn_lock_sub">Bei den meisten echten Autos etwa 1¼ Umdrehungen</string>
-    <string name="turn_half">½ Umdrehung</string>
-    <string name="turn_one">1 Umdrehung</string>
-    <string name="turn_one_quarter">1¼ Umdrehungen</string>
+    <string name="turn_half">½ Umdr.</string>
+    <string name="turn_three_quarters">¾ Umdr.</string>
+    <string name="turn_one">1 Umdr.</string>
+    <string name="turn_one_quarter">1¼ Umdr.</string>
     <string name="turn_car">Wie im Auto (Mod)</string>
     <string name="settings_mount">Wo das Handy ist</string>
     <string name="settings_mount_sub">Am Lenkrad zeigt der Bildschirm keine Pedale. Gas und Bremse drückst du woanders</string>

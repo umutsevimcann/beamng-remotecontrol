@@ -199,6 +199,7 @@
     <string name="settings_turn_lock">Od středu k dorazu</string>
     <string name="settings_turn_lock_sub">Většina skutečných aut má asi 1¼ otáčky</string>
     <string name="turn_half">½ otáčky</string>
+    <string name="turn_three_quarters">¾ otáčky</string>
     <string name="turn_one">1 otáčka</string>
     <string name="turn_one_quarter">1¼ otáčky</string>
     <string name="turn_car">Podle auta (mod)</string>

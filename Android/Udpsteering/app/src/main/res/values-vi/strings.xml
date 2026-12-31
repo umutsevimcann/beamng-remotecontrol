@@ -199,6 +199,7 @@
     <string name="settings_turn_lock">Từ giữa đến hết lái</string>
     <string name="settings_turn_lock_sub">Khoảng 1¼ vòng ở hầu hết xe thật</string>
     <string name="turn_half">½ vòng</string>
+    <string name="turn_three_quarters">¾ vòng</string>
     <string name="turn_one">1 vòng</string>
     <string name="turn_one_quarter">1¼ vòng</string>
     <string name="turn_car">Theo xe (mod)</string>

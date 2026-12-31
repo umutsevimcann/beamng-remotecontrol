@@ -199,6 +199,7 @@
     <string name="settings_turn_lock">Do centro até o fim</string>
     <string name="settings_turn_lock_sub">Cerca de 1¼ volta na maioria dos carros reais</string>
     <string name="turn_half">½ volta</string>
+    <string name="turn_three_quarters">¾ volta</string>
     <string name="turn_one">1 volta</string>
     <string name="turn_one_quarter">1¼ volta</string>
     <string name="turn_car">A do carro (mod)</string>

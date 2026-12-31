@@ -199,6 +199,7 @@
     <string name="settings_turn_lock">從中間到打滿</string>
     <string name="settings_turn_lock_sub">大多數真車約為 1¼ 圈</string>
     <string name="turn_half">½ 圈</string>
+    <string name="turn_three_quarters">¾ 圈</string>
     <string name="turn_one">1 圈</string>
     <string name="turn_one_quarter">1¼ 圈</string>
     <string name="turn_car">與車輛一致（模組）</string>

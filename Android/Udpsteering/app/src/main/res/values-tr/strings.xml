@@ -199,6 +199,7 @@
     <string name="settings_turn_lock">Ortadan sonuna kadar</string>
     <string name="settings_turn_lock_sub">Gerçek arabaların çoğunda 1¼ tur civarıdır</string>
     <string name="turn_half">½ tur</string>
+    <string name="turn_three_quarters">¾ tur</string>
     <string name="turn_one">1 tur</string>
     <string name="turn_one_quarter">1¼ tur</string>
     <string name="turn_car">Arabanınki (mod)</string>

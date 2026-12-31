@@ -199,6 +199,7 @@
     <string name="settings_turn_lock">Dal centro a fine corsa</string>
     <string name="settings_turn_lock_sub">Circa 1¼ giri nella maggior parte delle auto vere</string>
     <string name="turn_half">½ giro</string>
+    <string name="turn_three_quarters">¾ giro</string>
     <string name="turn_one">1 giro</string>
     <string name="turn_one_quarter">1¼ giri</string>
     <string name="turn_car">Dell\'auto (mod)</string>

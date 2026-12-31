@@ -199,6 +199,7 @@
     <string name="settings_turn_lock">Du centre à la butée</string>
     <string name="settings_turn_lock_sub">Environ 1¼ tour dans la plupart des vraies voitures</string>
     <string name="turn_half">½ tour</string>
+    <string name="turn_three_quarters">¾ tour</string>
     <string name="turn_one">1 tour</string>
     <string name="turn_one_quarter">1¼ tour</string>
     <string name="turn_car">Celui de la voiture (mod)</string>

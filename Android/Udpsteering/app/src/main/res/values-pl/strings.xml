@@ -199,6 +199,7 @@
     <string name="settings_turn_lock">Od środka do oporu</string>
     <string name="settings_turn_lock_sub">W większości prawdziwych aut około 1¼ obrotu</string>
     <string name="turn_half">½ obrotu</string>
+    <string name="turn_three_quarters">¾ obrotu</string>
     <string name="turn_one">1 obrót</string>
     <string name="turn_one_quarter">1¼ obrotu</string>
     <string name="turn_car">Jak w aucie (mod)</string>

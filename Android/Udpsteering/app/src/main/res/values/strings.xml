@@ -199,6 +199,7 @@
     <string name="settings_turn_lock">From centre to full lock</string>
     <string name="settings_turn_lock_sub">About 1¼ turns in most real cars</string>
     <string name="turn_half">½ turn</string>
+    <string name="turn_three_quarters">¾ turn</string>
     <string name="turn_one">1 turn</string>
     <string name="turn_one_quarter">1¼ turns</string>
     <string name="turn_car">The car\'s own (mod)</string>

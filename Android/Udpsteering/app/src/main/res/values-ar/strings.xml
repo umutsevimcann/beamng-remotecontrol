@@ -199,6 +199,7 @@
     <string name="settings_turn_lock">من الوسط إلى أقصى زاوية</string>
     <string name="settings_turn_lock_sub">حوالي 1¼ دورة في معظم السيارات الحقيقية</string>
     <string name="turn_half">½ دورة</string>
+    <string name="turn_three_quarters">¾ دورة</string>
     <string name="turn_one">دورة واحدة</string>
     <string name="turn_one_quarter">1¼ دورة</string>
     <string name="turn_car">كما في السيارة (المود)</string>

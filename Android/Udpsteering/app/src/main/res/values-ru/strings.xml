@@ -199,6 +199,7 @@
     <string name="settings_turn_lock">От центра до упора</string>
     <string name="settings_turn_lock_sub">У большинства настоящих машин около 1¼ оборота</string>
     <string name="turn_half">½ оборота</string>
+    <string name="turn_three_quarters">¾ оборота</string>
     <string name="turn_one">1 оборот</string>
     <string name="turn_one_quarter">1¼ оборота</string>
     <string name="turn_car">По машине (мод)</string>

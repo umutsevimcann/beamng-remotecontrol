@@ -131,8 +131,8 @@ private fun DrivingSection(settings: SettingsManager, u: Dp, noGyroscope: Boolea
 internal fun WheelTurnControls(settings: SettingsManager, u: Dp) {
     SettingOptions(
         R.string.settings_turn_lock, R.string.settings_turn_lock_sub,
-        listOf(R.string.turn_half, R.string.turn_one, R.string.turn_one_quarter, R.string.turn_car),
-        SettingsManager.WHEEL_TURN_CHOICES.indexOf(settings.wheelTurnDeg), u,
+        listOf(R.string.turn_half, R.string.turn_three_quarters, R.string.turn_one, R.string.turn_one_quarter, R.string.turn_car),
+        SettingsManager.WHEEL_TURN_CHOICES.indexOf(settings.wheelTurnDeg), u, lastWidth = 1.5f,
     ) { settings.wheelTurnDeg = SettingsManager.WHEEL_TURN_CHOICES[it] }
     var mounted by remember { mutableStateOf(settings.isWheelMounted) }
     SettingOptions(

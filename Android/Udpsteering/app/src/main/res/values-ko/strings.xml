@@ -199,6 +199,7 @@
     <string name="settings_turn_lock">중앙에서 끝까지</string>
     <string name="settings_turn_lock_sub">실제 자동차는 대부분 약 1¼바퀴입니다</string>
     <string name="turn_half">½바퀴</string>
+    <string name="turn_three_quarters">¾바퀴</string>
     <string name="turn_one">1바퀴</string>
     <string name="turn_one_quarter">1¼바퀴</string>
     <string name="turn_car">차량에 맞춤 (모드)</string>

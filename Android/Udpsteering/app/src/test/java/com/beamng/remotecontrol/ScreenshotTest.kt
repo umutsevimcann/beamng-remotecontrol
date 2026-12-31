@@ -310,9 +310,9 @@ class ScreenshotTest {
         settings.controlType = SettingsManager.CONTROL_GYROSCOPE
         settings.isWheelTurns = true
         settings.isWheelMounted = true
-        settings.wheelTurnDeg = 450
         for (light in listOf(false, true)) {
-            fun screen(name: String, angle: Float, phone: Float = angle, set: Boolean = true, speed: Float = 26.7f, rpm: Float = 4600f, look: MountedLook = MountedLook()) = ui(light, "mount-$name") {
+            settings.wheelTurnDeg = 270
+            fun screen(name: String, angle: Float, phone: Float = angle, set: Boolean = true, speed: Float = 26.7f, rpm: Float = 4600f, look: MountedLook = MountedLook(), lock: Float = 450f) = ui(light, "mount-$name") {
                 val state = remember {
                     TelemetryUiState().apply {
                         speedMs = speed
@@ -320,9 +320,10 @@ class ScreenshotTest {
                         gear = if (speed > 0f) "4" else "N"
                     }
                 }
-                MountedScreen({ angle }, { phone }, 450f, set, look, state, true, mod, {}, {})
+                MountedScreen({ angle }, { phone }, lock, set, look, state, true, mod, {}, {})
             }
             screen("drive", 0f)
+            screen("270", 270f, speed = 9.2f, lock = 270f)
             screen("limit", 80f, rpm = 6450f)
             screen("plain", 180f, rpm = 6450f, look = MountedLook(false, false, false))
             screen("first", 9f, set = false, speed = 0f, rpm = 800f)

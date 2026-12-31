@@ -199,6 +199,7 @@
     <string name="settings_turn_lock">Van midden tot aanslag</string>
     <string name="settings_turn_lock_sub">Bij de meeste echte auto\'s ongeveer 1¼ slag</string>
     <string name="turn_half">½ slag</string>
+    <string name="turn_three_quarters">¾ slag</string>
     <string name="turn_one">1 slag</string>
     <string name="turn_one_quarter">1¼ slag</string>
     <string name="turn_car">Die van de auto (mod)</string>

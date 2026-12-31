@@ -650,7 +650,7 @@ class SettingsManager private constructor(context: Context) {
         // Defaults
         private const val DEFAULT_CONTROL_TYPE = CONTROL_GYROSCOPE
         private const val DEFAULT_STEERING_LOCK = 70f
-        val WHEEL_TURN_CHOICES = listOf(180, 360, 450, 0)
+        val WHEEL_TURN_CHOICES = listOf(180, 270, 360, 450, 0)
         const val DEFAULT_WHEEL_TURN_DEG = 360
         const val MOUNT_LIGHT_MIN = 70
         const val MOUNT_LIGHT_MAX = 98

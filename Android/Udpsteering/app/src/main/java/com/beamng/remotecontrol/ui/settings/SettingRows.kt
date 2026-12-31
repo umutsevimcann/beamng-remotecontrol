@@ -147,16 +147,18 @@ internal fun SettingSlider(
     }
 }
 
-/** A setting with a few named answers under its explanation. */
+/** A setting with a few named answers under its explanation; [lastWidth] = room for a longer last one, 1 = like the others. */
 @Composable
-internal fun SettingOptions(@StringRes title: Int, @StringRes subtitle: Int, options: List<Int>, start: Int, u: Dp, onSelect: (Int) -> Unit) {
+internal fun SettingOptions(
+    @StringRes title: Int, @StringRes subtitle: Int, options: List<Int>, start: Int, u: Dp, lastWidth: Float = 1f, onSelect: (Int) -> Unit,
+) {
     var chosen by remember { mutableStateOf(start) }
     Column(Modifier.fillMaxWidth().rowCard(u).padding(horizontal = u * 2.6f, vertical = u * 1.6f)) {
         RowWords(stringResource(title), stringResource(subtitle), u)
         Spacer(Modifier.height(u * 1.4f))
         EqualRow(u) {
             options.forEachIndexed { i, label ->
-                Choice(stringResource(label), chosen == i, u, Modifier.weight(1f).fillMaxHeight(), Graphite.Glass) {
+                Choice(stringResource(label), chosen == i, u, Modifier.weight(if (i == options.lastIndex) lastWidth else 1f).fillMaxHeight(), Graphite.Glass) {
                     chosen = i
                     onSelect(i)
                 }

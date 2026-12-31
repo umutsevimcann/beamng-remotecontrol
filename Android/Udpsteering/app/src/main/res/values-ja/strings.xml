@@ -199,6 +199,7 @@
     <string name="settings_turn_lock">中央からいっぱいまで</string>
     <string name="settings_turn_lock_sub">実際の車の多くは約1¼回転です</string>
     <string name="turn_half">½回転</string>
+    <string name="turn_three_quarters">¾回転</string>
     <string name="turn_one">1回転</string>
     <string name="turn_one_quarter">1¼回転</string>
     <string name="turn_car">車に合わせる（MOD）</string>
