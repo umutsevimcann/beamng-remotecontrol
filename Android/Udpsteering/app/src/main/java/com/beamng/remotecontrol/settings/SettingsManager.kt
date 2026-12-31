@@ -1,5 +1,7 @@
 package com.beamng.remotecontrol.settings
 
+import com.beamng.remotecontrol.input.BoardEnds
+import com.beamng.remotecontrol.input.PedalFeel
 import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.ui.drive.PedalStyle
 import com.beamng.remotecontrol.ui.drive.ShiftStyle
@@ -81,6 +83,34 @@ class SettingsManager private constructor(context: Context) {
     var mountLightPercent: Int
         get() = prefs.getInt(KEY_MOUNT_LIGHT_PERCENT, 95).coerceIn(MOUNT_LIGHT_MIN, MOUNT_LIGHT_MAX)
         set(percent) = prefs.edit().putInt(KEY_MOUNT_LIGHT_PERCENT, percent.coerceIn(MOUNT_LIGHT_MIN, MOUNT_LIGHT_MAX)).apply()
+
+    // ==================== PHONE AS PEDALS ====================
+
+    /** A second phone that is only gas and brake: [PEDAL_PHONE_OFF], [PEDAL_PHONE_HAND] or [PEDAL_PHONE_FOOT]. */
+    var pedalPhone: Int
+        get() = prefs.getInt(KEY_PEDAL_PHONE, PEDAL_PHONE_OFF).takeIf { it in PEDAL_PHONE_OFF..PEDAL_PHONE_FOOT } ?: PEDAL_PHONE_OFF
+        set(mode) = prefs.edit().putInt(KEY_PEDAL_PHONE, mode).apply()
+
+    /** What the player has shown the board; null = nothing yet. */
+    var boardEnds: BoardEnds?
+        get() = if (!prefs.contains(KEY_BOARD_MIDDLE)) null
+        else BoardEnds(prefs.getFloat(KEY_BOARD_MIDDLE, 0f), prefs.getFloat(KEY_BOARD_GAS, 0f), prefs.getFloat(KEY_BOARD_BRAKE, 0f)).takeIf { it.usable }
+        set(ends) {
+            if (ends != null) prefs.edit().putFloat(KEY_BOARD_MIDDLE, ends.middle).putFloat(KEY_BOARD_GAS, ends.gas).putFloat(KEY_BOARD_BRAKE, ends.brake).apply()
+            else prefs.edit().remove(KEY_BOARD_MIDDLE).remove(KEY_BOARD_GAS).remove(KEY_BOARD_BRAKE).apply()
+        }
+
+    var boardGasFeel: PedalFeel
+        get() = PedalFeel.entries.getOrElse(prefs.getInt(KEY_BOARD_GAS_FEEL, 0)) { PedalFeel.SOFT }
+        set(feel) = prefs.edit().putInt(KEY_BOARD_GAS_FEEL, feel.ordinal).apply()
+    var boardBrakeFeel: PedalFeel
+        get() = PedalFeel.entries.getOrElse(prefs.getInt(KEY_BOARD_BRAKE_FEEL, 0)) { PedalFeel.SOFT }
+        set(feel) = prefs.edit().putInt(KEY_BOARD_BRAKE_FEEL, feel.ordinal).apply()
+
+    /** Part of the way of the board that presses nothing. */
+    var boardRestPercent: Int
+        get() = prefs.getInt(KEY_BOARD_REST, DEFAULT_BOARD_REST).coerceIn(BOARD_REST_MIN, BOARD_REST_MAX)
+        set(percent) = prefs.edit().putInt(KEY_BOARD_REST, percent.coerceIn(BOARD_REST_MIN, BOARD_REST_MAX)).apply()
 
     // ==================== UNITS ====================
 
@@ -527,6 +557,13 @@ class SettingsManager private constructor(context: Context) {
         const val KEY_WHEEL_TURNS = "wheel_turns"
         const val KEY_WHEEL_TURN_DEG = "wheel_turn_deg"
         const val KEY_WHEEL_MOUNTED = "wheel_mounted"
+        const val KEY_PEDAL_PHONE = "pedal_phone"
+        const val KEY_BOARD_MIDDLE = "board_middle_deg"
+        const val KEY_BOARD_GAS = "board_gas_deg"
+        const val KEY_BOARD_BRAKE = "board_brake_deg"
+        const val KEY_BOARD_GAS_FEEL = "board_gas_feel"
+        const val KEY_BOARD_BRAKE_FEEL = "board_brake_feel"
+        const val KEY_BOARD_REST = "board_rest_percent"
         const val KEY_MOUNT_STRAIGHT = "mount_straight_deg"
         const val KEY_MOUNT_HORN = "mount_horn"
         const val KEY_MOUNT_HANDBRAKE = "mount_handbrake"
@@ -654,6 +691,13 @@ class SettingsManager private constructor(context: Context) {
         const val DEFAULT_WHEEL_TURN_DEG = 360
         const val MOUNT_LIGHT_MIN = 70
         const val MOUNT_LIGHT_MAX = 98
+
+        const val PEDAL_PHONE_OFF = 0
+        const val PEDAL_PHONE_HAND = 1
+        const val PEDAL_PHONE_FOOT = 2
+        const val BOARD_REST_MIN = 5
+        const val BOARD_REST_MAX = 30
+        const val DEFAULT_BOARD_REST = 15
         const val FULL_LOCK_SECONDS_MIN = 0.3f
         const val FULL_LOCK_SECONDS_MAX = 3f
         private const val DEFAULT_FULL_LOCK_SECONDS = 0.8f

@@ -3,7 +3,7 @@
 -- file, You can obtain one at http://beamng.com/bCDDL-1.1.txt
 --
 -- RemoteControlPro, vehicle side (mod 2.5): sends this car's OutGauge and MotionSim
--- packets to one phone. Adapted from the game's lua/vehicle/protocols.lua, using the
+-- packets to the phones that drive it. Adapted from the game's lua/vehicle/protocols.lua, using the
 -- game's own protocols/outgauge and protocols/motionSim packet layouts, so the phone
 -- receives exactly what the game would send.
 --
@@ -13,7 +13,7 @@
 --
 -- Loaded and driven by lua/ge/extensions/remotecontrolpro/main.lua:
 --   remotecontrolpro_telemetry.start(ip, outgaugePort, motionPort, wantOutgauge, wantMotion)
---   remotecontrolpro_telemetry.stop()
+--   remotecontrolpro_telemetry.stop(ip)      no ip = every phone
 --   remotecontrolpro_telemetry.startCar(ip, port, pictureId, lampValues, wheelIndexes)
 --   remotecontrolpro_telemetry.stopCar(ip)   no ip = every phone
 
@@ -28,7 +28,8 @@ local MS_STRUCT = 'rcp_motionsim_t'
 
 local outgauge, motionSim -- the game's protocol modules
 local defined = false
-local target -- {ip, ogPort, msPort, og, ms}
+-- Phone address -> {ip, ogPort, msPort, og, ms}. Two phones may drive one car, one of them as its pedals.
+local targets = {}
 local udp
 local ogPacket, ogSize, msPacket, msSize
 local timer, nextSend
@@ -101,22 +102,20 @@ local function closeSocket()
   udp = nil
 end
 
-function M.stop()
-  target = nil
-  closeSocket()
+function M.stop(ip)
+  if ip then targets[ip] = nil else targets = {} end
+  if not next(targets) then closeSocket() end
 end
 
 -- Idempotent: the game side repeats it every couple of seconds, which also brings a
 -- reloaded vehicle (Ctrl+R wipes vehicle Lua) back.
 function M.start(ip, ogPort, msPort, wantOutgauge, wantMotion)
   if not (wantOutgauge or wantMotion) or type(ip) ~= 'string' then
-    M.stop()
+    if type(ip) == 'string' then M.stop(ip) end
     return
   end
   if not define() then return end
-  local same = target and target.ip == ip and target.ogPort == ogPort and target.msPort == msPort
-  if not same or not udp then
-    closeSocket()
+  if not udp then
     udp = socket.udp()
     if not udp then return end
     if outgauge.init then pcall(outgauge.init) end
@@ -125,7 +124,7 @@ function M.start(ip, ogPort, msPort, wantOutgauge, wantMotion)
     timer:reset()
     nextSend = 0
   end
-  target = {ip = ip, ogPort = ogPort, msPort = msPort, og = wantOutgauge and true or false, ms = wantMotion and true or false}
+  targets[ip] = {ip = ip, ogPort = ogPort, msPort = msPort, og = wantOutgauge and true or false, ms = wantMotion and true or false}
 end
 
 -- ==================== the car from above (mod 2.6) ====================
@@ -195,19 +194,22 @@ end
 
 function M.updateGFX(dt)
   for _, car in pairs(cars) do updateCar(car) end
-  if not target or not udp or dt <= 0 then return end
+  if not udp or dt <= 0 then return end
+  local og, ms = false, false
+  for _, t in pairs(targets) do og, ms = og or t.og, ms or t.ms end
   -- Smoothers run every frame like the game's; packets go out at RATE_HZ wall-clock.
-  if target.ms then fillMotion(msPacket, dt) end
+  if ms then fillMotion(msPacket, dt) end
   local now = timer:stop() * 0.001
   if now < nextSend then return end
   nextSend = math.max(nextSend + PERIOD, now)
-  if target.og and electrics.values.watertemp then
+  og = og and electrics.values.watertemp ~= nil
+  if og then
     ffi.fill(ogPacket, ogSize)
     outgauge.fillStruct(ogPacket, dt)
-    udp:sendto(ffi.string(ogPacket, ogSize), target.ip, target.ogPort)
   end
-  if target.ms then
-    udp:sendto(ffi.string(msPacket, msSize), target.ip, target.msPort)
+  for _, t in pairs(targets) do
+    if og and t.og then udp:sendto(ffi.string(ogPacket, ogSize), t.ip, t.ogPort) end
+    if ms and t.ms then udp:sendto(ffi.string(msPacket, msSize), t.ip, t.msPort) end
   end
 end
 

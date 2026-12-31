@@ -19,6 +19,7 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,8 @@ import kotlinx.coroutines.withContext
 import com.beamng.remotecontrol.input.ButtonInputHandler
 import com.beamng.remotecontrol.input.GyroscopeInputHandler
 import com.beamng.remotecontrol.input.InputHandlerFactory
+import com.beamng.remotecontrol.input.PedalBoard
+import com.beamng.remotecontrol.input.PedalRocker
 import com.beamng.remotecontrol.input.SliderInputHandler
 import com.beamng.remotecontrol.input.SteeringInputHandler
 import com.beamng.remotecontrol.network.NetworkUtils
@@ -68,7 +71,10 @@ import com.beamng.remotecontrol.ui.dash.CarView
 import com.beamng.remotecontrol.ui.dash.DashLayout
 import com.beamng.remotecontrol.ui.dash.RpmScale
 import com.beamng.remotecontrol.ui.dash.RpmScaleTracker
+import com.beamng.remotecontrol.ui.drive.BoardPedals
+import com.beamng.remotecontrol.ui.drive.BoardReading
 import com.beamng.remotecontrol.ui.drive.ConnectionBanner
+import com.beamng.remotecontrol.ui.drive.HandPedals
 import com.beamng.remotecontrol.ui.drive.MenuPad
 import com.beamng.remotecontrol.ui.drive.PlayerTagOverlay
 import androidx.compose.foundation.layout.Box
@@ -86,6 +92,7 @@ import com.beamng.remotecontrol.ui.drive.MountedScreen
 import com.beamng.remotecontrol.ui.drive.TurnFrame
 import com.beamng.remotecontrol.ui.drive.WHEEL_LOCK_DEG
 import com.beamng.remotecontrol.ui.TelemetryUiState
+import com.beamng.remotecontrol.ui.settings.BoardWizard
 import com.beamng.remotecontrol.ui.theme.RemoteTheme
 
 import java.io.IOException
@@ -158,6 +165,16 @@ class MainActivity : AppCompatActivity() {
     private var mountedLook by mutableStateOf<MountedLook?>(null)
     private var straightSet by mutableStateOf(false)
     private var turnLockDeg by mutableFloatStateOf(WHEEL_LOCK_DEG)
+
+    /** Not off = this phone is only gas and brake; another device steers and has all the keys. */
+    private var pedalPhone by mutableIntStateOf(SettingsManager.PEDAL_PHONE_OFF)
+    @Volatile private var pedalBoard: PedalBoard? = null
+    private var teachingBoard by mutableStateOf(false)
+    private val boardReading = object : BoardReading {
+        override val state get() = pedalBoard?.state ?: PedalRocker.State.LIFTED
+        override val level get() = pedalBoard?.level ?: 0f
+        override val gasOnRight get() = pedalBoard?.gasOnRight ?: true
+    }
 
     // sensorLandscape would turn the picture round at half a turn of the wheel.
     private val holdScreen = Runnable { requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED }
@@ -260,7 +277,7 @@ class MainActivity : AppCompatActivity() {
      */
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val bit = volumeKeyBit(keyCode)
-        if (bit == 0 || !settingsManager.isVolumeShift || !modLinked || walking || menuPad || dashboardOnly) return super.onKeyDown(keyCode, event)
+        if (bit == 0 || !settingsManager.isVolumeShift || !modLinked || walking || menuPad || dashboardOnly || isPedals) return super.onKeyDown(keyCode, event)
         // A held key repeats; the game must see one press.
         if (event.repeatCount == 0) {
             volumeBits = volumeBits or bit
@@ -329,7 +346,29 @@ class MainActivity : AppCompatActivity() {
         setContent {
             RemoteTheme(forceDark = dashLayout == DashLayout.CABIN) {
               Box(Modifier.fillMaxSize()) {
-                if (modLinked && menuPad && !dashboardOnly) {
+                val openSettings = { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
+                val openGuide = {
+                    startActivity(Intent(this@MainActivity, SetupGuideActivity::class.java).putExtra(SetupGuideActivity.EXTRA_CHAPTER, GuideChapter.DASHBOARD.name))
+                }
+                if (pedalPhone == SettingsManager.PEDAL_PHONE_HAND) {
+                    // Getting in or out lets go of the pedals; a new screen then shows them released.
+                    key(walking) {
+                        HandPedals(telemetry.connected, modLinked, pedalStyle, { thrpushed = it }, { brpushed = it }, openSettings, openGuide)
+                    }
+                } else if (pedalPhone == SettingsManager.PEDAL_PHONE_FOOT) {
+                    if (teachingBoard) BoardWizard(settingsManager) {
+                        teachingBoard = false
+                        pedalBoard?.start()
+                    } else BoardPedals(
+                        telemetry.connected, modLinked, boardReading,
+                        onTeach = {
+                            // Nothing may reach the car while the player tries how far the pedals go.
+                            pedalBoard?.stop()
+                            teachingBoard = true
+                        },
+                        openSettings, openGuide,
+                    )
+                } else if (modLinked && menuPad && !dashboardOnly) {
                     MenuPad(
                         connected = telemetry.connected,
                         onMenu = { bit, pressed ->
@@ -533,7 +572,14 @@ class MainActivity : AppCompatActivity() {
 
         metricUnits = settingsManager.useMetricUnits()
         dashboardOnly = settingsManager.isDashboardOnly
-        if (dashboardOnly) {
+        // A phone that only shows gauges must not press anything either.
+        pedalPhone = if (dashboardOnly) SettingsManager.PEDAL_PHONE_OFF else settingsManager.pedalPhone
+        if (isPedals) {
+            menuPad = false
+            menuButtons = 0
+            damageOpen = false
+        }
+        if (dashboardOnly || isPedals) {
             // Or it would grab the car again when the controls come back.
             handbrakeOn = false
             handbrakeValue = 0f
@@ -565,9 +611,9 @@ class MainActivity : AppCompatActivity() {
         gyroSmoother.reset()
         tiltLook.reset()
         tiltGap = settingsManager.tiltSensorGap
-        setGyroAim(walkGyroAim && modLinked)
+        setGyroAim(walkGyroAim && modLinked && !isPedals)
         walkLookSpeed = settingsManager.walkLookSpeed
-        wheelFeedbackWanted = wheelSelfAlign && controlType == SettingsManager.CONTROL_SLIDER
+        wheelFeedbackWanted = !isPedals && wheelSelfAlign && controlType == SettingsManager.CONTROL_SLIDER
         wheelHeld = false
         gameWheelAngleMs = 0L
         modShowShift = settingsManager.modShowShift
@@ -593,7 +639,7 @@ class MainActivity : AppCompatActivity() {
         modShowStart = settingsManager.modShowStart
         modShowDamage = settingsManager.modShowDamage
         if (!modShowDamage) damageOpen = false
-        if (!modShowClutch) clutchValue = 0f
+        if (!modShowClutch || isPedals) clutchValue = 0f
         linkLostBanner = false
         lastModReplyMs = 0L
         splitPedals = settingsManager.isSplitPedals
@@ -626,6 +672,8 @@ class MainActivity : AppCompatActivity() {
         }
         followCarLock()
         steeringInputHandler?.start()
+        teachingBoard = false
+        pedalBoard = if (pedalPhone == SettingsManager.PEDAL_PHONE_FOOT) PedalBoard(this).apply { start() } else null
         // Not at once: the screen may still be turning to the way the phone is held.
         if (wheelTurns) window.decorView.postDelayed(holdScreen, HOLD_SCREEN_AFTER_MS)
 
@@ -643,6 +691,7 @@ class MainActivity : AppCompatActivity() {
         modButtons = 0
         stopUdpTasks()
         steeringInputHandler?.stop()
+        pedalBoard?.stop()
         setGyroAim(false)
         window.decorView.removeCallbacks(holdScreen)
         if (wheelTurns) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -653,11 +702,15 @@ class MainActivity : AppCompatActivity() {
         stopUdpTasks()
     }
 
+    private val isPedals get() = pedalPhone != SettingsManager.PEDAL_PHONE_OFF
+    private val gasNow get() = pedalBoard?.gas ?: thrpushed
+    private val brakeNow get() = pedalBoard?.brake ?: brpushed
+
     private fun setupInputHandler() {
         steeringInputHandler?.stop()
-        // Dashboard-only: no steering input at all; the sender keeps sending a
+        // Dashboard-only or pedals: no steering input at all; the sender keeps sending a
         // centered wheel so the game keeps the device registered (10s timeout).
-        steeringInputHandler = if (dashboardOnly) {
+        steeringInputHandler = if (dashboardOnly || isPedals) {
             null
         } else {
             InputHandlerFactory.createHandler(this, controlType)
@@ -789,8 +842,8 @@ class MainActivity : AppCompatActivity() {
                             steeringValue = ((1f - SteeringCurve.compensate(handler.getSteeringValue())) / 2f).coerceIn(0f, 1f)
                         }
                         sendpacket.setSteeringAngle(steeringValue)
-                        sendpacket.setThrottle(thrpushed)
-                        sendpacket.setBreaks(brpushed)
+                        sendpacket.setThrottle(gasNow)
+                        sendpacket.setBreaks(brakeNow)
                         // Stock game never echoes the id (outgauge.lua: o.id = 0) — constant.
                         sendpacket.setID(0)
 
@@ -870,14 +923,15 @@ class MainActivity : AppCompatActivity() {
                                 }
                             }
                             try {
-                                val wantsCar = dashLayout == DashLayout.DRIFT || damageOpen
+                                val wantsCar = !isPedals && (dashLayout == DashLayout.DRIFT || damageOpen)
                                 if (tick++ % HEARTBEAT_EVERY_TICKS == 0 || wantsCar != askedForCar) {
                                     askedForCar = wantsCar
                                     val hello = ModProtocol.hello(UdpDiscovery.deviceName(), wheelReturnPercent, wantsCar)
                                     socket.send(DatagramPacket(hello, hello.size, host, Ports.MOD))
                                 }
                                 // The mod's inputmap is linear (linearity 1): no SteeringCurve here.
-                                val buffer = if (dashboardOnly) {
+                                // On foot the pedals would walk against the stick of the other phone.
+                                val buffer = if (dashboardOnly || isPedals && walkingNow) {
                                     // A display only: whatever is touched here, the car, the camera
                                     // and the menus belong to the devices on the PC.
                                     ModProtocol.neutral()
@@ -904,7 +958,7 @@ class MainActivity : AppCompatActivity() {
                                     l
                                 }
                                 ModProtocol.control(
-                                    steering = steering, throttle = thrpushed, brake = brpushed,
+                                    steering = steering, throttle = gasNow, brake = brakeNow,
                                     clutch = clutchValue, handbrake = handbrakeValue,
                                     buttons = if (modHasWheelFeedback && wheelFeedbackWanted && !wheelHeld) {
                                         modButtons or ModProtocol.FLAG_WHEEL_FREE

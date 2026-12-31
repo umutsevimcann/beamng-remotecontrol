@@ -62,6 +62,8 @@ fun SettingsScreen(
     onArrange: () -> Unit = {}, visit: Int = 0,
 ) {
     val context = LocalContext.current
+    // Before the wizards, which take its place: afterwards the same page is open again.
+    var section by rememberSaveable { mutableStateOf(initialSection) }
     // Everything about learning the phone hangs on this: with a gyroscope none of it exists.
     val noGyroscope = remember { hasOnlyAccelerometer(context) }
     var learning by rememberSaveable { mutableStateOf(false) }
@@ -69,7 +71,11 @@ fun SettingsScreen(
         TiltWizard(settings) { learning = false }
         return
     }
-    var section by rememberSaveable { mutableStateOf(initialSection) }
+    var teachingBoard by rememberSaveable { mutableStateOf(false) }
+    if (teachingBoard) {
+        BoardWizard(settings) { teachingBoard = false }
+        return
+    }
     val tabs = listOf(
         PageTab(SettingsSection.DRIVING, GameIcon.WHEEL, stringResource(R.string.settings_sec_driving)),
         PageTab(SettingsSection.DASHBOARD, GameIcon.GAUGE, stringResource(R.string.settings_sec_dashboard)),
@@ -81,7 +87,7 @@ fun SettingsScreen(
     )
     PagesScreen(stringResource(R.string.settings_heading), onBack, tabs, section, { section = it }) { u ->
         when (section) {
-            SettingsSection.DRIVING -> DrivingSection(settings, u, noGyroscope, visit, onArrange) { learning = true }
+            SettingsSection.DRIVING -> DrivingSection(settings, u, noGyroscope, visit, onArrange, { learning = true }) { teachingBoard = true }
             SettingsSection.DASHBOARD -> DashboardSection(settings, u)
             SettingsSection.FEEDBACK -> FeedbackSection(settings, u)
             SettingsSection.MOD -> ModSection(settings, u, onArrange)
@@ -96,7 +102,7 @@ fun SettingsScreen(
 internal fun percent(value: Float): String = stringResource(R.string.percent_value, value.roundToInt())
 
 @Composable
-private fun DrivingSection(settings: SettingsManager, u: Dp, noGyroscope: Boolean, visit: Int, onArrange: () -> Unit, onLearn: () -> Unit) {
+private fun DrivingSection(settings: SettingsManager, u: Dp, noGyroscope: Boolean, visit: Int, onArrange: () -> Unit, onLearn: () -> Unit, onTeachBoard: () -> Unit) {
     var presetTick by remember { mutableIntStateOf(0) }
     // Read back from the settings, so the highlight goes out when one of them is changed by hand.
     var activePreset by remember { mutableStateOf(DrivePreset.active(settings.presetSetup)) }
@@ -123,7 +129,7 @@ private fun DrivingSection(settings: SettingsManager, u: Dp, noGyroscope: Boolea
         }
     }
     // A preset writes several of the settings below: they are read again after it.
-    key(presetTick, visit) { DrivingControls(settings, u, noGyroscope, onArrange, onLearn) }
+    key(presetTick, visit) { DrivingControls(settings, u, noGyroscope, onArrange, onLearn, onTeachBoard) }
 }
 
 /** What belongs to turning the phone like a wheel; every part of the mounted screen has its own switch. */
@@ -153,8 +159,22 @@ internal fun WheelTurnControls(settings: SettingsManager, u: Dp) {
     }
 }
 
+/** A second phone that is only gas and brake. */
 @Composable
-internal fun DrivingControls(settings: SettingsManager, u: Dp, noGyroscope: Boolean = false, onArrange: () -> Unit = {}, onLearn: () -> Unit = {}) {
+internal fun PedalPhoneControls(settings: SettingsManager, u: Dp, onTeach: () -> Unit = {}) {
+    var mode by remember { mutableIntStateOf(settings.pedalPhone) }
+    SettingOptions(
+        R.string.settings_pedal_phone, R.string.settings_pedal_phone_sub,
+        listOf(R.string.pedal_phone_off, R.string.pedal_phone_hand, R.string.pedal_phone_foot), mode, u,
+    ) {
+        mode = it
+        settings.pedalPhone = it
+    }
+    if (mode == SettingsManager.PEDAL_PHONE_FOOT) BoardControls(settings, u, onTeach)
+}
+
+@Composable
+internal fun DrivingControls(settings: SettingsManager, u: Dp, noGyroscope: Boolean = false, onArrange: () -> Unit = {}, onLearn: () -> Unit = {}, onTeachBoard: () -> Unit = {}) {
     var controlType by remember { mutableIntStateOf(settings.controlType) }
     var wheelStyle by remember { mutableStateOf(settings.wheelStyle) }
 
@@ -236,6 +256,7 @@ internal fun DrivingControls(settings: SettingsManager, u: Dp, noGyroscope: Bool
         ) { settings.wheelReturnPercent = it.roundToInt() }
     }
     SectionTitle(stringResource(R.string.settings_pedals_heading), u)
+    PedalPhoneControls(settings, u, onTeachBoard)
     var pedalStyle by remember { mutableStateOf(settings.pedalStyle) }
     for (styles in PedalStyle.entries.chunked(3)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 1.4f)) {

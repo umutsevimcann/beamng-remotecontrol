@@ -47,6 +47,9 @@ import com.beamng.remotecontrol.ui.dash.DashLayout
 import com.beamng.remotecontrol.ui.dash.DashPreview
 import com.beamng.remotecontrol.ui.dash.sampleDashState
 import com.beamng.remotecontrol.ui.drive.Slant
+import com.beamng.remotecontrol.ui.PartImage
+import com.beamng.remotecontrol.ui.drive.PedalPlate
+import com.beamng.remotecontrol.ui.drive.PedalStyle
 import com.beamng.remotecontrol.ui.drive.WheelStyle
 import com.beamng.remotecontrol.ui.photoShadow
 import com.beamng.remotecontrol.ui.theme.Graphite
@@ -84,6 +87,9 @@ fun MainMenuScreen(
     update: UpdateUi? = null,
     onDownload: () -> Unit = {},
     onHideUpdate: () -> Unit = {},
+    /** Not off = this phone is the pedals, and what steers is another one. */
+    pedalPhone: Int = SettingsManager.PEDAL_PHONE_OFF,
+    pedals: PedalStyle = PedalStyle.SPORT,
 ) = GameScreen(quiet = false) { u ->
     val gap = Arrangement.spacedBy(u * 2.2f)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -106,7 +112,16 @@ fun MainMenuScreen(
                 SettingsManager.CONTROL_SLIDER -> R.string.control_slider
                 else -> R.string.control_gyro
             }
-            PictureTile(stringResource(R.string.menu_control), stringResource(steering), u, onControls) {
+            if (pedalPhone != SettingsManager.PEDAL_PHONE_OFF) PictureTile(
+                stringResource(R.string.settings_pedals_heading),
+                stringResource(if (pedalPhone == SettingsManager.PEDAL_PHONE_HAND) R.string.pedal_phone_hand else R.string.pedal_phone_foot), u, onControls,
+            ) {
+                Row(Modifier.fillMaxHeight().padding(u * 3).align(Alignment.Center), Arrangement.spacedBy(u * 3), Alignment.Bottom) {
+                    for ((plate, tall) in listOf(PedalPlate.BRAKE to 0.62f, PedalPlate.GAS to 1f)) {
+                        PartImage(pedals.picture(plate), Modifier.fillMaxHeight(tall).aspectRatio(1f / plate.aspect))
+                    }
+                }
+            } else PictureTile(stringResource(R.string.menu_control), stringResource(steering), u, onControls) {
                 ControlPicture(controlType, wheel, Graphite.Text, Modifier.padding(u * 1.6f).fillMaxHeight().aspectRatio(1f).align(Alignment.Center))
             }
         }

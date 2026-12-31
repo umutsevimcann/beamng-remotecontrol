@@ -31,6 +31,7 @@ import com.beamng.remotecontrol.network.UdpDiscovery.SweepPhase
 import com.beamng.remotecontrol.ui.AppLanguage
 import com.beamng.remotecontrol.ui.ManualCodeDialog
 import com.beamng.remotecontrol.ui.dash.DashLayout
+import com.beamng.remotecontrol.ui.drive.PedalStyle
 import com.beamng.remotecontrol.ui.drive.WheelStyle
 import com.beamng.remotecontrol.ui.menu.MainMenuScreen
 import com.beamng.remotecontrol.ui.menu.SearchUi
@@ -54,6 +55,8 @@ class WelcomeActivity : AppCompatActivity() {
     private var dashLayout by mutableStateOf(DashLayout.MODERN)
     private var wheelStyle by mutableStateOf(WheelStyle.SPORT)
     private var controlType by mutableIntStateOf(SettingsManager.CONTROL_GYROSCOPE)
+    private var pedalPhone by mutableIntStateOf(SettingsManager.PEDAL_PHONE_OFF)
+    private var pedalStyle by mutableStateOf(PedalStyle.SPORT)
 
     // Search state: null = idle.
     private var sweepJob: Job? = null
@@ -107,6 +110,8 @@ class WelcomeActivity : AppCompatActivity() {
                     savedPcName = savedPcName,
                     layout = dashLayout,
                     controlType = controlType,
+                    pedalPhone = pedalPhone,
+                    pedals = pedalStyle,
                     wheel = wheelStyle,
                     search = search,
                     usbCable = usbCable,
@@ -228,6 +233,8 @@ class WelcomeActivity : AppCompatActivity() {
         savedPcName = settings.lastPcName.takeIf { it.isNotEmpty() }
         dashLayout = settings.dashLayout
         controlType = settings.controlType
+        pedalPhone = if (settings.isDashboardOnly) SettingsManager.PEDAL_PHONE_OFF else settings.pedalPhone
+        pedalStyle = settings.pedalStyle
         wheelStyle = settings.wheelStyle
         if (awaitingUsb) {
             awaitingUsb = false

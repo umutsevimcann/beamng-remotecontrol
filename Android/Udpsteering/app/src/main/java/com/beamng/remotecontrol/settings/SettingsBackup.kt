@@ -44,6 +44,10 @@ object SettingsBackup {
                 KEY_WHEEL_RETURN to Whole(ModProtocol.WHEEL_RETURN_MIN..ModProtocol.WHEEL_RETURN_MAX),
                 KEY_WHEEL_TURN_DEG to Whole(0..450),
                 KEY_MOUNT_LIGHT_PERCENT to Whole(MOUNT_LIGHT_MIN..MOUNT_LIGHT_MAX),
+                KEY_PEDAL_PHONE to Whole(PEDAL_PHONE_OFF..PEDAL_PHONE_FOOT),
+                KEY_BOARD_GAS_FEEL to Whole(0..2),
+                KEY_BOARD_BRAKE_FEEL to Whole(0..2),
+                KEY_BOARD_REST to Whole(BOARD_REST_MIN..BOARD_REST_MAX),
                 KEY_STEERING_LOCK to Number(30f..120f),
                 KEY_FULL_LOCK_SECONDS to Number(FULL_LOCK_SECONDS_MIN..FULL_LOCK_SECONDS_MAX),
                 KEY_DEAD_ZONE to Number(0f..10f),
@@ -57,7 +61,7 @@ object SettingsBackup {
     /** What stays on this phone: its computer, its sensor, and what the app noted for itself. */
     internal val LEFT_OUT = with(SettingsManager) {
         setOf(
-            KEY_LAST_IP, KEY_LAST_PC_NAME, KEY_LAST_MOD_VERSION, KEY_TILT_SENSOR_GAP, KEY_MOUNT_STRAIGHT, KEY_TILT_INTRO_SEEN, KEY_PRESET_SHOWN_KEYS,
+            KEY_LAST_IP, KEY_LAST_PC_NAME, KEY_LAST_MOD_VERSION, KEY_TILT_SENSOR_GAP, KEY_MOUNT_STRAIGHT, KEY_BOARD_MIDDLE, KEY_BOARD_GAS, KEY_BOARD_BRAKE, KEY_TILT_INTRO_SEEN, KEY_PRESET_SHOWN_KEYS,
             KEY_LATEST_VERSION, KEY_NEWS_FILE, KEY_LAST_UPDATE_CHECK, KEY_HIDDEN_VERSION,
         )
     }

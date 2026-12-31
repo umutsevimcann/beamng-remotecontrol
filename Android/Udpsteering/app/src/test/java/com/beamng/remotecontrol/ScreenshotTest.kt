@@ -70,6 +70,12 @@ import com.beamng.remotecontrol.ui.drive.StartKey
 import com.beamng.remotecontrol.ui.drive.PedalStyle
 import com.beamng.remotecontrol.ui.drive.ShiftStyle
 import com.beamng.remotecontrol.ui.drive.WalkScreen
+import com.beamng.remotecontrol.input.BoardEnds
+import com.beamng.remotecontrol.input.PedalRocker
+import com.beamng.remotecontrol.ui.settings.BoardWizard
+import com.beamng.remotecontrol.ui.drive.BoardPedals
+import com.beamng.remotecontrol.ui.drive.HandPedals
+import com.beamng.remotecontrol.ui.settings.PedalPhoneControls
 import com.beamng.remotecontrol.ui.drive.MountedLook
 import com.beamng.remotecontrol.ui.drive.MountedScreen
 import com.beamng.remotecontrol.ui.drive.TurnFrame
@@ -304,6 +310,28 @@ class ScreenshotTest {
     @Test fun driveGForce() = shoot("drive-gforce") { Drive(DashLayout.RACE, gForce = true, wheel = WheelStyle.FORMULA) }
     @Test fun driveGameKeys() = shoot("drive-gamekeys") { Drive(mod = mod.copy(showLights = false, showDriveMode = false, show4wd = false, showLowRange = false, showDiffLock = false, showNitrous = false, showDoors = false)) }
     @Test fun driveTilt() = shoot("drive-tilt-split") { Drive(control = SettingsManager.CONTROL_GYROSCOPE, split = true) }
+    /** A second phone as pedals: by hand, on a board in each of its states, and where it is switched on. */
+    @Test fun pedals() {
+        val settings = SettingsManager.getInstance(ApplicationProvider.getApplicationContext<Context>())
+        settings.pedalPhone = SettingsManager.PEDAL_PHONE_FOOT
+        for (light in listOf(false, true)) {
+            ui(light, "pedal-hand") { HandPedals(true, true, PedalStyle.SPORT, {}, {}, {}, {}) }
+            fun board(name: String, state: PedalRocker.State, level: Float = 0f, right: Boolean = true) =
+                ui(light, "pedal-foot-$name") { BoardPedals(true, true, Board(state, level, right), {}, {}, {}) }
+            board("gas", PedalRocker.State.READY, 0.62f)
+            board("brake-swapped", PedalRocker.State.READY, -0.3f, right = false)
+            board("rest", PedalRocker.State.READY)
+            board("first", PedalRocker.State.NOT_TAUGHT)
+            board("lifted", PedalRocker.State.LIFTED)
+            ui(light, "lesson-before") { BoardWizard(settings, live = false) {} }
+            ui(light, "lesson-count") { BoardWizard(settings, live = false, startSeconds = 5) {} }
+            for ((name, lesson) in boardLessons()) ui(light, "lesson-$name") { BoardWizard(settings, lesson, live = false, startSeconds = 0) {} }
+            settings.boardEnds = BoardEnds(0f, 24f, -17f)
+            ui(light, "pedal-settings") { Column(Modifier.fillMaxSize().background(Graphite.Bg1).padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) { PedalPhoneControls(settings, 2.3.dp) } }
+        }
+        settings.resetAll()
+    }
+
     /** A phone fixed to a wheel: driving, at the rev limit, crooked before the first use, without keys. */
     @Test fun mounted() {
         val settings = SettingsManager.getInstance(ApplicationProvider.getApplicationContext<Context>())

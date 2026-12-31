@@ -37,6 +37,9 @@ import com.beamng.remotecontrol.protocol.DamageKind
 import com.beamng.remotecontrol.protocol.DamageReport
 import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.settings.DriveArrangement
+import com.beamng.remotecontrol.input.BoardEnds
+import com.beamng.remotecontrol.input.BoardLesson
+import com.beamng.remotecontrol.input.PedalRocker
 import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.ui.AppLanguage
 import com.beamng.remotecontrol.ui.GuideChapter
@@ -49,6 +52,9 @@ import com.beamng.remotecontrol.ui.dash.DashLayout
 import com.beamng.remotecontrol.ui.drive.DriveScreen
 import com.beamng.remotecontrol.ui.drive.MenuPad
 import com.beamng.remotecontrol.ui.drive.ModControls
+import com.beamng.remotecontrol.ui.drive.BoardPedals
+import com.beamng.remotecontrol.ui.drive.BoardReading
+import com.beamng.remotecontrol.ui.drive.HandPedals
 import com.beamng.remotecontrol.ui.drive.MountedLook
 import com.beamng.remotecontrol.ui.drive.MountedScreen
 import com.beamng.remotecontrol.ui.drive.PedalStyle
@@ -68,6 +74,8 @@ import com.beamng.remotecontrol.ui.settings.SettingsSection
 import com.beamng.remotecontrol.ui.settings.TiltIntroCard
 import com.beamng.remotecontrol.ui.settings.TiltWizard
 import com.beamng.remotecontrol.ui.settings.WalkSection
+import com.beamng.remotecontrol.ui.settings.BoardWizard
+import com.beamng.remotecontrol.ui.settings.PedalPhoneControls
 import com.beamng.remotecontrol.ui.settings.WheelTurnControls
 import com.beamng.remotecontrol.ui.TroubleChapter
 import com.beamng.remotecontrol.ui.tearsWord
@@ -136,6 +144,23 @@ class OverflowTest(private val language: String) {
                 val u = minOf(LocalConfiguration.current.screenHeightDp / 100f, LocalConfiguration.current.screenWidthDp / 165f).dp
                 Column(Modifier.width(u * 101).verticalScroll(rememberScrollState())) { WheelTurnControls(settings, u) }
             })
+            add("pedal phone settings" to {
+                settings.pedalPhone = SettingsManager.PEDAL_PHONE_FOOT
+                settings.boardEnds = BoardEnds(0f, 24f, -17f)
+                val u = minOf(LocalConfiguration.current.screenHeightDp / 100f, LocalConfiguration.current.screenWidthDp / 165f).dp
+                Column(Modifier.width(u * 101).verticalScroll(rememberScrollState())) { PedalPhoneControls(settings, u) }
+            })
+            for (mode in listOf(SettingsManager.PEDAL_PHONE_HAND, SettingsManager.PEDAL_PHONE_FOOT)) add("menu, pedal phone $mode" to {
+                Menu("192.168.1.2", "DESKTOP-9K2LQ7X", pedalPhone = mode)
+            })
+            for (linked in listOf(false, true)) add("pedals by hand, mod $linked" to { HandPedals(linked, linked, PedalStyle.SPORT, {}, {}, {}, {}) })
+            for (state in PedalRocker.State.entries) for (level in listOf(-1f, 0f, 0.62f)) add("pedals by foot, $state $level" to {
+                BoardPedals(true, true, Board(state, level), {}, {}, {})
+            })
+            add("pedals by foot, no link" to { BoardPedals(false, false, Board(PedalRocker.State.NOT_TAUGHT, 0f), {}, {}, {}) })
+            add("board lesson, before" to { BoardWizard(settings, live = false) {} })
+            add("board lesson, counting" to { BoardWizard(settings, live = false, startSeconds = 5) {} })
+            for ((name, lesson) in boardLessons()) add("board lesson, $name" to { BoardWizard(settings, lesson, live = false, startSeconds = 0) {} })
             for (moment in tiltMoments()) add("tilt wizard, ${moment.step} ${moment.hint}" to { TiltWizard(settings, moment, live = false) {} })
             for (chapter in GuideChapter.entries) add("guide, $chapter" to { SetupGuideScreen("192.168.100.100", {}, chapter) })
             add("guide, two addresses" to { SetupGuideScreen("192.168.100.100\n192.168.42.129", {}) })
@@ -244,11 +269,11 @@ class OverflowTest(private val language: String) {
     @Composable
     private fun Menu(
         ip: String?, name: String?, usb: Boolean = false, search: SearchUi? = null, control: Int = SettingsManager.CONTROL_SLIDER,
-        update: UpdateUi? = null,
+        update: UpdateUi? = null, pedalPhone: Int = SettingsManager.PEDAL_PHONE_OFF,
     ) = MainMenuScreen(
         savedPcIp = ip, savedPcName = name, layout = DashLayout.TELEMETRY, controlType = control, wheel = WheelStyle.SPORT,
         search = search, usbCable = usb, onConnect = {}, onConnectUsb = {}, onNewPc = {}, onCancel = {}, onScanQr = {},
-        onEnterCode = {}, onDashboard = {}, onControls = {}, onSetupGuide = {}, onSettings = {}, update = update,
+        onEnterCode = {}, onDashboard = {}, onControls = {}, onSetupGuide = {}, onSettings = {}, update = update, pedalPhone = pedalPhone,
     )
 
     @Composable
@@ -307,3 +332,19 @@ class OverflowTest(private val language: String) {
         )
     }
 }
+
+/** The lesson at each of its positions and with each of its hints. */
+internal fun boardLessons(): List<Pair<String, BoardLesson>> {
+    fun lesson(vararg held: Float?) = BoardLesson().apply {
+        var nanos = 1L
+        for (angle in held) repeat(100) { add(angle, nanos); nanos += 20_000_000 }
+    }
+    return listOf(
+        "lifted" to lesson(null), "gas" to lesson(0f, 1f), "brake" to lesson(0f, 24f), "holding" to BoardLesson().apply {
+            for (i in 1..50) add(0f, i * 20_000_000L)
+        }, "done" to lesson(0f, 24f, -17f),
+    )
+}
+
+/** A board that stays as it is. */
+internal class Board(override val state: PedalRocker.State, override val level: Float, override val gasOnRight: Boolean = true) : BoardReading

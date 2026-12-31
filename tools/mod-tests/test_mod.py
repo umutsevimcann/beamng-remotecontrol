@@ -781,6 +781,52 @@ class CarLiveTest(unittest.TestCase):
         self.assertEqual(1, lua.eval(b"closed"))
 
 
+class GaugeStreamTest(unittest.TestCase):
+    """OutGauge and MotionSim to every phone that drives the car: one may steer, another be the pedals."""
+
+    def setUp(self):
+        self.lua = LuaRuntime(encoding=None)
+        self.lua.execute(b"""
+            sent, clock, closed = {}, 0, 0
+            socket = {udp = function() return {
+                sendto = function(_, d, ip, port) sent[#sent + 1] = ip .. ':' .. port .. ':' .. #d end, close = function() closed = closed + 1 end} end}
+            HighPerfTimer = function() return {reset = function() end, stop = function() return clock end} end
+            electrics = {values = {watertemp = 90}}
+            settings = {getValue = function() end}
+            newExponentialSmoothingT = function() return {get = function(_, v) return v end} end
+            sensors = {ffiSensors = {sensorX = 0, sensorY = 0, sensorZ = 0}}
+            local function zeros() return 0, 0, 0 end
+            obj = {getPositionXYZ = zeros, getVelocityXYZ = zeros, getRollPitchYaw = zeros, getRollPitchYawAngularVelocity = zeros,
+                getDirectionVectorUp = function() return {x = 0, y = 0, z = 1} end}
+            package.preload['protocols/outgauge'] = function() return {getStructDefinition = function() return 'float rpm;' end, fillStruct = function() end} end
+            package.preload['protocols/motionSim'] = function() return {getStructDefinition = function()
+                local s = 'char format[4];'
+                for _, k in ipairs({'pos', 'vel', 'acc', 'up'}) do s = s .. ('float kX, kY, kZ;'):gsub('k', k) end
+                for _, k in ipairs({'Pos', 'Vel', 'Acc'}) do s = s .. ('float rollk, pitchk, yawk;'):gsub('k', k) end
+                return s
+            end} end
+            log = function() end
+        """)
+        self.lua.globals()[b"T"] = self.lua.execute(TELEMETRY.read_bytes())
+
+    def tick(self, before=b""):
+        self.lua.execute(before + b" sent = {} clock = clock + 100 T.updateGFX(0.016)")
+        return sorted(self.lua.eval(b"sent").values())
+
+    def test_both_phones_of_a_car_get_everything_however_often_it_is_asked_for(self):
+        start = b"T.start('a', 1, 2, true, true) T.start('b', 1, 2, true, true)"
+        for _ in range(3):
+            self.assertEqual([b"a:1:4", b"a:2:88", b"b:1:4", b"b:2:88"], self.tick(start))
+        self.assertEqual(0, self.lua.eval(b"closed"))
+
+    def test_one_phone_leaving_or_served_by_the_game_leaves_the_other_alone(self):
+        self.tick(b"T.start('a', 1, 2, true, true) T.start('b', 1, 2, true, false)")
+        self.assertEqual([b"b:1:4"], self.tick(b"T.start('a', 1, 2, false, false)"))
+        self.assertEqual([b"b:1:4"], self.tick(b"T.stop('a')"))
+        self.assertEqual([], self.tick(b"T.stop('b')"))
+        self.assertEqual(1, self.lua.eval(b"closed"))
+
+
 class SharedLayoutTest(unittest.TestCase):
     """The app and the mod must agree on every button number."""
 

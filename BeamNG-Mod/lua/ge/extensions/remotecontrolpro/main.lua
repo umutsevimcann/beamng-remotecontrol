@@ -636,7 +636,7 @@ function telemetryOff(phone)
   local vehicle = getObjectByID(phone.telVeh)
   if vehicle then
     vehicle:queueLuaCommand(string.format(
-      'if remotecontrolpro_telemetry then remotecontrolpro_telemetry.stop() remotecontrolpro_telemetry.stopCar(%q) end', phone.ip))
+      'if remotecontrolpro_telemetry then remotecontrolpro_telemetry.stop(%q) remotecontrolpro_telemetry.stopCar(%q) end', phone.ip, phone.ip))
   end
   phone.telVeh = nil
 end

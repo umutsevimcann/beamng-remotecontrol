@@ -142,7 +142,7 @@ fun PlayerTagOverlay(tag: ModProtocol.PlayerTag) {
  * a "?") that opens the setup guide at its dashboard chapter.
  */
 @Composable
-fun StatusChip(connected: Boolean, modLinked: Boolean, u: Dp, modifier: Modifier = Modifier, onHelp: (() -> Unit)? = null) {
+fun StatusChip(connected: Boolean, modLinked: Boolean, u: Dp, modifier: Modifier = Modifier, onHelp: (() -> Unit)? = null, wordsWidth: Dp = u * 34) {
     val helpable = !connected && onHelp != null
     val rowModifier = if (onHelp != null && helpable) {
         modifier.clip(RoundedCornerShape(50)).clickable(onClick = onHelp).padding(horizontal = u * 1.2f, vertical = u * 0.8f)
@@ -158,7 +158,7 @@ fun StatusChip(connected: Boolean, modLinked: Boolean, u: Dp, modifier: Modifier
         Spacer(Modifier.width(u * 1.7f))
         FitText(
             stringResource(if (connected) R.string.status_connected else R.string.status_no_telemetry), u * 3.3f,
-            if (connected) Graphite.Text else Graphite.Soft, Modifier.widthIn(max = u * 34), maxLines = 1,
+            if (connected) Graphite.Text else Graphite.Soft, Modifier.widthIn(max = wordsWidth), maxLines = 1,
         )
         if (helpable) {
             Spacer(Modifier.width(u * 1.2f))
