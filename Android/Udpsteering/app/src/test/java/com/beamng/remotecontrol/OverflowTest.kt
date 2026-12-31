@@ -160,6 +160,11 @@ class OverflowTest(private val language: String) {
                 BoardPedals(true, true, Board(state, level), {}, {}, {})
             })
             add("pedals by foot, no link" to { BoardPedals(false, false, Board(PedalRocker.State.NOT_TAUGHT, 0f), {}, {}, {}) })
+            add("pedal phone settings, by hand" to {
+                settings.pedalPhone = SettingsManager.PEDAL_PHONE_HAND
+                val u = minOf(LocalConfiguration.current.screenHeightDp / 100f, LocalConfiguration.current.screenWidthDp / 165f).dp
+                Column(Modifier.width(u * 101).verticalScroll(rememberScrollState())) { PedalPhoneControls(settings, u) }
+            })
             add("board lesson, before" to { BoardWizard(settings, live = false) {} })
             add("board lesson, counting" to { BoardWizard(settings, live = false, startSeconds = 5) {} })
             for ((name, lesson) in boardLessons()) add("board lesson, $name" to { BoardWizard(settings, lesson, live = false, startSeconds = 0) {} })
@@ -344,7 +349,13 @@ internal fun boardLessons(): List<Pair<String, BoardLesson>> {
     return listOf(
         "lifted" to lesson(null), "gas" to lesson(0f, 1f), "brake" to lesson(0f, 24f), "holding" to BoardLesson().apply {
             for (i in 1..50) add(0f, i * 20_000_000L)
-        }, "done" to lesson(0f, 24f, -17f),
+        }, "leaning" to lesson(0f, 12f), "gas done" to lesson(0f, 24f, 0f),
+        "trial" to lesson(0f, 24f, -17f), "trial gas, calmed" to lesson(0f, 24f, -17f).also { lesson ->
+            for (i in 1..650) lesson.trial!!.add(if (i < 100) 0f else 0.8f, true, i * 20_000_000L)
+        },
+        "trial done" to lesson(0f, 24f, -17f).also { lesson ->
+            for (i in 1..400) lesson.trial!!.add(if (i < 100) 0f else if (i < 200) 0.5f else -0.5f, true, i * 20_000_000L)
+        },
     )
 }
 

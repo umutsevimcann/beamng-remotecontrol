@@ -91,7 +91,6 @@ import kotlin.math.sin
 
 // Only phones without a gyroscope come here: see hasOnlyAccelerometer().
 
-private val Orange = Color(0xFFFF6600)
 private val Good get() = if (Graphite.colorBlind) Color(0xFF4AA8FF) else Color(0xFF4FDC88)
 
 /**

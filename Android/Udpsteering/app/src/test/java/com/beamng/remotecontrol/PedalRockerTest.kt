@@ -5,7 +5,9 @@ import com.beamng.remotecontrol.input.BoardEnds
 import com.beamng.remotecontrol.input.BoardLesson
 import com.beamng.remotecontrol.input.BoardLesson.Hint
 import com.beamng.remotecontrol.input.BoardLesson.Step
+import com.beamng.remotecontrol.input.BoardTrial
 import com.beamng.remotecontrol.input.PedalFeel
+import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.input.PedalRocker
 import com.beamng.remotecontrol.input.PedalRocker.State
 import org.junit.Assert.assertEquals
@@ -131,21 +133,94 @@ class PedalRockerTest {
             val lesson = BoardLesson()
             lesson.show(3f, 2f)
             assertEquals(Step.GAS, lesson.step)
-            lesson.show(4f, 5f)
+            // Twelve degrees were enough to floor the gas once: nobody could hold half of it.
+            lesson.show(3f + way * 12f, 5f)
             assertEquals(Hint.FURTHER, lesson.hint)
             lesson.show(3f + way * 20f, 2f)
             assertEquals(Step.BRAKE, lesson.step)
             // The foot is still on the gas: it must not become the brake as well.
             lesson.show(3f + way * 20f, 5f)
             assertEquals(Hint.OTHER_SIDE, lesson.hint)
-            lesson.show(3f - way * 12f, 2f)
+            lesson.show(3f - way * 18f, 2f)
             assertEquals(Step.DONE, lesson.step)
             val ends = lesson.ends!!
             assertTrue(ends.usable)
             assertEquals(3f, ends.middle, 0.01f)
             assertEquals(3f + way * 19f, ends.gas, 0.01f)
-            assertEquals(3f - way * 11.4f, ends.brake, 0.01f)
+            assertEquals(3f - way * 17.1f, ends.brake, 0.01f)
         }
+    }
+
+    private val shown = BoardEnds(0f, 20f, -20f)
+
+    /** [level] may change with the time: seconds since this call. */
+    private fun BoardTrial.press(seconds: Float, level: (Float) -> Float): List<BoardTrial.Event> = (1..(seconds * 50).toInt()).mapNotNull {
+        nanos += 20_000_000
+        add(level(it / 50f), true, nanos).takeIf { event -> event != BoardTrial.Event.NONE }
+    }
+
+    @Test
+    fun theLesson_measuresTheTremble_andTheTrialStartsFromIt() {
+        val lesson = BoardLesson()
+        repeat(20) { lesson.show(if (it % 2 == 0) 0f else 2f, 0.1f) }
+        lesson.show(20f, 2f)
+        lesson.show(-20f, 2f)
+        val trial = lesson.trial!!
+        assertEquals(PedalFeel.SOFT, trial.feel)
+        assertTrue(trial.restPercent in 15..25)
+        val still = BoardTrial(shown, 0.2f)
+        assertEquals(PedalFeel.MEDIUM, still.feel)
+        assertEquals(10, still.restPercent)
+    }
+
+    @Test
+    fun aSteadyFoot_passesTheTrial_andNothingIsChanged() {
+        val trial = BoardTrial(shown, 0.2f)
+        assertEquals(listOf(BoardTrial.Event.DONE), trial.press(1.6f) { 0f })
+        assertEquals(BoardTrial.Task.HALF_GAS, trial.task)
+        // Half of the brake is not half of the gas.
+        assertTrue(trial.press(3f) { -0.5f }.isEmpty())
+        assertEquals(listOf(BoardTrial.Event.DONE), trial.press(1.6f) { 0.45f })
+        assertEquals(listOf(BoardTrial.Event.DONE), trial.press(1.6f) { -0.6f })
+        assertEquals(BoardTrial.Task.DONE, trial.task)
+        assertEquals(PedalFeel.MEDIUM, trial.feel)
+        assertEquals(10, trial.restPercent)
+    }
+
+    @Test
+    fun whatCannotBeHeld_getsCalmer_untilItCannotGetAnyCalmer() {
+        val trial = BoardTrial(shown, 0.2f)
+        trial.press(1.6f) { 0f }
+        assertEquals(listOf(BoardTrial.Event.CALMED), trial.press(10.5f) { if (it % 1f < 0.5f) 0.2f else 0.9f })
+        assertEquals(PedalFeel.SOFT, trial.feel)
+        assertTrue(trial.calmed)
+        trial.press(100f) { 0.9f }
+        assertEquals(SettingsManager.BOARD_REST_MAX, trial.restPercent)
+        assertEquals(BoardTrial.Task.HALF_GAS, trial.task)
+    }
+
+    @Test
+    fun aLiftedPhone_isNotACalmFoot() {
+        val trial = BoardTrial(shown, 0.2f)
+        repeat(1000) {
+            nanos += 20_000_000
+            assertEquals(BoardTrial.Event.NONE, trial.add(0f, false, nanos))
+        }
+        assertEquals(BoardTrial.Task.REST, trial.task)
+    }
+
+    @Test
+    fun calmerAndFaster_undoEachOther_andStayInRange() {
+        val trial = BoardTrial(shown, 0.2f)
+        trial.faster()
+        assertEquals(PedalFeel.DIRECT, trial.feel)
+        trial.calmer()
+        assertEquals(PedalFeel.MEDIUM, trial.feel)
+        repeat(20) { trial.calmer() }
+        assertEquals(SettingsManager.BOARD_REST_MAX, trial.restPercent)
+        repeat(20) { trial.faster() }
+        assertEquals(PedalFeel.DIRECT, trial.feel)
+        assertEquals(SettingsManager.BOARD_REST_MIN, trial.restPercent)
     }
 
     @Test

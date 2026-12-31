@@ -178,7 +178,7 @@ internal fun listed(vararg values: String): String = values.filter { it.isNotEmp
 )
 
 @Composable
-private fun GameSwitch(on: Boolean, u: Dp) {
+internal fun GameSwitch(on: Boolean, u: Dp) {
     val place by animateFloatAsState(if (on) 1f else 0f, label = "switch")
     val fromRight = LocalLayoutDirection.current == LayoutDirection.Rtl
     // The game's: a white track with an orange knob. On a daylight page white would vanish.

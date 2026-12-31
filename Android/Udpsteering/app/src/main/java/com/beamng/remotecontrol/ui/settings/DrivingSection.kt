@@ -1,16 +1,27 @@
 package com.beamng.remotecontrol.ui.settings
 
 import android.content.SharedPreferences
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -21,18 +32,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.beamng.remotecontrol.R
 import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.ui.BodyText
 import com.beamng.remotecontrol.ui.ButtonLook
+import com.beamng.remotecontrol.ui.Chosen
 import com.beamng.remotecontrol.ui.ControlPicture
+import com.beamng.remotecontrol.ui.FitText
 import com.beamng.remotecontrol.ui.GameButton
 import com.beamng.remotecontrol.ui.PartImage
 import com.beamng.remotecontrol.ui.SectionTitle
@@ -92,7 +110,7 @@ internal fun DrivingSection(settings: SettingsManager, u: Dp, noGyroscope: Boole
         PedalPicture(pedals, u * 0.8f, Modifier.padding(vertical = u * 0.7f))
     }
     PageRow(stringResource(SettingsPage.PEDAL_PHONE.title), stringResource(PEDAL_PHONE_LABELS[settings.pedalPhone]), u, { onOpen(SettingsPage.PEDAL_PHONE) }) {
-        BoardPicture({ -9f }, u * 0.26f, Modifier.fillMaxSize())
+        BoardScene({ -9f }, foot = true, modifier = Modifier.fillMaxSize().padding(u * 0.6f))
     }
     val mirrored = settings.isMirrored
     val places = stringResource(if (settings.isFreeLayout) R.string.arrange_free else R.string.arrange_fixed)
@@ -285,15 +303,47 @@ internal fun WheelTurnControls(settings: SettingsManager, u: Dp) {
     }
 }
 
-/** A second phone that is only gas and brake. */
+/** A second phone that is only gas and brake. A board nobody has shown yet is taught at once. */
 @Composable
 internal fun PedalPhoneControls(settings: SettingsManager, u: Dp, onTeach: () -> Unit = {}) {
     var mode by remember { mutableIntStateOf(settings.pedalPhone) }
-    SettingOptions(
-        R.string.settings_pedal_phone, R.string.settings_pedal_phone_sub, PEDAL_PHONE_LABELS, mode, u,
-    ) {
-        mode = it
-        settings.pedalPhone = it
+    fun choose(new: Int) {
+        mode = new
+        settings.pedalPhone = new
+    }
+    val on = mode != SettingsManager.PEDAL_PHONE_OFF
+    SettingRow(
+        stringResource(R.string.settings_pedal_phone), stringResource(R.string.settings_pedal_phone_sub), u,
+        Modifier.clip(RoundedCornerShape(u * 1.1f)).toggleable(on, role = Role.Switch) {
+            choose(if (it) SettingsManager.PEDAL_PHONE_HAND else SettingsManager.PEDAL_PHONE_OFF)
+        },
+    ) { GameSwitch(on, u) }
+    if (!on) return
+    SectionTitle(stringResource(R.string.board_how), u)
+    EqualRow(u) {
+        WayCard(R.string.pedal_phone_hand, R.string.pedal_hand_sub, mode == SettingsManager.PEDAL_PHONE_HAND, u, { choose(SettingsManager.PEDAL_PHONE_HAND) }) {
+            PhoneWithPedals(settings.pedalStyle, Modifier.fillMaxHeight())
+        }
+        WayCard(R.string.pedal_phone_foot, R.string.pedal_foot_sub, mode == SettingsManager.PEDAL_PHONE_FOOT, u, {
+            choose(SettingsManager.PEDAL_PHONE_FOOT)
+            if (settings.boardEnds == null) onTeach()
+        }) { BoardScene({ -9f }, foot = true, modifier = Modifier.fillMaxSize()) }
     }
     if (mode == SettingsManager.PEDAL_PHONE_FOOT) BoardControls(settings, u, onTeach)
+}
+
+/** A way to press the pedals: its picture, its name and what it needs. */
+@Composable
+private fun RowScope.WayCard(@StringRes title: Int, @StringRes text: Int, on: Boolean, u: Dp, onClick: () -> Unit, picture: @Composable BoxScope.() -> Unit) {
+    val corner = RoundedCornerShape(u * 1.4f)
+    Column(
+        Modifier.weight(1f).fillMaxHeight().clip(corner).background(if (on) Chosen else Graphite.Row).border(u * 0.7f, if (on) Orange else Color.Transparent, corner)
+            .clickable(role = Role.RadioButton, onClick = onClick).semantics { selected = on },
+    ) {
+        Box(Modifier.fillMaxWidth().height(u * 26).background(Graphite.Inset).padding(u * 2.4f), contentAlignment = Alignment.Center, content = picture)
+        Column(Modifier.padding(horizontal = u * 2.4f, vertical = u * 1.6f)) {
+            FitText(stringResource(title), u * 5, if (on) Color.White else Graphite.Text, maxLines = 1)
+            FitText(stringResource(text), u * 3.7f, if (on) Color(0xFFFFE9DA) else Graphite.Soft, maxLines = 4)
+        }
+    }
 }

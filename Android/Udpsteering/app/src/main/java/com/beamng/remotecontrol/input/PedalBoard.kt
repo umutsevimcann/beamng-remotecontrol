@@ -12,6 +12,7 @@ import com.beamng.remotecontrol.settings.SettingsManager
 import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sqrt
 
@@ -142,11 +143,20 @@ class BoardLesson {
         private set
     var middle = 0f
         private set
+    /** From the middle to the angle of now. */
+    var tilt = 0f
+        private set
+    /** The brake is asked for, but the foot is still on the side of the gas. */
+    val onGasSide get() = sign(tilt) == sign(gas - middle)
     /** What was learned; null before [Step.DONE]. */
     var ends: BoardEnds? = null
         private set
+    /** Tries out what was learned; there from [Step.DONE] on. */
+    var trial: BoardTrial? = null
+        private set
 
     private var gas = 0f
+    private var tremble = 0f
     private var since = 0L
     private var low = 0f
     private var high = 0f
@@ -154,12 +164,12 @@ class BoardLesson {
     /** One reading, null = the phone does not lie on the board. True when a position was taken over. */
     fun add(angle: Float?, timestampNanos: Long): Boolean {
         if (step == Step.DONE) return false
-        val tilt = (angle ?: 0f) - middle
+        tilt = (angle ?: middle) - middle
         hint = when {
             angle == null -> Hint.LIFTED
             step == Step.MIDDLE -> Hint.HOLD
             // Not at once: the foot comes back through the middle from the other pedal.
-            step == Step.BRAKE && abs(tilt) >= LEAST_PRESS && sign(tilt) == sign(gas - middle) -> Hint.OTHER_SIDE
+            step == Step.BRAKE && abs(tilt) >= NOT_LEVEL && onGasSide -> Hint.OTHER_SIDE
             abs(tilt) < LEAST_PRESS -> Hint.FURTHER
             else -> Hint.HOLD
         }
@@ -177,9 +187,12 @@ class BoardLesson {
 
         val held = (low + high) / 2
         when (step) {
-            Step.MIDDLE -> middle = held
+            Step.MIDDLE -> {
+                middle = held
+                tremble = high - low
+            }
             Step.GAS -> gas = held
-            else -> ends = BoardEnds(middle, reachable(gas), reachable(held))
+            else -> ends = BoardEnds(middle, reachable(gas), reachable(held)).also { trial = BoardTrial(it, tremble) }
         }
         step = Step.entries[step.ordinal + 1]
         since = 0L
@@ -190,11 +203,116 @@ class BoardLesson {
     /** Nobody presses exactly as far every time. */
     private fun reachable(end: Float) = middle + (end - middle) * 0.95f
 
-    private companion object {
-        const val HOLD_NANOS = 1.5e9f
+    companion object {
+        private const val HOLD_NANOS = 1.5e9f
         /** Degrees the foot may move while it holds a position. */
-        const val STILL = 2f
-        const val LEAST_PRESS = 5f
+        private const val STILL = 3f
+        private const val NOT_LEVEL = 5f
+        /** With less way than this every tremble of the foot is a good part of the pedal. */
+        const val LEAST_PRESS = 15f
+    }
+}
+
+/**
+ * After the lesson: how calm the pedals have to be for this foot. Starts from how much it
+ * trembled, asks for half of each pedal, and calms them further when that cannot be held.
+ */
+class BoardTrial(ends: BoardEnds, tremble: Float) {
+    enum class Task { REST, HALF_GAS, HALF_BRAKE, DONE }
+    enum class Event { NONE, DONE, CALMED }
+
+    var task = Task.REST
+        private set
+    /** How long what is asked for is held already, 0..1. */
+    var progress = 0f
+        private set
+    /** The pedals had to be calmed for the task of now. */
+    var calmed = false
+        private set
+    var restPercent: Int
+        private set
+    var feel: PedalFeel
+        private set
+
+    private val leastRest: Int
+    private var since = 0L
+    private var begun = 0L
+
+    init {
+        val way = minOf(abs(ends.gas - ends.middle), abs(ends.brake - ends.middle))
+        restPercent = ((tremble + 1.5f) / way * 100).roundToInt().coerceIn(10, SettingsManager.BOARD_REST_MAX)
+        leastRest = restPercent
+        feel = if (way < 20f || tremble > 1.5f) PedalFeel.SOFT else PedalFeel.MEDIUM
+    }
+
+    /** One reading; [level] as in [PedalRocker.level], [ready] = the pedals are live. */
+    fun add(level: Float, ready: Boolean, timestampNanos: Long): Event {
+        if (task == Task.DONE) return Event.NONE
+        if (!ready) {
+            since = 0L
+            begun = 0L
+            progress = 0f
+            return Event.NONE
+        }
+        if (begun == 0L) begun = timestampNanos
+        val held = when (task) {
+            Task.HALF_GAS -> abs(level - 0.5f) <= NEAR
+            Task.HALF_BRAKE -> abs(level + 0.5f) <= NEAR
+            else -> level == 0f
+        }
+        if (!held) since = 0L else if (since == 0L) since = timestampNanos
+        progress = if (held) ((timestampNanos - since) / HOLD_NANOS).coerceIn(0f, 1f) else 0f
+        if (progress >= 1f) {
+            begin(Task.entries[task.ordinal + 1])
+            return Event.DONE
+        }
+        if (timestampNanos - begun < PATIENCE_NANOS) return Event.NONE
+        begun = timestampNanos
+        if (!calm()) return Event.NONE
+        since = 0L
+        calmed = true
+        return Event.CALMED
+    }
+
+    private fun begin(next: Task) {
+        task = next
+        since = 0L
+        begun = 0L
+        progress = 0f
+        calmed = false
+    }
+
+    /** False when it cannot get any calmer. */
+    private fun calm(): Boolean {
+        when {
+            // A foot that is still needs room, not a softer pedal.
+            feel != PedalFeel.SOFT && task != Task.REST -> feel = PedalFeel.entries[feel.ordinal - 1]
+            restPercent < SettingsManager.BOARD_REST_MAX -> restPercent = (restPercent + 5).coerceAtMost(SettingsManager.BOARD_REST_MAX)
+            else -> return false
+        }
+        return true
+    }
+
+    /** The player's own wish; half of each pedal is asked for again, so that the difference is felt. */
+    fun calmer() {
+        begin(Task.HALF_GAS)
+        calm()
+    }
+
+    fun faster() {
+        begin(Task.HALF_GAS)
+        when {
+            restPercent > leastRest -> restPercent = (restPercent - 5).coerceAtLeast(leastRest)
+            feel != PedalFeel.DIRECT -> feel = PedalFeel.entries[feel.ordinal + 1]
+            else -> restPercent = (restPercent - 5).coerceAtLeast(SettingsManager.BOARD_REST_MIN)
+        }
+    }
+
+    companion object {
+        /** So far from half of the pedal still counts as half. */
+        const val NEAR = 0.15f
+        private const val HOLD_NANOS = 1.5e9f
+        private const val PATIENCE_NANOS = 10_000_000_000L
     }
 }
 
@@ -221,7 +339,8 @@ class PedalBoard(context: Context) : SensorEventListener {
     val screenSign get() = PedalRocker.screenSign(display.rotation)
     val gasOnRight get() = rocker.ends.let { it == null || (it.gas - it.middle) * screenSign > 0 }
 
-    private fun readSettings() {
+    /** Also while it runs, after a setting of the board was changed. */
+    fun readSettings() {
         rocker.ends = settings.boardEnds
         rocker.rest = settings.boardRestPercent / 100f
         rocker.gasFeel = settings.boardGasFeel
