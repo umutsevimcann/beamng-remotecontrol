@@ -78,4 +78,34 @@ class SettingsPagesTest {
         compose.waitForIdle()
         assertEquals(1, compose.onAllNodesWithText(drift).fetchSemanticsNodes().size)
     }
+
+    private fun tap(text: Int) {
+        val nodes = compose.onAllNodes(hasText(context.getString(text), substring = true) and hasClickAction())
+        nodes[nodes.fetchSemanticsNodes().lastIndex].performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun aPhoneUsedAsPedals_steersAgain() {
+        fun pedals() { settings.pedalPhone = SettingsManager.PEDAL_PHONE_FOOT }
+        pedals()
+        open(SettingsSection.DRIVING)
+        tap(SettingsPage.PEDAL_PHONE.title)
+        tap(R.string.settings_pedal_phone_sub)
+        assertEquals("its own switch", SettingsManager.PEDAL_PHONE_OFF, settings.pedalPhone)
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+
+        pedals()
+        compose.waitForIdle()
+        tap(DrivePreset.DRIFT.titleRes)
+        assertEquals("a preset", SettingsManager.PEDAL_PHONE_OFF, settings.pedalPhone)
+
+        pedals()
+        compose.waitForIdle()
+        tap(SettingsPage.CONTROL.title)
+        tap(R.string.control_gyro)
+        assertEquals("a control type", SettingsManager.PEDAL_PHONE_OFF, settings.pedalPhone)
+        assertEquals(SettingsManager.CONTROL_GYROSCOPE, settings.controlType)
+    }
 }

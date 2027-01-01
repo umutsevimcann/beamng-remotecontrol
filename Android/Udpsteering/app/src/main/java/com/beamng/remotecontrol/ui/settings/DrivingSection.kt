@@ -75,22 +75,29 @@ internal fun DrivingSection(settings: SettingsManager, u: Dp, noGyroscope: Boole
     val active = remember(changes) { DrivePreset.active(settings.presetSetup) }
     val control = remember(changes) { settings.controlType }
     val wheel = remember(changes) { settings.wheelStyle }
+    val pedalPhone = remember(changes) { settings.pedalPhone }
+    val steers = pedalPhone == SettingsManager.PEDAL_PHONE_OFF
 
     if (noGyroscope && control == SettingsManager.CONTROL_GYROSCOPE) TiltIntro(settings, onLearn)
     EqualRow(u) {
         for (preset in DrivePreset.entries) {
-            Choice(stringResource(preset.titleRes), active == preset, u, Modifier.weight(1f).fillMaxHeight(), low = true) { preset.apply(settings) }
+            Choice(stringResource(preset.titleRes), steers && active == preset, u, Modifier.weight(1f).fillMaxHeight(), low = true) {
+                preset.apply(settings)
+                settings.pedalPhone = SettingsManager.PEDAL_PHONE_OFF
+            }
         }
     }
     // A preset changes more than the rows below can show.
-    if (active != null) BodyText(stringResource(active.subRes), u, Modifier.padding(horizontal = u), soft = true)
+    if (steers && active != null) BodyText(stringResource(active.subRes), u, Modifier.padding(horizontal = u), soft = true)
 
     val turn = when {
         control != SettingsManager.CONTROL_GYROSCOPE -> ""
         settings.isWheelTurns -> stringResource(TURN_LABELS[SettingsManager.WHEEL_TURN_CHOICES.indexOf(settings.wheelTurnDeg).coerceAtLeast(0)])
         else -> "${settings.steeringLockDeg.roundToInt()}°"
     }
-    PageRow(stringResource(SettingsPage.CONTROL.title), listed(stringResource(CONTROL_TYPES.first { it.first == control }.second), turn), u, { onOpen(SettingsPage.CONTROL) }) {
+    // Pedals do not steer: naming a control type here would look as if it were in use.
+    val controlNow = if (steers) listed(stringResource(CONTROL_TYPES.first { it.first == control }.second), turn) else stringResource(R.string.settings_pedals_heading)
+    PageRow(stringResource(SettingsPage.CONTROL.title), controlNow, u, { onOpen(SettingsPage.CONTROL) }) {
         ControlPicture(control, wheel, Graphite.Text, Modifier.padding(u * 0.6f).fillMaxHeight().aspectRatio(1f))
     }
     // Arrow keys draw no wheel.
@@ -109,7 +116,7 @@ internal fun DrivingSection(settings: SettingsManager, u: Dp, noGyroscope: Boole
     PageRow(stringResource(SettingsPage.PEDALS.title), parts, u, { onOpen(SettingsPage.PEDALS) }) {
         PedalPicture(pedals, u * 0.8f, Modifier.padding(vertical = u * 0.7f))
     }
-    PageRow(stringResource(SettingsPage.PEDAL_PHONE.title), stringResource(PEDAL_PHONE_LABELS[settings.pedalPhone]), u, { onOpen(SettingsPage.PEDAL_PHONE) }) {
+    PageRow(stringResource(SettingsPage.PEDAL_PHONE.title), stringResource(PEDAL_PHONE_LABELS[pedalPhone]), u, { onOpen(SettingsPage.PEDAL_PHONE) }) {
         BoardScene({ -9f }, foot = true, modifier = Modifier.fillMaxSize().padding(u * 0.6f))
     }
     val mirrored = settings.isMirrored
@@ -156,12 +163,16 @@ private fun LayoutPicture(mirrored: Boolean, modifier: Modifier) = Canvas(modifi
 @Composable
 internal fun ControlPage(settings: SettingsManager, u: Dp, noGyroscope: Boolean, onLearn: () -> Unit, startOpen: Boolean = false) {
     var controlType by remember { mutableIntStateOf(settings.controlType) }
+    var steers by remember { mutableStateOf(settings.pedalPhone == SettingsManager.PEDAL_PHONE_OFF) }
     val wheelStyle = settings.wheelStyle
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 1.8f)) {
         for ((type, title) in CONTROL_TYPES) {
-            PictureChoice(stringResource(title), controlType == type, u, Modifier.weight(1f), shape = 1.6f, onClick = {
+            PictureChoice(stringResource(title), steers && controlType == type, u, Modifier.weight(1f), shape = 1.6f, onClick = {
                 controlType = type
                 settings.controlType = type
+                // Whoever picks how to steer wants the drive screen back, not the pedals.
+                steers = true
+                settings.pedalPhone = SettingsManager.PEDAL_PHONE_OFF
             }) { ControlPicture(type, wheelStyle, Graphite.Text, Modifier.padding(u * 1.6f).fillMaxHeight().aspectRatio(1f)) }
         }
     }
