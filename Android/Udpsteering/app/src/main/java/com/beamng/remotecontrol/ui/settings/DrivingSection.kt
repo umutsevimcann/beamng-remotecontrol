@@ -52,6 +52,7 @@ import com.beamng.remotecontrol.ui.Chosen
 import com.beamng.remotecontrol.ui.ControlPicture
 import com.beamng.remotecontrol.ui.FitText
 import com.beamng.remotecontrol.ui.GameButton
+import com.beamng.remotecontrol.ui.GameIcon
 import com.beamng.remotecontrol.ui.PartImage
 import com.beamng.remotecontrol.ui.SectionTitle
 import com.beamng.remotecontrol.ui.drive.PedalPlate
@@ -161,7 +162,9 @@ private fun LayoutPicture(mirrored: Boolean, modifier: Modifier) = Canvas(modifi
 
 /** How the car is steered, with only the settings of the chosen way. */
 @Composable
-internal fun ControlPage(settings: SettingsManager, u: Dp, noGyroscope: Boolean, onLearn: () -> Unit, startOpen: Boolean = false) {
+internal fun ControlPage(
+    settings: SettingsManager, u: Dp, noGyroscope: Boolean, onLearn: () -> Unit, startOpen: Boolean = false, onMountKeys: () -> Unit = {},
+) {
     var controlType by remember { mutableIntStateOf(settings.controlType) }
     var steers by remember { mutableStateOf(settings.pedalPhone == SettingsManager.PEDAL_PHONE_OFF) }
     val wheelStyle = settings.wheelStyle
@@ -186,7 +189,7 @@ internal fun ControlPage(settings: SettingsManager, u: Dp, noGyroscope: Boolean,
             }
             key(autoTick) { settingToggle(R.string.tilt_auto, R.string.tilt_auto_sub, settings::isTiltAutoLearn, u) }
         }
-        if (settingToggle(R.string.settings_wheel_turns, R.string.settings_wheel_turns_sub, settings::isWheelTurns, u)) WheelTurnControls(settings, u)
+        if (settingToggle(R.string.settings_wheel_turns, R.string.settings_wheel_turns_sub, settings::isWheelTurns, u)) WheelTurnControls(settings, u, onMountKeys)
         else SettingSlider(
             R.string.settings_lock_angle, R.string.settings_lock_angle_sub, settings.steeringLockDeg, 30f..120f, u, { "${it.roundToInt()}°" },
         ) { settings.steeringLockDeg = it }
@@ -290,7 +293,7 @@ internal fun LayoutPage(settings: SettingsManager, u: Dp, onArrange: () -> Unit)
 
 /** What belongs to turning the phone like a wheel; every part of the mounted screen has its own switch. */
 @Composable
-internal fun WheelTurnControls(settings: SettingsManager, u: Dp) {
+internal fun WheelTurnControls(settings: SettingsManager, u: Dp, onMountKeys: () -> Unit = {}) {
     SettingOptions(
         R.string.settings_turn_lock, R.string.settings_turn_lock_sub, TURN_LABELS,
         SettingsManager.WHEEL_TURN_CHOICES.indexOf(settings.wheelTurnDeg), u, lastWidth = 1.5f,
@@ -303,9 +306,8 @@ internal fun WheelTurnControls(settings: SettingsManager, u: Dp) {
         settings.isWheelMounted = mounted
     }
     if (!mounted) return
-    settingToggle(R.string.settings_mount_horn, R.string.settings_mount_key_sub, settings::isMountHorn, u)
-    settingToggle(R.string.settings_mount_handbrake, R.string.settings_mount_key_sub, settings::isMountHandbrake, u)
-    settingToggle(R.string.settings_mount_shift, R.string.settings_mount_key_sub, settings::isMountShift, u)
+    val keys = settings.mountKeys.filterNotNull().map { stringResource(nameOf(it)) }.ifEmpty { listOf(stringResource(R.string.mount_empty)) }
+    PageRow(stringResource(R.string.mount_keys), listed(*keys.toTypedArray()), GameIcon.KEYS, u, onMountKeys)
     if (settingToggle(R.string.settings_mount_light, R.string.settings_mount_light_sub, settings::isMountLight, u)) {
         SettingSlider(
             R.string.settings_mount_light_from, R.string.settings_mount_light_from_sub, settings.mountLightPercent.toFloat(),

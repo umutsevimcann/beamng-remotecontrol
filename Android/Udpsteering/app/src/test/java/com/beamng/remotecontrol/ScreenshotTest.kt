@@ -45,7 +45,12 @@ import com.beamng.remotecontrol.protocol.CarLive
 import com.beamng.remotecontrol.protocol.CarPictureInfo
 import com.beamng.remotecontrol.protocol.DamageReport
 import com.beamng.remotecontrol.protocol.CarPlaceOnMap
+import com.beamng.remotecontrol.protocol.BrakeHeat
+import com.beamng.remotecontrol.protocol.LapInfo
+import com.beamng.remotecontrol.protocol.LapNews
 import com.beamng.remotecontrol.protocol.ModProtocol
+import com.beamng.remotecontrol.settings.MountKey
+import com.beamng.remotecontrol.ui.settings.MountKeysScreen
 import com.beamng.remotecontrol.protocol.RoadShape
 import com.beamng.remotecontrol.protocol.RouteInfo
 import com.beamng.remotecontrol.protocol.Receivepacket
@@ -92,7 +97,9 @@ import com.beamng.remotecontrol.ui.settings.WalkLookPage
 import com.beamng.remotecontrol.ui.settings.WheelPage
 import com.beamng.remotecontrol.ui.settings.ResetCard
 import com.beamng.remotecontrol.ui.settings.SettingsScreen
+import com.beamng.remotecontrol.ui.settings.DashboardSection
 import com.beamng.remotecontrol.ui.settings.SettingsSection
+import androidx.compose.foundation.layout.wrapContentHeight
 import com.beamng.remotecontrol.ui.settings.TiltIntroCard
 import com.beamng.remotecontrol.ui.settings.TiltWizard
 import com.beamng.remotecontrol.ui.theme.RemoteTheme
@@ -202,8 +209,9 @@ class ScreenshotTest {
         control: Int = SettingsManager.CONTROL_SLIDER, split: Boolean = false, dashOnly: Boolean = false,
         wheel: WheelStyle = WheelStyle.SPORT, pedals: PedalStyle = PedalStyle.SPORT, shifter: ShiftStyle = ShiftStyle.LEVER,
         mirrored: Boolean = false, damage: String? = null, open: Boolean = false, car: CarView? = null, steer: Float = 0.2f, route: String? = null, road: Boolean = false,
+        laps: String? = null, news: LapNews? = null, lapList: Boolean = false, brakes: String? = null, drift: Float? = null,
     ) = DriveScreen(
-        telemetry = telemetry.apply { this.damage = damage?.let { DamageReport.parse(it)!! }; this.car = car; route(route) }, roadOpen = road, showDamage = true, damageOpen = open, metricUnits = true, controlType = control, dashboardOnly = dashOnly,
+        telemetry = telemetry.apply { this.damage = damage?.let { DamageReport.parse(it)!! }; this.car = car; route(route); this.laps = laps?.let { LapInfo.parse(it)!!.laps }; lapNews = news; this.brakes = brakes?.let { BrakeHeat.parse(it)!! }; driftDeg = drift }, lapsOpen = lapList, roadOpen = road, showDamage = true, damageOpen = open, metricUnits = true, controlType = control, dashboardOnly = dashOnly,
         perfTimerEnabled = false, showGForce = gForce, analogPedals = true, splitPedals = split, layout = layout,
         mirrored = mirrored, mod = mod, wheelLockDeg = 450f, wheelStyle = wheel, pedalStyle = pedals, shiftStyle = shifter, wheelScale = 1f, wheelRest = null,
         wheelRestStrength = { 1f }, wheelGameAngle = { null }, onWheelHeld = {}, onLookDrag = null, steering = { steer },
@@ -237,6 +245,50 @@ class ScreenshotTest {
             ui(l, "nav-dial") { MountedScreen({ 0f }, { 0f }, 450f, true, MountedLook(), telemetry.apply { route(next) }, true, mod, {}, {}) }
         }
         telemetry.route(null)
+    }
+
+    @Test fun lapTimes() {
+        val third = "RCPT|r|3|5|52849|-420|225200|85100|2|1|87340,85100"
+        for (l in listOf(false, true)) {
+            ui(l, "lap-strip") { Drive(laps = third) }
+            ui(l, "lap-list") { Drive(laps = third, lapList = true) }
+            ui(l, "lap-behind") { Drive(DashLayout.CLASSIC, laps = "RCPT|r|4|5|62500|610|225200|85100|2|1|87340,85100,86400") }
+            ui(l, "lap-first") { Drive(DashLayout.RACE, laps = "RCPT|r|1|5|31400||31400||0|1|") }
+            ui(l, "lap-record") { Drive(DashLayout.CABIN, laps = third, news = LapNews(3, 84680, -420, true)) }
+            ui(l, "lap-slower") { Drive(DashLayout.RETRO, laps = third, news = LapNews(4, 86020, 1340, false)) }
+            ui(l, "lap-finished") { Drive(DashLayout.TELEMETRY, laps = "RCPT|f|5|5|0||428310|84680|3|1|87340,85100,84680,86020,85170") }
+            ui(l, "lap-list-full") { Drive(DashLayout.CABIN, laps = "RCPT|r|8|0|12100|130|625200|84680|3|1|87340,85100,84680,86020,85170,86000,85900", lapList = true, mirrored = true) }
+            ui(l, "lap-tilt") { Drive(laps = third, control = SettingsManager.CONTROL_GYROSCOPE, split = true) }
+            ui(l, "lap-only") { Drive(DashLayout.MINIMAL, laps = third, dashOnly = true) }
+            fun dial(name: String, laps: String, news: LapNews? = null) = ui(l, "lap-dial-$name") {
+                MountedScreen({ 0f }, { 0f }, 450f, true, MountedLook(), telemetry.apply { this.laps = LapInfo.parse(laps)!!.laps; lapNews = news }, true, mod, {}, {})
+            }
+            dial("ahead", third)
+            dial("first", "RCPT|r|1|5|31400||31400||0|1|")
+            dial("record", third, LapNews(3, 84680, -420, true))
+        }
+        ThemeState.colorBlind = true
+        for (l in listOf(false, true)) ui(l, "cb-lap-list") { Drive(laps = third, lapList = true) }
+        ThemeState.colorBlind = false
+    }
+
+    /** With -PcarPicture=<folder> on a car of the game as well. */
+    @Test fun brakes() {
+        val folder = System.getProperty("carPicture").orEmpty()
+        val own = if (folder.isEmpty()) null else CarView.decode(CarPictureInfo.parse(File(folder, "car.txt").readText())!!, File(folder, "car.png").readBytes())
+        val some = "RCPK|FR,w,385;FL,h,412;RR,n,206;RL,n,214"
+        val worst = "RCPK|FR,x,742;FL,m,1180;RR,c,96;RL,h,466"
+        for (l in listOf(false, true)) {
+            for (car in listOfNotNull(own).plus(null)) {
+                val n = if (car == null) "" else "-own"
+                ui(l, "brake-some$n") { Drive(DashLayout.DRIFT, brakes = some, car = car) }
+                ui(l, "brake-turned$n") { Drive(DashLayout.DRIFT, brakes = worst, drift = 25f, dashOnly = true, car = car) }
+                ui(l, "brake-side$n") { Drive(DashLayout.DRIFT, brakes = worst, drift = -80f, dashOnly = true, car = car) }
+            }
+        }
+        ThemeState.colorBlind = true
+        ui(false, "cb-brake") { Drive(DashLayout.DRIFT, brakes = worst) }
+        ThemeState.colorBlind = false
     }
 
     @Composable
@@ -387,7 +439,14 @@ class ScreenshotTest {
             screen("drive", 0f)
             screen("270", 270f, speed = 9.2f, lock = 270f)
             screen("limit", 80f, rpm = 6450f)
-            screen("plain", 180f, rpm = 6450f, look = MountedLook(false, false, false))
+            screen("plain", 180f, rpm = 6450f, look = MountedLook(List(6) { null }))
+            val six = listOf(MountKey.HORN, MountKey.HEADLIGHTS, MountKey.HANDBRAKE, MountKey.SHIFT_UP, MountKey.CAMERA, MountKey.SHIFT_DOWN)
+            screen("six", 0f, look = MountedLook(six))
+            screen("six-turned", 60f, look = MountedLook(six))
+            screen("six-standing", 0f, speed = 0f, rpm = 800f, look = MountedLook(listOf(MountKey.SIGNAL_LEFT, MountKey.HAZARD, MountKey.ESC, MountKey.SIGNAL_RIGHT, MountKey.DIFF_LOCK, MountKey.RECOVER)))
+            screen("two", 0f, look = MountedLook(listOf(null, MountKey.HORN, null, null, MountKey.HANDBRAKE, null)))
+            settings.mountKeys = six
+            ui(light, "mount-keys") { MountKeysScreen(settings) {} }
             screen("first", 9f, set = false, speed = 0f, rpm = 800f)
             ui(light, "mount-settings") { Column(Modifier.fillMaxSize().background(Graphite.Bg1).padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) { WheelTurnControls(settings, 2.3.dp) } }
         }
@@ -415,6 +474,14 @@ class ScreenshotTest {
         ThemeState.loaded = true
         shoot((if (light) "light-" else "dark-") + name, before = before, content = content)
         ThemeState.mode = ThemeMode.DARK
+    }
+
+    @Test fun dashboardSettings() {
+        val settings = SettingsManager.getInstance(ApplicationProvider.getApplicationContext<Context>())
+        settings.isLapsShown = true
+        val u = 2.1.dp
+        ui(false, "dash-settings") { Column(Modifier.fillMaxSize().background(Graphite.Bg1), verticalArrangement = Arrangement.Bottom) { Column(Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true)) { DashboardSection(settings, u) } } }
+        settings.resetAll()
     }
 
     /** Every pedal set and every shifter on the drive screen, and the pages where they are chosen. */

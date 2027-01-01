@@ -214,14 +214,14 @@ internal fun RoundHandbrake(mod: ModControls, u: Dp, modifier: Modifier, face: M
 @Composable
 internal fun RoundShift(up: Boolean, mod: ModControls, u: Dp, modifier: Modifier, face: Modifier) {
     val bit = if (up) ModProtocol.BUTTON_SHIFT_UP else ModProtocol.BUTTON_SHIFT_DOWN
-    HoldKey(u, modifier, onPress = { mod.onButton(bit, it) }) { tint ->
-        Canvas(face) {
-            val arm = size.width * 0.32f
-            val line = size.width * 0.14f
-            drawLine(tint, center - Offset(arm, 0f), center + Offset(arm, 0f), line)
-            if (up) drawLine(tint, center - Offset(0f, arm), center + Offset(0f, arm), line)
-        }
-    }
+    HoldKey(u, modifier, onPress = { mod.onButton(bit, it) }) { tint -> Canvas(face) { drawPlusMinus(up, tint) } }
+}
+
+internal fun DrawScope.drawPlusMinus(plus: Boolean, tint: Color) {
+    val arm = size.width * 0.32f
+    val line = size.width * 0.14f
+    drawLine(tint, center - Offset(arm, 0f), center + Offset(arm, 0f), line)
+    if (plus) drawLine(tint, center - Offset(0f, arm), center + Offset(0f, arm), line)
 }
 
 /** A plate as tall as the screen. With [analog] the value grows towards the player's top edge. */
@@ -298,8 +298,10 @@ internal fun TurnDial(degrees: () -> Float, lockDegrees: Float, telemetry: Telem
         if (now > red) ring(252f, -125f + red, now - red, Graphite.Red, 24f, unit)
     }
     val speed = (telemetry.speedMs * if (metricUnits) 3.6f else 2.23694f).let { if (it.isFinite()) abs(it).coerceAtMost(999f).roundToInt() else 0 }
+    val racing by remember(telemetry) { derivedStateOf { telemetry.laps != null } }
     val route = telemetry.route
-    if (route == null) Line(stringResource(R.string.turns_of, turns, quarters(lockDegrees)), -146, 34, Graphite.Text, u)
+    if (racing) LapLines(telemetry, u, Modifier.align(Alignment.Center).offset(y = u * (-162 / 7.2f)))
+    else if (route == null) Line(stringResource(R.string.turns_of, turns, quarters(lockDegrees)), -146, 34, Graphite.Text, u)
     else DirectionLine(route, telemetry.speedMs, metricUnits, u * 6.4f, Modifier.align(Alignment.Center).offset(y = u * (-150 / 7.2f)))
     Line("$speed", -20, 178, Graphite.Text, u)
     Line(stringResource(if (metricUnits) R.string.unit_kmh else R.string.unit_mph), 84, 32, Graphite.Muted, u)

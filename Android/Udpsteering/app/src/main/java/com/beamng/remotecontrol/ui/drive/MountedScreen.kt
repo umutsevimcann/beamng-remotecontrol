@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -20,6 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +43,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.beamng.remotecontrol.R
+import com.beamng.remotecontrol.settings.MountKey
+import com.beamng.remotecontrol.settings.MountKeys
 import com.beamng.remotecontrol.ui.FitText
 import com.beamng.remotecontrol.ui.GearButton
 import com.beamng.remotecontrol.ui.TelemetryUiState
@@ -51,9 +55,8 @@ import kotlin.math.abs
 
 /** What the player wants to see on the screen of a phone that is fixed to a wheel. */
 data class MountedLook(
-    val horn: Boolean = true,
-    val handbrake: Boolean = true,
-    val shift: Boolean = true,
+    /** See [MountKeys]. */
+    val keys: List<MountKey?> = MountKeys.DEFAULT,
     /** Part of the rev limit where the sides light up; 0 = no light. */
     val lightFrom: Float = 0.95f,
 )
@@ -126,20 +129,42 @@ fun MountedScreen(
                 else TurnDial({ wheelAngle.floatValue }, lockDegrees, telemetry, metricUnits, Modifier.fillMaxSize(), u)
             }
 
-            val key = u * 29
-            val x = u * 83.5f
-            val y = u * 23.5f
-            fun at(dx: Dp, dy: Dp) = Modifier.align(Alignment.Center).offset(dx, dy).size(key).clip(CircleShape)
-            val face = upright.size(key * 0.58f)
-            if (mod != null) {
-                if (look.horn) RoundHorn(mod, u, at(-x, -y), face)
-                if (look.handbrake) RoundHandbrake(mod, u, at(-x, y), face)
-                if (look.shift) for (up in listOf(true, false)) RoundShift(up, mod, u, at(x, if (up) -y else y), face)
+            val places = mountPlaces(look.keys)
+            val face = upright.size(u * places.size * 0.58f)
+            if (mod != null) look.keys.forEachIndexed { i, chosen ->
+                if (chosen == null || chosen.drive?.let(mod::carHas) == false) return@forEachIndexed
+                val (x, y) = places.at[i]
+                // Keyed by what stands there: a key changed in the settings starts afresh.
+                key(i, chosen) { MountedKey(chosen, mod, telemetry, u, Modifier.align(Alignment.Center).offset(u * x, u * y).size(u * places.size).clip(CircleShape), face) }
             }
-            // Between the shift keys, and gone while driving: a hand on the wheel must not open it.
-            if (standing) GearButton(u * 14, onOpenSettings, Modifier.align(Alignment.Center).offset(x))
+            // Gone while driving: a hand on the wheel must not open it.
+            if (standing) {
+                // Without the mod there are no keys, and the place beside the dial is free.
+                val corner = mod != null && look.keys[MountKeys.RIGHT_MIDDLE] != null
+                GearButton(
+                    u * if (corner) 11.7f else 14f, onOpenSettings,
+                    if (corner) Modifier.align(Alignment.TopEnd).padding(top = u * 3, end = u * 3.6f) else Modifier.align(Alignment.Center).offset(u * 83.5f),
+                )
+            }
         }
     }
+}
+
+/** Where the keys stand, from the middle of the screen in hundredths of its height, and how large they are. */
+internal class MountPlaces(val size: Float, val at: List<Pair<Float, Float>>)
+
+private val FourPlaces = MountPlaces(29f, listOf(-83.5f to -23.5f, -83.5f to 0f, -83.5f to 23.5f, 83.5f to -23.5f, 83.5f to 0f, 83.5f to 23.5f))
+internal val SixPlaces = MountPlaces(24.4f, listOf(-65.3f to -31.9f, -87.5f to 0f, -65.3f to 31.9f, 65.3f to -31.9f, 87.5f to 0f, 65.3f to 31.9f))
+
+/** Four large keys, until one of the places between them is used. */
+internal fun mountPlaces(keys: List<MountKey?>): MountPlaces =
+    if (keys[MountKeys.LEFT_MIDDLE] == null && keys[MountKeys.RIGHT_MIDDLE] == null) FourPlaces else SixPlaces
+
+@Composable
+private fun MountedKey(key: MountKey, mod: ModControls, telemetry: TelemetryUiState, u: Dp, modifier: Modifier, face: Modifier) {
+    val drive = key.drive
+    if (drive == null) RoundShift(key == MountKey.SHIFT_UP, mod, u, modifier, face)
+    else ModKey(drive, mod, telemetry, u, modifier) { tint -> Canvas(face) { drawGlyph(glyphOf(drive), tint) } }
 }
 
 /** Both ends of the phone turn red near the rev limit. Steady, it does not flash. */

@@ -96,6 +96,7 @@ internal class Reading(
     /** The player's own car, once the mod has sent its picture. */
     val car get() = t.car
     val carLive get() = t.carLive
+    val brakes get() = t.brakes
     val timerOn = state.perfTimerEnabled
     /** Seconds of the running 0-100 run, else of the last one. */
     val timerNow: Float? get() = seconds(t.timerLiveSec) ?: seconds(t.timerLastSec)

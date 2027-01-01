@@ -126,6 +126,14 @@ data class ModControls(
     val diffLockKey get() = showDiffLock && has(ModProtocol.FEATURE_4WD)
     val nitrousKey get() = showNitrous && has(ModProtocol.FEATURE_NITROUS)
 
+    /** Does this car have what [key] is for? */
+    fun carHas(key: DriveKey): Boolean = when (key) {
+        DriveKey.ESC -> has(ModProtocol.FEATURE_DRIVE_MODE)
+        DriveKey.FOUR_WD, DriveKey.LOW_RANGE, DriveKey.DIFF_LOCK -> has(ModProtocol.FEATURE_4WD)
+        DriveKey.NITROUS -> has(ModProtocol.FEATURE_NITROUS)
+        else -> true
+    }
+
     /** Is [key] switched on, and does this car have it? */
     fun shows(key: DriveKey): Boolean = when (key) {
         DriveKey.HEADLIGHTS, DriveKey.FOG, DriveKey.SIGNAL_LEFT, DriveKey.HAZARD, DriveKey.SIGNAL_RIGHT, DriveKey.RECOVER -> showLights
@@ -475,11 +483,15 @@ internal fun KeyMark(key: DriveKey, tint: Color, u: Dp) {
     if (label == null) KeyLabel(face.glyph, tint, u, u * 6.4f) else KeyStack(face.glyph, label, tint, u)
 }
 
+internal fun glyphOf(key: DriveKey): KeyGlyph = KEY_ART.getValue(key).glyph
+
 /** Any of the mod's keys, working the same wherever it stands. */
 @Composable
-internal fun ModKey(key: DriveKey, mod: ModControls, telemetry: TelemetryUiState, u: Dp, modifier: Modifier) {
+internal fun ModKey(
+    key: DriveKey, mod: ModControls, telemetry: TelemetryUiState, u: Dp, modifier: Modifier,
+    mark: @Composable (Color) -> Unit = { tint -> KeyMark(key, tint, u) },
+) {
     val accent = KEY_ART.getValue(key).accent()
-    val mark: @Composable (Color) -> Unit = { tint -> KeyMark(key, tint, u) }
     when (key) {
         DriveKey.HANDBRAKE ->
             // Held: pulled for as long as the thumb stays on it, like a drift handbrake.

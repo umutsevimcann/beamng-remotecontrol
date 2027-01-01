@@ -24,11 +24,13 @@
 --     optional systems (drive modes, 4WD, nitrous) the car has
 --
 -- Wire protocol (version 1), UDP port 4450; replies go to the sender's address:
---   phone -> mod   "RCP?|1|<deviceName>[|<wheelReturn>[|<car>[|<route>]]]"  hello (broadcast ok), ~every 3 s
+--   phone -> mod   "RCP?|1|<deviceName>[|<wheelReturn>[|<car>[|<route>[|<laps>[|<brakes>]]]]]"  hello (broadcast ok), ~every 3 s
 --                    wheelReturn (2.2): 20..200, percent of the force feedback that
 --                    turns the released wheel (the "FFB strength" of a wheel set)
 --                    car (2.6): 1 = the phone shows the car from above, see RCPI
 --                    route (2.9): 1 = the phone shows directions, see RCPN; 2 = and the road, see RCPR
+--                    laps (2.10): 1 = the phone shows lap times, see RCPT
+--                    brakes (2.10): 1 = the phone shows brake temperatures, see RCPK
 --   mod   -> phone "RCP!|1|<pcName>|<modVersion>"         answer to every hello
 --   phone -> mod   28 or 36 bytes, little-endian          control, ~100 Hz
 --                    char[3] "RCP", uint8 version (1)
@@ -82,6 +84,16 @@
 --                    in decimetres from (x, y), other roads apart by "/". See route.lua
 --   mod   -> phone "RCPM|<x>|<y>|<dirX>|<dirY>"   (2.9) 30 Hz: where the car is on that map, in
 --                    metres, and where it points; x east, y north
+--   mod   -> phone "RCPT|<state>|<lap>|<laps>|<time>|<diff>|<total>|<best>|<bestLap>|<first>|<times>"
+--                    (2.10) 10 Hz in a race, time trial or hotlapping, all times in ms. state r =
+--                    running, f = finished (for 10 s). laps 0 = no end. diff: to the best lap at the
+--                    last checkpoint, negative = faster, empty = nothing to compare. best empty and
+--                    bestLap 0 without one. times "ms,ms,..": finished laps, from lap <first> on.
+--                    "RCPT|off" once when there is no race (any more). See laps.lua
+--   mod   -> phone "RCPK|<name>,<state>,<temp>;.."   (2.10) 4 Hz, sent by the car itself: the
+--                    brakes in the order of RCPI's wheels, in degrees Celsius. state c = too cold to
+--                    grip, n = normal, w = warm, h = very hot, x = too hot to grip, m = melted,
+--                    - = no brake there
 --   mod   -> phone OutGauge on 4445 and MotionSim on 4446 (2.5): the game's own packets,
 --                    built from the phone's car by lua/vehicle/extensions/remotecontrolpro/
 --                    telemetry.lua, unless the game already sends that stream to the phone.
@@ -93,7 +105,7 @@
 local M = {}
 
 local logTag = 'remotecontrolpro'
-local MOD_VERSION = '2.9.0'
+local MOD_VERSION = '2.10.0'
 local PROTOCOL = 1
 local PORT = 4450
 local DEVICE_TYPE = 'bngremotectrlprov2' -- must match the inputmap file name
@@ -124,6 +136,7 @@ local min, max = math.min, math.max
 
 local carPicture = require('ge/extensions/remotecontrolpro/carpicture')
 local route = require('ge/extensions/remotecontrolpro/route')
+local laps = require('ge/extensions/remotecontrolpro/laps')
 
 local ffi = require_optional('ffi')
 local bit = require_optional('bit')
@@ -465,6 +478,7 @@ local function setPort(phone, port)
     phone.pictureDone = nil
     phone.wheelWanted = nil
     phone.routeSent = nil
+    phone.lapsSent = nil
     wheelOff(phone)
   end
   phone.port = port
@@ -500,6 +514,8 @@ local function receive(now)
           end
           phone.wantsCar = args[5] == '1'
           phone.wantsRoute = args[6] == '1' and 1 or args[6] == '2' and 2 or 0
+          phone.wantsLaps = args[7] == '1'
+          phone.wantsBrakes = args[8] == '1'
           udpSocket:sendto('RCP!|' .. PROTOCOL .. '|' .. pcName() .. '|' .. MOD_VERSION, ip, port)
         end
       end
@@ -650,9 +666,10 @@ function telemetryOff(phone)
   local vehicle = getObjectByID(phone.telVeh)
   if vehicle then
     vehicle:queueLuaCommand(string.format(
-      'if remotecontrolpro_telemetry then remotecontrolpro_telemetry.stop(%q) remotecontrolpro_telemetry.stopCar(%q) end', phone.ip, phone.ip))
+      'if remotecontrolpro_telemetry then remotecontrolpro_telemetry.stop(%q) remotecontrolpro_telemetry.stopCar(%q) remotecontrolpro_telemetry.stopBrakes(%q) end', phone.ip, phone.ip, phone.ip))
   end
   phone.telVeh = nil
+  phone.brakesPort = nil
 end
 
 -- Starts the stream on the phone's car and stops it on the car it left. [force]
@@ -695,6 +712,20 @@ local function syncCar(phone, vehicle, now, repeatIt)
   vehicle:queueLuaCommand(string.format(
     'extensions.load("remotecontrolpro_telemetry") if remotecontrolpro_telemetry then remotecontrolpro_telemetry.startCar(%q, %d, %d, {%s}, {%s}) end',
     phone.ip, phone.port, picture.id, table.concat(funcs, ','), table.concat(picture.wheelIds, ',')))
+end
+
+-- The car sends its brake temperatures itself. [repeatIt]: a reset wipes the vehicle's Lua.
+local function syncBrakes(phone, vehicle, repeatIt)
+  local port = phone.wantsBrakes and vehicle and phone.port or nil
+  if port == phone.brakesPort and not (port and repeatIt) then return end
+  phone.brakesPort = port
+  if port then
+    vehicle:queueLuaCommand(string.format(
+      'extensions.load("remotecontrolpro_telemetry") if remotecontrolpro_telemetry then remotecontrolpro_telemetry.startBrakes(%q, %d) end', phone.ip, port))
+  elseif phone.telVeh then
+    local car = getObjectByID(phone.telVeh)
+    if car then car:queueLuaCommand(string.format('if remotecontrolpro_telemetry then remotecontrolpro_telemetry.stopBrakes(%q) end', phone.ip)) end
+  end
 end
 
 -- "RCPP|<n>|<#rrggbb>|<name>": the split-screen player this phone drives, in the
@@ -905,8 +936,31 @@ local function onReachedTargetPos()
   routeAt = 0
 end
 
+-- ==================== lap times (2.10) ====================
+local LAPS_PERIOD = 100 -- ms, the phone shows tenths
+local lapsAt = 0
+
+local function syncLaps(now, dtSim)
+  laps.update(dtSim)
+  if now - lapsAt < LAPS_PERIOD then return end
+  lapsAt = now
+  for _, phone in pairs(phones) do
+    if not phone.idle and phone.wantsLaps and not phone.walkingSent then
+      local vehicle = vehicleOf(phone)
+      local message = vehicle and laps.message(vehicle:getId(), now) or 'RCPT|off'
+      if message ~= 'RCPT|off' or phone.lapsSent ~= message then udpSocket:sendto(message, phone.ip, phone.port) end
+      phone.lapsSent = message
+    end
+  end
+end
+
+-- The game's hooks; each hands over the race it comes from.
+local function onRace(data)
+  laps.heard(data and data.race, Engine.Platform.getSystemTimeMS())
+end
+
 local carTimer = 0 -- the picture is offered again every INFO_PERIOD
-local function onUpdate(dtReal)
+local function onUpdate(dtReal, dtSim)
   if not udpSocket then return end
   local now = Engine.Platform.getSystemTimeMS()
 
@@ -936,6 +990,7 @@ local function onUpdate(dtReal)
       if phone.wheelVeh then wheelOff(phone) end
       telemetryOff(phone)
       syncCar(phone, nil, now)
+      syncBrakes(phone, nil)
       walk(phone, vehicle, now)
       -- On foot the game always looks through the character's eyes; what it can do
       -- is zoom (55° to 27°, like binoculars). That only works in its walking camera.
@@ -948,6 +1003,7 @@ local function onUpdate(dtReal)
       if phone.wheelFree or phone.wheelWanted then syncWheel(phone, vehicle) end
       syncTelemetry(phone, vehicle, player, false)
       syncCar(phone, vehicle, now, carTimer >= INFO_PERIOD)
+      syncBrakes(phone, vehicle, carTimer >= INFO_PERIOD)
       if phone.doorAction and vehicle and core_vehicleBridge then
         core_vehicleBridge.executeAction(vehicle, phone.doorAction)
       end
@@ -973,6 +1029,7 @@ local function onUpdate(dtReal)
   end
 
   syncRoute(now)
+  syncLaps(now, dtSim)
 
   infoTimer = infoTimer + (dtReal or 0)
   if infoTimer >= INFO_PERIOD then
@@ -1029,6 +1086,12 @@ M.onWheelAngle = onWheelAngle
 M.onDamage = onDamage
 M.onEngineState = onEngineState
 M.onReachedTargetPos = onReachedTargetPos
+M.onRaceStarted = onRace
+M.onRacePathnodeReached = onRace
+M.onRaceComplete = onRace
+M.onRaceAborted = onRace
+M.onAnyMissionChanged = function(what) if what == 'stopped' then laps.drop() end end
+M.onClientEndMission = laps.drop
 M.onSplitScreenChanged = refreshSoon
 M.onLocalParticipantsChanged = refreshSoon
 M.onSettingsChanged = refreshSoon

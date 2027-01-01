@@ -167,8 +167,9 @@ internal fun DirectionStrip(route: RouteInfo, speedMs: Float, metric: Boolean, o
     }
 }
 
+/** What a strip above the gauges lies on. */
 @Composable
-private fun keyGround() = if (Graphite.isDark) Color(0xFF2C2F3A) else Graphite.Track
+internal fun keyGround() = if (Graphite.isDark) Color(0xFF2C2F3A) else Graphite.Track
 
 /** The same in the middle of a round dial, in the place of its count of turns. */
 @Composable

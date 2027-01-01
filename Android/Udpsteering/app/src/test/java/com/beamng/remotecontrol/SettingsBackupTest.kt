@@ -2,6 +2,8 @@ package com.beamng.remotecontrol
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.beamng.remotecontrol.settings.MountKey
+import com.beamng.remotecontrol.settings.MountKeys
 import com.beamng.remotecontrol.settings.SettingsBackup
 import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.ui.drive.WheelStyle
@@ -38,6 +40,7 @@ class SettingsBackupTest {
         settings.wheelStyle = WheelStyle.YOKE
         settings.wheelSizePercent = 80
         settings.modShowHorn = false
+        settings.mountKeys = MountKeys.put(MountKeys.DEFAULT, 1, MountKey.FOG)
         val file = settings.backup()
         assertFalse("the computer stays out of the file", "192.168" in file || "MY-PC" in file)
 
@@ -48,6 +51,7 @@ class SettingsBackupTest {
         assertEquals(95.5f, settings.steeringLockDeg, 0f)
         assertEquals(WheelStyle.YOKE, settings.wheelStyle)
         assertEquals(80, settings.wheelSizePercent)
+        assertEquals(MountKey.FOG, settings.mountKeys[1])
         assertFalse(settings.modShowHorn)
         assertFalse("not in the file, so back to its default", settings.isColorBlind)
         assertEquals("this phone keeps its computer", "10.0.0.5", settings.lastIP)

@@ -16,6 +16,8 @@
 --   remotecontrolpro_telemetry.stop(ip)      no ip = every phone
 --   remotecontrolpro_telemetry.startCar(ip, port, pictureId, lampValues, wheelIndexes)
 --   remotecontrolpro_telemetry.stopCar(ip)   no ip = every phone
+--   remotecontrolpro_telemetry.startBrakes(ip, port)
+--   remotecontrolpro_telemetry.stopBrakes(ip)   no ip = every phone
 
 local ffi = require('ffi')
 
@@ -192,8 +194,72 @@ local function updateCar(car)
   car.udp:sendto(message, car.ip, car.port)
 end
 
+-- ==================== brake temperatures (mod 2.10) ====================
+local BRAKE_PERIOD = 0.25
+local MAX_WHEELS = 12 -- as in carpicture.lua: both list the same wheels in the same order
+-- Grip left (1 = all of it). TOO_HOT is where the game itself reports an overheated brake.
+local TOO_COLD, WARM, VERY_HOT, TOO_HOT = 0.9, 0.98, 0.93, 0.85
+local brakes = {} -- phone address -> {ip, port, udp}
+local brakeTimer = 0
+
+-- How well a brake grips depends on its pads: a racing pad is still cold where a road pad
+-- already fades. So the colour follows the grip the game works out (lua/vehicle/wheels.lua),
+-- never a fixed temperature.
+local function brakeState(w)
+  if not w or not w.enableBrakeThermals or w.isBroken or not w.brakeSurfaceTemperature then return '-', 0 end
+  local temp = w.brakeSurfaceTemperature
+  if temp ~= temp then return '-', 0 end
+  temp = math.floor(math.min(9999, math.max(-99, temp)) + 0.5)
+  if w.isBrakeMolten then return 'm', temp end
+  -- Worn pads grip less at any temperature; that part is taken out.
+  local grip = (w.brakeThermalEfficiency or 1) / (1 - 0.2 * (w.padGlazingFactor or 0))
+  local pad = w.thermalEfficiencyConfig
+  -- The game's curve is the sum of a rising and a falling half; the smaller one is at work.
+  local cold = pad and pad.w1x1Coef * temp + pad.b1 < pad.w2x1Coef * temp + pad.b2
+  if cold then return grip < TOO_COLD and 'c' or 'n', temp end
+  return grip < TOO_HOT and 'x' or grip < VERY_HOT and 'h' or grip < WARM and 'w' or 'n', temp
+end
+
+function M.brakeMessage()
+  local out = {}
+  for i = 0, 63 do
+    local w = v.data.wheels and v.data.wheels[i]
+    if w and w.node1 and w.node2 and w.hasTire ~= false and #out < MAX_WHEELS then
+      local state, temp = brakeState(wheels.wheelRotators[i])
+      out[#out + 1] = string.format('%s,%s,%d', tostring(w.name or ''):gsub('[^%w_]', ''):sub(1, 8), state, temp)
+    end
+  end
+  return 'RCPK|' .. table.concat(out, ';')
+end
+
+function M.stopBrakes(ip)
+  for key, phone in pairs(brakes) do
+    if not ip or key == ip then
+      phone.udp:close()
+      brakes[key] = nil
+    end
+  end
+end
+
+-- Idempotent, like start().
+function M.startBrakes(ip, port)
+  if brakes[ip] and brakes[ip].port == port then return end
+  M.stopBrakes(ip)
+  local s = socket.udp()
+  if s then brakes[ip] = {ip = ip, port = port, udp = s} end
+end
+
+local function updateBrakes(dt)
+  brakeTimer = brakeTimer + dt
+  if brakeTimer < BRAKE_PERIOD then return end
+  brakeTimer = 0
+  local message = M.brakeMessage()
+  for _, phone in pairs(brakes) do phone.udp:sendto(message, phone.ip, phone.port) end
+end
+
 function M.updateGFX(dt)
   for _, car in pairs(cars) do updateCar(car) end
+  if next(brakes) then updateBrakes(dt) end
   if not udp or dt <= 0 then return end
   local og, ms = false, false
   for _, t in pairs(targets) do og, ms = og or t.og, ms or t.ms end
@@ -220,6 +286,7 @@ end
 function M.onExtensionUnloaded()
   M.stop()
   M.stopCar()
+  M.stopBrakes()
 end
 
 return M

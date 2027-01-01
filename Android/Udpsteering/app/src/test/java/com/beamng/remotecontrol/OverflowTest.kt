@@ -35,7 +35,11 @@ import com.beamng.remotecontrol.network.News
 import com.beamng.remotecontrol.network.UdpDiscovery.SweepPhase
 import com.beamng.remotecontrol.protocol.DamageKind
 import com.beamng.remotecontrol.protocol.DamageReport
+import com.beamng.remotecontrol.protocol.LapInfo
+import com.beamng.remotecontrol.protocol.LapNews
 import com.beamng.remotecontrol.protocol.ModProtocol
+import com.beamng.remotecontrol.settings.MountKey
+import com.beamng.remotecontrol.ui.settings.MountKeysScreen
 import com.beamng.remotecontrol.protocol.RouteInfo
 import com.beamng.remotecontrol.settings.DriveArrangement
 import com.beamng.remotecontrol.input.BoardEnds
@@ -144,6 +148,7 @@ class OverflowTest(private val language: String) {
             add("wheel turn settings" to {
                 settings.isWheelTurns = true
                 settings.isWheelMounted = true
+                settings.isLapsShown = true
                 val u = minOf(LocalConfiguration.current.screenHeightDp / 100f, LocalConfiguration.current.screenWidthDp / 165f).dp
                 Column(Modifier.width(u * 101).verticalScroll(rememberScrollState())) { WheelTurnControls(settings, u) }
             })
@@ -192,6 +197,18 @@ class OverflowTest(private val language: String) {
             for (layout in DashLayout.entries) add("directions, $layout" to { Drive(layout = layout, route = ROUTES[0]) })
             add("directions, damage" to { Drive(route = ROUTES[0], damage = DamageKind.entries) })
             add("directions, road" to { Drive(route = ROUTES[0], road = true) })
+            for (laps in LAPS) for (news in listOf(null, LapNews(12, 1284680, -420, true), LapNews(12, 1284680, 1340, false))) {
+                add("laps, $laps $news" to { Drive(laps = laps, news = news) })
+                add("laps, dial, $laps $news" to {
+                    MountedScreen({ 0f }, { 0f }, 450f, true, MountedLook(), TelemetryUiState().apply { this.laps = LapInfo.parse(laps)!!.laps; lapNews = news }, true, MOD, {}, {})
+                })
+            }
+            for (laps in LAPS) add("laps, list, $laps" to { Drive(laps = laps, lapList = true) })
+            add("laps, list, tilt" to { Drive(laps = LAPS[1], lapList = true, control = SettingsManager.CONTROL_GYROSCOPE, split = true) })
+            for (place in listOf(0, 1, 5)) add("mounted keys, $place" to {
+                settings.mountKeys = listOf(MountKey.SIGNAL_LEFT, MountKey.SIGNAL_RIGHT, MountKey.ESC, null, MountKey.CRUISE, MountKey.GEARBOX)
+                MountKeysScreen(settings, place) {}
+            })
             add("drive, arrows" to { Drive(control = SettingsManager.CONTROL_BUTTONS) })
             add("drive, cabin" to { Drive(layout = DashLayout.CABIN) })
             for (part in DamageKind.entries.chunked(5)) add("damage, ${part.first()}" to { Drive(damage = part) })
@@ -298,13 +315,14 @@ class OverflowTest(private val language: String) {
         mod: ModControls = MOD, control: Int = SettingsManager.CONTROL_SLIDER, split: Boolean = false,
         gForce: Boolean = false, layout: DashLayout = DashLayout.MODERN,
         damage: List<DamageKind>? = null, open: Boolean = true, route: String? = null, road: Boolean = false,
+        laps: String? = null, news: LapNews? = null, lapList: Boolean = false,
     ) = DriveScreen(
-        telemetry = TelemetryUiState().apply { connected = true; engine = ModProtocol.EngineState.RUNNING; this.damage = damage?.let(::damageReport); this.route = route?.let { RouteInfo.parse(it)!!.route } }, metricUnits = true, controlType = control, dashboardOnly = false,
+        telemetry = TelemetryUiState().apply { connected = true; engine = ModProtocol.EngineState.RUNNING; this.damage = damage?.let(::damageReport); this.route = route?.let { RouteInfo.parse(it)!!.route }; this.laps = laps?.let { LapInfo.parse(it)!!.laps }; lapNews = news }, metricUnits = true, controlType = control, dashboardOnly = false,
         perfTimerEnabled = false, showGForce = gForce, analogPedals = true, splitPedals = split, layout = layout, mirrored = false,
         mod = mod, wheelLockDeg = 450f, wheelStyle = WheelStyle.SPORT, pedalStyle = PedalStyle.SPORT, shiftStyle = ShiftStyle.LEVER,
         wheelScale = 1f, wheelRest = null, wheelRestStrength = { 1f }, wheelGameAngle = { null }, onWheelHeld = {}, onLookDrag = null,
         steering = { 0f }, onThrottle = {}, onBrake = {}, onSteerLeft = {}, onSteerRight = {}, onWheel = {}, onWheelRelease = {},
-        onOpenSettings = {}, showDamage = true, damageOpen = open, roadOpen = road,
+        onOpenSettings = {}, showDamage = true, damageOpen = open, roadOpen = road, lapsOpen = lapList,
     )
 
     private fun arrangeLook(control: Int = SettingsManager.CONTROL_SLIDER, mod: ModControls? = MOD) = ArrangeLook(
@@ -323,6 +341,11 @@ class OverflowTest(private val language: String) {
         private const val PHONE_HEIGHT = 400
 
         private val ROUTES = listOf("RCPN|18800|90|880|-90|990|0", "RCPN|1800|0|0|0|0|0", "RCPN|2100|0|0|0|0|1", "RCPN|480|0|0|0|0|0", "RCPN|arrived")
+
+        private val LAPS = listOf(
+            "RCPT|r|1|5|31400||31400||0|1|", "RCPT|r|13|25|754800|-420|4205000|1284680|2|9|1290000,1284680,1284690,1346000", "RCPT|r|100|0|59900|62340|4205000|85000|97|97|85000,88000,90100",
+            "RCPT|r|1|1|59900||59900||0|1|", "RCPT|f|12|12|0||4205000|1284680|12|10|1290000,1284690,1284680",
+        )
 
         /** Every key there is. */
         private val MOD = ModControls(

@@ -937,6 +937,163 @@ class RouteTest(unittest.TestCase):
         self.assertEqual((1, 3, 0), tuple(lua.globals()[k] for k in (b"passed", b"most", b"left")))
 
 
+class LapsTest(unittest.TestCase):
+    """Lap times out of the game's race object (gameplay/race/race.lua)."""
+
+    def game(self, wants=b"1"):
+        game = Game()
+        game.car(7, 0)
+        game.packet(b"RCP?|1|Phone|100|0|0|" + wants)
+        game.lua.execute(b"""
+            -- lap(number, start, checkpoint times ..): a finished lap as the game keeps it.
+            function segments(start, ...)
+                local out, from = {}, start
+                for i, t in ipairs({...}) do out[i] = {segment = i, beginTime = from, endTime = t, duration = t - from} from = t end
+                return out, from
+            end
+            function lap(n, start, ...)
+                local times, finish = segments(start, ...)
+                return {lap = n - 1, beginTime = start, endTime = finish, duration = finish - start, segmentTimes = times}
+            end
+            state = {active = true, complete = false, currentLap = 0, startTime = 0, endTime = 0, currentTimes = {}, historicTimes = {}}
+            race = {started = true, time = 0, lapCount = 5, states = {[7] = state}}
+            function hook(name) remotecontrolpro_main[name]({race = race, time = race.time}) end
+        """)
+        return game
+
+    def after(self, game, lua=b"", dt=0.016):
+        """What the phone hears after [lua], in the game's clock."""
+        game.lua.execute(b"G.sent = {} " + lua)
+        game.g[b"now"] = game.g[b"now"] + 120
+        game.mod[b"onUpdate"](0.016, dt)
+        said = game.sent(b"RCPT")
+        return said[-1] if said else None
+
+    def test_first_lap(self):
+        game = self.game()
+        self.assertEqual(b"RCPT|off", self.after(game))
+        self.assertIsNone(self.after(game))
+        self.assertEqual(b"RCPT|r|1|5|31400||31400||0|1|", self.after(game, b"hook('onRaceStarted') race.time = 31.4"))
+
+    def test_ahead_and_behind_at_a_checkpoint(self):
+        game = self.game()
+        start = b"state.historicTimes = {lap(1, 0, 30, 60, 90), lap(2, 90, 118, 148, 175)} state.currentLap = 2 race.time = 205 "
+        self.assertEqual(b"RCPT|r|3|5|30000||205000|85000|2|1|90000,85000", self.after(game, start + b"hook('onRacePathnodeReached')"))
+        self.assertEqual(b"-420", self.after(game, b"state.currentTimes = segments(175, 202.58)").split(b"|")[5])
+        self.assertEqual(b"610", self.after(game, b"state.currentTimes = segments(175, 202.58, 233.61)").split(b"|")[5])
+
+    def test_a_lap_with_skipped_checkpoints_is_not_the_best(self):
+        game = self.game()
+        said = self.after(game, b"state.historicTimes = {lap(1, 0, 30, 60, 90), lap(2, 90, 100)} state.currentLap = 2 race.time = 101 hook('onRaceStarted')")
+        self.assertEqual([b"90000", b"1"], said.split(b"|")[7:9])
+
+    def test_the_result_stays_ten_seconds_even_if_the_race_is_gone_at_once(self):
+        game = self.game()
+        self.after(game, b"hook('onRaceStarted') race.time = 10")
+        over = b"state.historicTimes = {lap(1, 0, 90)} state.complete = true state.active = false state.endTime = 90 hook('onRaceComplete') race.started = false"
+        self.assertEqual(b"RCPT|f|1|5|0||90000|90000|1|1|90000", self.after(game, over))
+        game.g[b"now"] = game.g[b"now"] + 9000
+        self.assertTrue(self.after(game).startswith(b"RCPT|f"))
+        game.g[b"now"] = game.g[b"now"] + 1000
+        game.packet(b"RCP?|1|Phone|100|0|0|1")
+        self.assertEqual(b"RCPT|off", self.after(game))
+
+    def test_a_race_that_was_stopped_aborted_or_dropped_is_over(self):
+        for end in (b"race.started = false", b"state.active = false hook('onRaceAborted')", b"remotecontrolpro_main.onAnyMissionChanged('stopped')"):
+            game = self.game()
+            self.after(game, b"hook('onRaceStarted') race.time = 10")
+            self.assertEqual(b"RCPT|off", self.after(game, end), end)
+
+    def test_a_still_clock_ends_it_but_a_pause_does_not(self):
+        game = self.game()
+        self.after(game, b"hook('onRaceStarted') race.time = 10")
+        self.after(game)
+        self.assertTrue(self.after(game, dt=0).startswith(b"RCPT|r"))
+        self.assertTrue(self.after(game, b"race.suspended = true", dt=5).startswith(b"RCPT|r"))
+        self.assertEqual(b"RCPT|off", self.after(game, b"race.suspended = false", dt=5))
+
+    def test_hotlapping_has_no_end_and_others_races_are_not_told(self):
+        game = self.game()
+        self.assertEqual(b"0", self.after(game, b"race.lapCount = 1000 race.time = 1 hook('onRaceStarted')").split(b"|")[3])
+        game = self.game()
+        self.assertEqual(b"RCPT|off", self.after(game, b"race.states = {[8] = state} hook('onRaceStarted')"))
+        self.assertIsNone(self.after(self.game(b"0"), b"hook('onRaceStarted')"))
+
+    def test_forty_laps_fit_one_datagram(self):
+        said = self.after(self.game(), b"for i = 1, 300 do state.historicTimes[i] = lap(i, i * 5000, i * 5000 + 4000) end race.time = 1600000 hook('onRaceStarted')")
+        self.assertEqual(b"261", said.split(b"|")[9])
+        self.assertLess(len(said), 1300)
+
+
+class BrakesTest(unittest.TestCase):
+    """Brake temperatures, with the pads of the game's lua/vehicle/wheels.lua."""
+
+    PADS = {"basic": (0.018462, -0.013846, 3, 7, -0.988), "full-race": (0.009231, -0.0115, 0.8, 12.5, -0.988),
+            "carbon-ceramic": (0.016, -0.011, -0.8, 16, -0.996)}
+
+    def setUp(self):
+        self.lua = LuaRuntime(encoding=None)
+        self.lua.execute(b"""
+            sent = {}
+            socket = {udp = function() return {sendto = function(_, d, ip, port) sent[#sent + 1] = ip .. ':' .. port .. ':' .. d end, close = function() end} end}
+            v = {data = {wheels = {}}}
+            wheels = {wheelRotators = {}}
+            log = function() end
+        """)
+        self.lua.globals()[b"T"] = self.lua.execute(TELEMETRY.read_bytes())
+
+    def wheel(self, i, name, temp, pad="basic", extra=b""):
+        a, b, c, d, e = self.PADS[pad]
+        grip = min(1, max(0, 1 / (1 + math.exp(-(a * temp + c))) + 1 / (1 + math.exp(-(b * temp + d))) + e))
+        self.lua.execute(f"""v.data.wheels[{i}] = {{name = '{name}', node1 = 1, node2 = 2}}
+            wheels.wheelRotators[{i}] = {{enableBrakeThermals = true, brakeSurfaceTemperature = {temp}, brakeThermalEfficiency = {grip},
+                thermalEfficiencyConfig = {{w1x1Coef = {a}, w2x1Coef = {b}, b1 = {c}, b2 = {d}, a = {e}}}}}
+            local w = wheels.wheelRotators[{i}] """.encode() + extra)
+
+    def states(self, pad, *temps):
+        out = []
+        for t in temps:
+            self.wheel(0, "FL", t, pad)
+            out.append(self.lua.eval(b"T.brakeMessage()").decode().split(",")[1])
+        return "".join(out)
+
+    def test_the_state_follows_the_pad_and_not_the_temperature(self):
+        self.assertEqual("nnwhx", self.states("basic", 20, 150, 280, 350, 420))
+        self.assertEqual("cnnx", self.states("full-race", 20, 400, 600, 1000))
+        self.assertEqual("cnnx", self.states("carbon-ceramic", 20, 400, 800, 1400))
+
+    def test_every_wheel_in_order(self):
+        self.wheel(0, "FL", 412.4, extra=b"w.isBrakeMolten = true")
+        self.wheel(1, "FR", 20, extra=b"w.isBroken = true")
+        self.wheel(2, "RL", 20, extra=b"w.padGlazingFactor = 1 w.brakeThermalEfficiency = w.brakeThermalEfficiency * 0.8")
+        self.wheel(3, "RR", 20, extra=b"w.enableBrakeThermals = false")
+        self.assertEqual(b"RCPK|FL,m,412;FR,-,0;RL,n,20;RR,-,0", self.lua.eval(b"T.brakeMessage()"))
+        self.lua.execute(b"wheels.wheelRotators[0].brakeSurfaceTemperature = 0/0")
+        self.assertTrue(self.lua.eval(b"T.brakeMessage()").startswith(b"RCPK|FL,-,0;"))
+
+    def test_four_times_a_second_to_every_phone_until_it_stops(self):
+        self.wheel(0, "FL", 20)
+        self.lua.execute(b"T.startBrakes('a', 1) T.startBrakes('a', 1) T.startBrakes('b', 2) for i = 1, 65 do T.updateGFX(0.016) end")
+        self.assertEqual(8, self.lua.eval(b"#sent"))
+        self.assertEqual(b"a:1:RCPK|FL,n,20", sorted(self.lua.eval(b"sent").values())[0])
+        self.lua.execute(b"T.stopBrakes() sent = {} for i = 1, 65 do T.updateGFX(0.016) end")
+        self.assertEqual(0, self.lua.eval(b"#sent"))
+
+    def test_only_for_a_phone_that_asks(self):
+        game = Game()
+        car = game.car(7, 0)
+        game.connect()
+        game.frame()
+        self.assertEqual([], game.queued(car, b"Brakes(\"192.168.1.10\", "))
+        game.packet(b"RCP?|1|Phone|100|0|0|0|1")
+        for _ in range(3):
+            game.frame()
+        self.assertEqual(1, len(game.queued(car, b"startBrakes")))
+        game.packet(b"RCP?|1|Phone|100")
+        game.frame()
+        self.assertEqual(1, len([c for c in game.queued(car, b"stopBrakes") if b"stopCar" not in c]))
+
+
 class SharedLayoutTest(unittest.TestCase):
     """The app and the mod must agree on every button number."""
 

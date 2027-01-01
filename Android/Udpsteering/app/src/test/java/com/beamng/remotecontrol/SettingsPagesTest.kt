@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import com.beamng.remotecontrol.settings.MountKey
+import com.beamng.remotecontrol.settings.MountKeys
 import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.ui.settings.DrivePreset
 import com.beamng.remotecontrol.ui.settings.SettingsPage
@@ -83,6 +85,23 @@ class SettingsPagesTest {
         val nodes = compose.onAllNodes(hasText(context.getString(text), substring = true) and hasClickAction())
         nodes[nodes.fetchSemanticsNodes().lastIndex].performScrollTo().performClick()
         compose.waitForIdle()
+    }
+
+    @Test
+    fun theKeysOfTheMountedPhone_areReachedAndLeft() {
+        settings.controlType = SettingsManager.CONTROL_GYROSCOPE
+        settings.isWheelTurns = true
+        settings.isWheelMounted = true
+        open(SettingsSection.DRIVING)
+        tap(SettingsPage.CONTROL.title)
+        tap(R.string.mount_keys)
+        // The place in the middle on the left is the chosen one.
+        tap(R.string.key_headlights)
+        assertEquals(MountKey.HEADLIGHTS, settings.mountKeys[MountKeys.LEFT_MIDDLE])
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        assertEquals("back on the page it was opened from", 1, compose.onAllNodes(hasText(context.getString(R.string.key_headlights), substring = true)).fetchSemanticsNodes().size)
+        assertEquals(0, left)
     }
 
     @Test

@@ -77,6 +77,11 @@ fun SettingsScreen(
         BoardWizard(settings) { teachingBoard = false }
         return
     }
+    var choosingMountKeys by rememberSaveable { mutableStateOf(false) }
+    if (choosingMountKeys) {
+        MountKeysScreen(settings) { choosingMountKeys = false }
+        return
+    }
     val tabs = listOf(
         PageTab(SettingsSection.DRIVING, GameIcon.WHEEL, stringResource(R.string.settings_sec_driving)),
         PageTab(SettingsSection.DASHBOARD, GameIcon.GAUGE, stringResource(R.string.settings_sec_dashboard)),
@@ -109,7 +114,7 @@ fun SettingsScreen(
                     SettingsSection.GENERAL -> GeneralSection(settings, u, openPage, onSetupGuide, onReset = onBack)
                     SettingsSection.NEWS -> NewsSection(settings, u)
                 }
-                SettingsPage.CONTROL -> ControlPage(settings, u, noGyroscope, { learning = true })
+                SettingsPage.CONTROL -> ControlPage(settings, u, noGyroscope, { learning = true }, onMountKeys = { choosingMountKeys = true })
                 SettingsPage.WHEEL -> WheelPage(settings, u)
                 SettingsPage.PEDALS -> PedalsPage(settings, u)
                 SettingsPage.PEDAL_PHONE -> PedalPhoneControls(settings, u) { teachingBoard = true }
@@ -132,7 +137,7 @@ fun SettingsScreen(
 internal fun percent(value: Float): String = stringResource(R.string.percent_value, value.roundToInt())
 
 @Composable
-private fun DashboardSection(settings: SettingsManager, u: Dp) {
+internal fun DashboardSection(settings: SettingsManager, u: Dp) {
     var layout by remember { mutableStateOf(settings.dashLayout) }
     var metric by remember { mutableStateOf(settings.useMetricUnits()) }
 
@@ -167,6 +172,10 @@ private fun DashboardSection(settings: SettingsManager, u: Dp) {
             ), u,
         )
     }
+    if (settingToggle(R.string.laps_show, R.string.laps_show_sub, settings::isLapsShown, u)) {
+        settingToggle(R.string.laps_buzz, R.string.laps_buzz_sub, settings::isLapBuzz, u)
+    }
+    settingToggle(R.string.brakes_show, R.string.brakes_show_sub, settings::isBrakeHeatShown, u)
     settingToggle(R.string.settings_dashboard_only, R.string.settings_dashboard_only_sub, settings::isDashboardOnly, u)
     SettingOptions(R.string.settings_units, R.string.settings_units_sub, listOf(R.string.unit_kmh, R.string.unit_mph), if (metric) 0 else 1, u) {
         metric = it == 0

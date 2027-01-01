@@ -47,7 +47,10 @@ import com.beamng.remotecontrol.input.SliderInputHandler
 import com.beamng.remotecontrol.input.SteeringInputHandler
 import com.beamng.remotecontrol.network.NetworkUtils
 import com.beamng.remotecontrol.network.UdpDiscovery
+import com.beamng.remotecontrol.protocol.BrakeHeat
 import com.beamng.remotecontrol.protocol.CarLive
+import com.beamng.remotecontrol.protocol.LapInfo
+import com.beamng.remotecontrol.protocol.LapWatch
 import com.beamng.remotecontrol.protocol.CarPictureInfo
 import com.beamng.remotecontrol.protocol.CarPlaceOnMap
 import com.beamng.remotecontrol.protocol.DamageReport
@@ -69,6 +72,7 @@ import com.beamng.remotecontrol.protocol.Receivepacket
 import com.beamng.remotecontrol.protocol.Sendpacket
 import com.beamng.remotecontrol.protocol.SteeringCurve
 import com.beamng.remotecontrol.settings.DriveArrangement
+import com.beamng.remotecontrol.settings.MountKey
 import com.beamng.remotecontrol.settings.SettingsManager
 import com.beamng.remotecontrol.ui.AppLanguage
 import com.beamng.remotecontrol.ui.dash.CarView
@@ -151,6 +155,11 @@ class MainActivity : AppCompatActivity() {
     private var damageOpen by mutableStateOf(false) // the damage screen covers the gauges
     private var routeShown by mutableStateOf(false)
     private var roadOpen by mutableStateOf(false) // the road ahead covers the gauges
+    @Volatile private var lapsShown = false
+    private var lapsOpen by mutableStateOf(false) // the list of laps covers the gauges
+    private var lapBuzz = false
+    private val lapWatch = LapWatch() // UI thread only
+    @Volatile private var brakesShown = false
     private var routeBuzz = false
     private var routeWrongWay = false
     private val turnAlert = TurnAlert() // UI thread only
@@ -537,11 +546,19 @@ class MainActivity : AppCompatActivity() {
                     damageOpen = damageOpen,
                     onDamageOpen = {
                         damageOpen = it
-                        if (it) roadOpen = false
+                        if (it) {
+                            roadOpen = false
+                            lapsOpen = false
+                        }
                     },
                     roadOpen = roadOpen,
                     onRoadOpen = {
                         roadOpen = it
+                        if (it) damageOpen = false
+                    },
+                    lapsOpen = lapsOpen,
+                    onLapsOpen = {
+                        lapsOpen = it
                         if (it) damageOpen = false
                     },
                     arrangement = arrangement,
@@ -663,6 +680,11 @@ class MainActivity : AppCompatActivity() {
             roadOpen = false
             onRoute(null)
         }
+        lapsShown = settingsManager.isLapsShown && !isPedals
+        lapBuzz = settingsManager.isLapBuzz && settingsManager.isHapticEnabled
+        if (!lapsShown) onLaps(null)
+        brakesShown = settingsManager.isBrakeHeatShown && !isPedals
+        if (!brakesShown) telemetry.brakes = null
         if (!modShowClutch || isPedals) clutchValue = 0f
         linkLostBanner = false
         lastModReplyMs = 0L
@@ -685,12 +707,12 @@ class MainActivity : AppCompatActivity() {
         setupInputHandler()
         wheelTurns = settingsManager.isWheelTurns && steeringInputHandler is GyroscopeInputHandler
         mountedLook = if (!settingsManager.isWheelMounted) null else MountedLook(
-            settingsManager.isMountHorn, settingsManager.isMountHandbrake, settingsManager.isMountShift,
+            settingsManager.mountKeys,
             if (settingsManager.isMountLight) settingsManager.mountLightPercent / 100f else 0f,
         )
         straightSet = settingsManager.isMountStraightSet
         // The handbrake key may be on another screen now, or on none.
-        if (wheelTurns && mountedLook?.handbrake == false) {
+        if (wheelTurns && mountedLook?.keys?.contains(MountKey.HANDBRAKE) == false) {
             handbrakeOn = false
             handbrakeValue = 0f
         }
@@ -935,6 +957,8 @@ class MainActivity : AppCompatActivity() {
                     var tick = 0
                     var askedForCar = false
                     var askedForRoute = ModProtocol.ROUTE_OFF
+                    var askedForLaps = false
+                    var askedForBrakes = false
                     var failing = false
                     try {
                         while (true) {
@@ -950,10 +974,16 @@ class MainActivity : AppCompatActivity() {
                             try {
                                 val wantsCar = !isPedals && (dashLayout == DashLayout.DRIFT || damageOpen)
                                 val route = if (!routeShown) ModProtocol.ROUTE_OFF else if (roadOpen) ModProtocol.ROUTE_ROAD else ModProtocol.ROUTE_TURNS
-                                if (tick++ % HEARTBEAT_EVERY_TICKS == 0 || wantsCar != askedForCar || route != askedForRoute) {
+                                val laps = lapsShown
+                                val brakes = brakesShown && dashLayout == DashLayout.DRIFT
+                                if (tick++ % HEARTBEAT_EVERY_TICKS == 0 || wantsCar != askedForCar || route != askedForRoute ||
+                                    laps != askedForLaps || brakes != askedForBrakes
+                                ) {
                                     askedForCar = wantsCar
                                     askedForRoute = route
-                                    val hello = ModProtocol.hello(UdpDiscovery.deviceName(), wheelReturnPercent, wantsCar, route)
+                                    askedForLaps = laps
+                                    askedForBrakes = brakes
+                                    val hello = ModProtocol.hello(UdpDiscovery.deviceName(), wheelReturnPercent, wantsCar, route, laps, brakes)
                                     socket.send(DatagramPacket(hello, hello.size, host, Ports.MOD))
                                 }
                                 // The mod's inputmap is linear (linearity 1): no SteeringCurve here.
@@ -1041,11 +1071,15 @@ class MainActivity : AppCompatActivity() {
         }
         var lastCarLiveMs = 0L
         var lastRouteMs = 0L
+        var lastLapsMs = 0L
+        var lastBrakesMs = 0L
         // From the link before this one: the car may be gone, and nobody would put out its lamps.
         withContext(Dispatchers.Main) {
             telemetry.carLive = null
             telemetry.damage = null
+            telemetry.brakes = null
             onRoute(null)
+            onLaps(null)
         }
         while (coroutineContext.isActive) {
             try {
@@ -1054,7 +1088,9 @@ class MainActivity : AppCompatActivity() {
             } catch (e: SocketTimeoutException) {
                 carPicture.tick(SystemClock.elapsedRealtime())
                 lastCarLiveMs = dropOldLamps(lastCarLiveMs)
-                lastRouteMs = dropOldRoute(lastRouteMs)
+                lastRouteMs = dropOld(lastRouteMs) { onRoute(null) }
+                lastLapsMs = dropOld(lastLapsMs) { onLaps(null) }
+                lastBrakesMs = dropOld(lastBrakesMs) { telemetry.brakes = null }
                 continue
             } catch (e: IOException) {
                 return // socket closed: the link is ending
@@ -1070,7 +1106,9 @@ class MainActivity : AppCompatActivity() {
             }
             carPicture.tick(SystemClock.elapsedRealtime())
             lastCarLiveMs = dropOldLamps(lastCarLiveMs)
-            lastRouteMs = dropOldRoute(lastRouteMs)
+            lastRouteMs = dropOld(lastRouteMs) { onRoute(null) }
+            lastLapsMs = dropOld(lastLapsMs) { onLaps(null) }
+            lastBrakesMs = dropOld(lastBrakesMs) { telemetry.brakes = null }
             val message = String(buf, 0, packet.length)
             if (message.startsWith("RCP")) {
                 lastModReplyMs = SystemClock.elapsedRealtime()
@@ -1104,6 +1142,20 @@ class MainActivity : AppCompatActivity() {
                 val said = RouteInfo.parse(message) ?: continue
                 lastRouteMs = SystemClock.elapsedRealtime()
                 withContext(Dispatchers.Main) { onRoute(said.route) }
+                continue
+            }
+            if (message.startsWith("RCPT|")) {
+                if (packet.address != host) continue
+                val said = LapInfo.parse(message) ?: continue
+                lastLapsMs = SystemClock.elapsedRealtime()
+                withContext(Dispatchers.Main) { onLaps(said.laps) }
+                continue
+            }
+            if (message.startsWith("RCPK|")) {
+                if (packet.address != host) continue
+                val brakes = BrakeHeat.parse(message) ?: continue
+                lastBrakesMs = SystemClock.elapsedRealtime()
+                withContext(Dispatchers.Main) { telemetry.brakes = brakes.takeIf { brakesShown } }
                 continue
             }
             if (message.startsWith("RCPM|")) {
@@ -1150,11 +1202,20 @@ class MainActivity : AppCompatActivity() {
         return 0L
     }
 
-    /** While there is a route the mod repeats it; silence means that the game or the mod is gone. */
-    private suspend fun dropOldRoute(lastMs: Long): Long {
-        if (lastMs == 0L || SystemClock.elapsedRealtime() - lastMs < ROUTE_QUIET_MS) return lastMs
-        withContext(Dispatchers.Main) { onRoute(null) }
+    /** The mod repeats what is going on (route, laps, brakes); silence means that the game or the mod is gone. */
+    private suspend fun dropOld(lastMs: Long, drop: () -> Unit): Long {
+        if (lastMs == 0L || SystemClock.elapsedRealtime() - lastMs < MOD_QUIET_MS) return lastMs
+        withContext(Dispatchers.Main) { drop() }
         return 0L
+    }
+
+    /** UI thread. */
+    private fun onLaps(said: LapInfo?) {
+        val laps = said?.takeIf { lapsShown }
+        telemetry.lapNews = lapWatch.update(laps, SystemClock.elapsedRealtime())
+        telemetry.laps = laps
+        if (laps == null) lapsOpen = false
+        if (lapWatch.isRecord && lapBuzz && !walkingNow) doVibrate(LAP_BUZZ_MS, 255)
     }
 
     /** UI thread. */
@@ -1493,7 +1554,8 @@ class MainActivity : AppCompatActivity() {
         private const val TELEMETRY_STALE_MS = 2000L
         private const val LINK_LOST_MS = 6000L
         private const val CAR_QUIET_MS = 2000L // the car repeats its lamps every 0.25 s
-        private const val ROUTE_QUIET_MS = 3000L
+        private const val MOD_QUIET_MS = 3000L
+        private const val LAP_BUZZ_MS = 300L
         private const val TURN_BUZZ_MS = 120L
         /** Three unanswered hellos in a row (one every ~3 s): a single lost packet is not a lost link. */
         private const val GAME_SILENT_MS = 10_000L

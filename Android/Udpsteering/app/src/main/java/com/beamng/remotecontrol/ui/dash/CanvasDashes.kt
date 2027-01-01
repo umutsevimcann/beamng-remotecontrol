@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
+import com.beamng.remotecontrol.R
 import com.beamng.remotecontrol.ui.theme.Graphite
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -415,6 +417,7 @@ fun DriftDash(state: DashState, modifier: Modifier = Modifier) {
             // The car is recorded once; a slide only turns its layer.
             Canvas(Modifier.fillMaxSize().then(turned)) { onField(type) { translate(FAN_X, CAR_Y) { topCar() } } }
         }
+        BrakeGlow({ v.brakes }, car, FAN_X, CAR_Y, turn, v.metric, stringResource(R.string.brake_gone))
     }
 }
 

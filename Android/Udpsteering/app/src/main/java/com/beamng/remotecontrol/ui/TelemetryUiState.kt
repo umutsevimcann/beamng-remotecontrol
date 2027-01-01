@@ -5,9 +5,12 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.beamng.remotecontrol.protocol.BrakeHeat
 import com.beamng.remotecontrol.protocol.CarLive
 import com.beamng.remotecontrol.protocol.CarPlaceOnMap
 import com.beamng.remotecontrol.protocol.DamageReport
+import com.beamng.remotecontrol.protocol.LapInfo
+import com.beamng.remotecontrol.protocol.LapNews
 import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.protocol.RoadShape
 import com.beamng.remotecontrol.protocol.RouteInfo
@@ -69,4 +72,12 @@ class TelemetryUiState {
     var route by mutableStateOf<RouteInfo?>(null)
     var road by mutableStateOf<RoadShape?>(null)
     var placeOnMap by mutableStateOf<CarPlaceOnMap?>(null)
+
+    /** The race or time trial the car is in (mod 2.10+); null = none, or not wanted. */
+    var laps by mutableStateOf<LapInfo?>(null)
+    /** The lap finished a moment ago. */
+    var lapNews by mutableStateOf<LapNews?>(null)
+
+    /** Each wheel's brake (mod 2.10+); null = not wanted or not known. */
+    var brakes by mutableStateOf<List<BrakeHeat>?>(null)
 }

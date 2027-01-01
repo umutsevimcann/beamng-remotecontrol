@@ -37,6 +37,7 @@ import com.beamng.remotecontrol.settings.Place
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -134,6 +135,9 @@ fun DriveScreen(
     /** The road ahead covers the gauges while there is a route. */
     roadOpen: Boolean = false,
     onRoadOpen: (Boolean) -> Unit = {},
+    /** The list of laps covers the gauges while there is a race. */
+    lapsOpen: Boolean = false,
+    onLapsOpen: (Boolean) -> Unit = {},
     arrangement: DriveArrangement = DriveArrangement(),
     arranging: Arranging? = null,
     onNextDash: (() -> Unit)? = null,
@@ -194,17 +198,20 @@ fun DriveScreen(
         }
 
         // The parts themselves, each for whatever room it is given.
+        val racing by remember(telemetry) { derivedStateOf { telemetry.laps != null } }
         val gauges: @Composable (Modifier, Dp) -> Unit = { modifier, gu ->
-            val route = telemetry.route
+            // There is room for one strip, and in a race it belongs to the clock.
+            val route = if (racing) null else telemetry.route
+            val strip = Modifier.widthIn(max = gu * 98).fillMaxWidth().height(gu * 11.6f)
             Column(modifier.then(placed(DrivePart.GAUGES)), Arrangement.spacedBy(gu * 1.4f), Alignment.CenterHorizontally) {
-            if (route != null) {
-                DirectionStrip(
-                    route, telemetry.speedMs, metricUnits, roadOpen, cabin, gu, Modifier.widthIn(max = gu * 98).fillMaxWidth().height(gu * 11.6f),
-                ) { onRoadOpen(!roadOpen) }
+            if (racing) {
+                LapStrip(telemetry, lapsOpen, cabin, gu, strip) { onLapsOpen(!lapsOpen) }
+            } else if (route != null) {
+                DirectionStrip(route, telemetry.speedMs, metricUnits, roadOpen, cabin, gu, strip) { onRoadOpen(!roadOpen) }
             }
             // The gauges measure their fixed sizes in it: with the strip above they have less height.
             @Suppress("NAME_SHADOWING")
-            val gu = if (route != null) gu * 0.84f else gu
+            val gu = if (racing || route != null) gu * 0.84f else gu
             Row(
                 Modifier.fillMaxWidth().weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(gu * 2f),
@@ -212,8 +219,11 @@ fun DriveScreen(
             ) {
                 val state = DashState(telemetry, metricUnits, perfTimerEnabled, telemetry.rpmScale)
                 val road = route != null && roadOpen
-                val open = road || damage != null && damageOpen
-                if (road) {
+                val lapList = racing && lapsOpen
+                val open = lapList || road || damage != null && damageOpen
+                if (lapList) {
+                    LapList(telemetry, metricUnits, gu, Modifier.weight(1f).fillMaxHeight().gaugeTouch(onLookDrag, null))
+                } else if (road) {
                     RoadView(telemetry, metricUnits, gu, Modifier.weight(1f).fillMaxHeight().gaugeTouch(onLookDrag, null))
                 } else if (damage != null && open) {
                     DamageArea(damage, state, Modifier.weight(1f).fillMaxHeight().gaugeTouch(onLookDrag, null))

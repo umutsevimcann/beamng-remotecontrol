@@ -66,15 +66,10 @@ class SettingsManager private constructor(context: Context) {
         get() = prefs.getFloat(KEY_MOUNT_STRAIGHT, 0f).let { if (it.isFinite()) it.coerceIn(-180f, 180f) else 0f }
         set(degrees) = prefs.edit().putFloat(KEY_MOUNT_STRAIGHT, degrees).apply()
 
-    var isMountHorn: Boolean
-        get() = prefs.getBoolean(KEY_MOUNT_HORN, true)
-        set(on) = prefs.edit().putBoolean(KEY_MOUNT_HORN, on).apply()
-    var isMountHandbrake: Boolean
-        get() = prefs.getBoolean(KEY_MOUNT_HANDBRAKE, true)
-        set(on) = prefs.edit().putBoolean(KEY_MOUNT_HANDBRAKE, on).apply()
-    var isMountShift: Boolean
-        get() = prefs.getBoolean(KEY_MOUNT_SHIFT, true)
-        set(on) = prefs.edit().putBoolean(KEY_MOUNT_SHIFT, on).apply()
+    /** What stands at the [MountKeys.PLACES] places round the dial of the fixed phone; null = an empty place. */
+    var mountKeys: List<MountKey?>
+        get() = MountKeys.parse(prefs.getString(KEY_MOUNT_KEYS, null)) ?: MountKeys.DEFAULT
+        set(keys) = prefs.edit().putString(KEY_MOUNT_KEYS, MountKeys.write(keys)).apply()
 
     /** The sides of the fixed phone light up from [mountLightPercent] of the rev limit. */
     var isMountLight: Boolean
@@ -181,6 +176,21 @@ class SettingsManager private constructor(context: Context) {
     var isRouteWrongWay: Boolean
         get() = prefs.getBoolean(KEY_ROUTE_WRONG_WAY, false)
         set(v) = prefs.edit().putBoolean(KEY_ROUTE_WRONG_WAY, v).apply()
+
+    // ==================== LAP TIMES AND BRAKES (mod 2.10+) ====================
+
+    /** The lap times of a race or time trial, above the gauges. */
+    var isLapsShown: Boolean
+        get() = prefs.getBoolean(KEY_LAPS, false)
+        set(v) = prefs.edit().putBoolean(KEY_LAPS, v).apply()
+    /** A short vibration for a new best lap. */
+    var isLapBuzz: Boolean
+        get() = prefs.getBoolean(KEY_LAPS_BUZZ, false)
+        set(v) = prefs.edit().putBoolean(KEY_LAPS_BUZZ, v).apply()
+    /** How hot the brakes are, at the wheels of the car on the Drift layout. */
+    var isBrakeHeatShown: Boolean
+        get() = prefs.getBoolean(KEY_BRAKE_HEAT, false)
+        set(v) = prefs.edit().putBoolean(KEY_BRAKE_HEAT, v).apply()
 
     // ==================== DASHBOARD-ONLY MODE ====================
 
@@ -579,9 +589,7 @@ class SettingsManager private constructor(context: Context) {
         const val KEY_BOARD_BRAKE_FEEL = "board_brake_feel"
         const val KEY_BOARD_REST = "board_rest_percent"
         const val KEY_MOUNT_STRAIGHT = "mount_straight_deg"
-        const val KEY_MOUNT_HORN = "mount_horn"
-        const val KEY_MOUNT_HANDBRAKE = "mount_handbrake"
-        const val KEY_MOUNT_SHIFT = "mount_shift"
+        const val KEY_MOUNT_KEYS = "mount_keys"
         const val KEY_MOUNT_LIGHT = "mount_light"
         const val KEY_MOUNT_LIGHT_PERCENT = "mount_light_percent"
         const val KEY_USE_METRIC = "use_metric"
@@ -664,6 +672,9 @@ class SettingsManager private constructor(context: Context) {
         const val KEY_ROUTE = "route_shown"
         const val KEY_ROUTE_BUZZ = "route_buzz"
         const val KEY_ROUTE_WRONG_WAY = "route_wrong_way"
+        const val KEY_LAPS = "lap_times"
+        const val KEY_LAPS_BUZZ = "lap_times_buzz"
+        const val KEY_BRAKE_HEAT = "brake_heat"
         const val KEY_GAME_KEY_ORDER = "game_key_order"
         const val KEY_KEY_SLOTS = "key_slots"
         const val KEY_PARTS_SWAPPED = "parts_swapped"
