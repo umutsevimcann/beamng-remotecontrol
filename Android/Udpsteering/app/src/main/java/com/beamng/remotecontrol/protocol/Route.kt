@@ -29,7 +29,7 @@ data class RouteInfo(
 
     companion object {
         private const val NEAR_METRES = 50f
-        private const val NEAR_SECONDS = 4f
+        internal const val NEAR_SECONDS = 4f
         private const val MAX_METRES = 200_000
 
         /** "RCPN|..", described in the mod's main.lua. Null for anything malformed. */
@@ -126,5 +126,96 @@ class TurnAlert {
 
     private companion object {
         const val NEW_TURN = 15
+    }
+}
+
+/** What the phone says aloud on the way. */
+sealed interface Say {
+    /** Has to be heard at this moment: cuts off what is being said. */
+    val urgent: Boolean get() = true
+
+    data class Target(val metres: Int) : Say { override val urgent get() = false }
+    data class Ahead(val turn: Turn, val metres: Int) : Say { override val urgent get() = false }
+    /** [then] = the turn that follows so soon that there is no time for a sentence of its own. */
+    data class Now(val turn: Turn, val then: Turn? = null) : Say
+    data object WrongWay : Say
+    data object Arrived : Say
+}
+
+/** Decides when there is something to say: at most twice per turn, once for everything else. */
+class RouteTalk {
+    private enum class Told { NOTHING, AHEAD, NOW }
+
+    private var told = Told.NOTHING
+    private var turnIn = Int.MAX_VALUE
+    private var underWay = false
+    private var left: Int? = null
+    private var arrived = false
+    private var wrong = false
+    private var wrongMs: Long? = null
+
+    fun update(route: RouteInfo?, speedMs: Float, nowMs: Long): Say? {
+        if (route == null) {
+            underWay = false
+            wrong = false
+            forgetTurn()
+            return null
+        }
+        if (route.arrived) return if (arrived) null else Say.Arrived.also { arrived = true }
+        arrived = false
+        // A route that was only out of sight (settings, a lost link) is not a new one.
+        val fresh = !underWay && left.let { it == null || abs(route.left - it) > SAME_ROUTE }
+        underWay = true
+        left = route.left
+        if (route.wrongWay) {
+            val last = wrongMs
+            if (wrong || last != null && nowMs - last < WRONG_AGAIN_MS) return null
+            wrong = true
+            wrongMs = nowMs
+            forgetTurn()
+            return Say.WrongWay
+        }
+        wrong = false
+        val turn = route.turn
+        if (turn == null) forgetTurn() else {
+            // The distance only grows when the turn is behind and another one is meant.
+            if (turnIn != Int.MAX_VALUE && route.turnIn > turnIn + NEW_TURN) told = Told.NOTHING
+            turnIn = route.turnIn
+            if (route.isNear(speedMs)) {
+                if (told == Told.NOW) return null
+                told = Told.NOW
+                val soon = route.then?.takeIf { it != Turn.BACK && route.thenIn - route.turnIn <= maxOf(SOON_METRES, speed(speedMs) * SOON_SECONDS) }
+                return Say.Now(turn, soon)
+            }
+        }
+        if (fresh) return Say.Target(route.left)
+        if (turn == null || told != Told.NOTHING) return null
+        val speed = speed(speedMs)
+        val from = maxOf(AHEAD_METRES, speed * AHEAD_SECONDS).coerceAtMost(AHEAD_MOST)
+        // Too late for the long sentence: "now" would cut it off.
+        val until = maxOf(AHEAD_LEAST, speed * (RouteInfo.NEAR_SECONDS + SENTENCE_SECONDS))
+        if (route.turnIn > from || route.turnIn < until) return null
+        told = Told.AHEAD
+        return Say.Ahead(turn, route.turnIn)
+    }
+
+    private fun speed(ms: Float) = if (ms.isFinite()) abs(ms).coerceAtMost(150f) else 0f
+
+    private fun forgetTurn() {
+        told = Told.NOTHING
+        turnIn = Int.MAX_VALUE
+    }
+
+    private companion object {
+        const val NEW_TURN = 15
+        const val SAME_ROUTE = 100
+        const val WRONG_AGAIN_MS = 10_000L
+        const val SOON_METRES = 50f
+        const val SOON_SECONDS = 3f
+        const val AHEAD_METRES = 150f
+        const val AHEAD_SECONDS = 10f
+        const val AHEAD_MOST = 800f
+        const val AHEAD_LEAST = 70f
+        const val SENTENCE_SECONDS = 3f
     }
 }

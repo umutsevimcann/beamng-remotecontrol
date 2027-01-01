@@ -176,6 +176,10 @@ class SettingsManager private constructor(context: Context) {
     var isRouteWrongWay: Boolean
         get() = prefs.getBoolean(KEY_ROUTE_WRONG_WAY, false)
         set(v) = prefs.edit().putBoolean(KEY_ROUTE_WRONG_WAY, v).apply()
+    /** The phone says the turns aloud. */
+    var isRouteSpoken: Boolean
+        get() = prefs.getBoolean(KEY_ROUTE_VOICE, false)
+        set(v) = prefs.edit().putBoolean(KEY_ROUTE_VOICE, v).apply()
 
     // ==================== LAP TIMES AND BRAKES (mod 2.10+) ====================
 
@@ -672,6 +676,7 @@ class SettingsManager private constructor(context: Context) {
         const val KEY_ROUTE = "route_shown"
         const val KEY_ROUTE_BUZZ = "route_buzz"
         const val KEY_ROUTE_WRONG_WAY = "route_wrong_way"
+        const val KEY_ROUTE_VOICE = "route_voice"
         const val KEY_LAPS = "lap_times"
         const val KEY_LAPS_BUZZ = "lap_times_buzz"
         const val KEY_BRAKE_HEAT = "brake_heat"

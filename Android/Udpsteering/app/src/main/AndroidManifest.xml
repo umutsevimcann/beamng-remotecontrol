@@ -10,6 +10,13 @@
         android:name="android.hardware.sensor.accelerometer"
         android:required="true" />
 
+    <!-- The phone's speech engine, for the spoken directions: invisible from Android 11 on without this. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".RemoteControlApplication"
         android:allowBackup="false"

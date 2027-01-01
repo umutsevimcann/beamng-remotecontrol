@@ -78,6 +78,7 @@ import com.beamng.remotecontrol.ui.settings.SettingsScreen
 import com.beamng.remotecontrol.ui.settings.SettingsSection
 import com.beamng.remotecontrol.ui.settings.TiltIntroCard
 import com.beamng.remotecontrol.ui.settings.TiltWizard
+import com.beamng.remotecontrol.ui.settings.VoiceCard
 import com.beamng.remotecontrol.ui.settings.WalkLookPage
 import com.beamng.remotecontrol.ui.settings.BoardWizard
 import com.beamng.remotecontrol.ui.settings.PedalPhoneControls
@@ -118,6 +119,8 @@ class OverflowTest(private val language: String) {
         settings.isTiltIntroSeen = true
         settings.isSteeringSpeedLimited = true
         settings.isWalkGyroAim = true
+        settings.isRouteShown = true
+        settings.isRouteSpoken = true
         val pages = buildList<Pair<String, @Composable () -> Unit>> {
             add("menu, first run" to { Menu(null, null) })
             add("menu, first run, USB" to { Menu(null, null, usb = true) })
@@ -187,6 +190,10 @@ class OverflowTest(private val language: String) {
             })
             for (set in listOf(false, true)) add("drive, on a wheel, straight set $set" to {
                 MountedScreen({ 0f }, { 0f }, 450f, set, MountedLook(), TelemetryUiState(), true, MOD, {}, {})
+            })
+            add("spoken directions, with and without a voice" to {
+                val u = minOf(LocalConfiguration.current.screenHeightDp / 100f, LocalConfiguration.current.screenWidthDp / 165f).dp
+                Column(Modifier.width(u * 101)) { for (missing in listOf(false, true)) VoiceCard(missing, u, {}, {}) }
             })
             for (route in ROUTES) {
                 add("directions, $route" to { Drive(route = route) })

@@ -171,6 +171,7 @@ internal fun DashboardSection(settings: SettingsManager, u: Dp) {
                 Toggle(R.string.nav_wrong, R.string.nav_wrong_sub, settings::isRouteWrongWay),
             ), u,
         )
+        if (settingToggle(R.string.nav_voice, R.string.nav_voice_sub, settings::isRouteSpoken, u)) VoiceCheck(metric, u)
     }
     if (settingToggle(R.string.laps_show, R.string.laps_show_sub, settings::isLapsShown, u)) {
         settingToggle(R.string.laps_buzz, R.string.laps_buzz_sub, settings::isLapBuzz, u)

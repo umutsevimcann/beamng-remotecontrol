@@ -98,6 +98,7 @@ import com.beamng.remotecontrol.ui.settings.WheelPage
 import com.beamng.remotecontrol.ui.settings.ResetCard
 import com.beamng.remotecontrol.ui.settings.SettingsScreen
 import com.beamng.remotecontrol.ui.settings.DashboardSection
+import com.beamng.remotecontrol.ui.settings.VoiceCard
 import com.beamng.remotecontrol.ui.settings.SettingsSection
 import androidx.compose.foundation.layout.wrapContentHeight
 import com.beamng.remotecontrol.ui.settings.TiltIntroCard
@@ -514,7 +515,8 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w640dp-h360dp-land-xhdpi") fun smallPhone() { ui(false, "mod-169") { Drive() }; ui(false, "tilt-169") { Drive(control = SettingsManager.CONTROL_GYROSCOPE, split = true) } }
     @Test @Config(qualifiers = "w1024dp-h640dp-land-hdpi") fun tablet() { ui(false, "mod-tab") { Drive() }; ui(false, "tilt-tab") { Drive(control = SettingsManager.CONTROL_GYROSCOPE, split = true) }; ui(true, "mod-tab") { Drive() } }
     @Test @Config(qualifiers = "w800dp-h1300dp-xhdpi") fun directionsSettings() {
-        shoot("nav-settings") { SettingsScreen(SettingsManager.getInstance(ApplicationProvider.getApplicationContext<Context>()).also { it.isRouteShown = true }, onBack = {}, onSetupGuide = {}, initialSection = SettingsSection.DASHBOARD) }
+        for (l in listOf(false, true)) ui(l, "voice-missing") { Column(Modifier.fillMaxSize().background(Graphite.Bg1)) { VoiceCard(true, 3.6.dp, {}, {}); VoiceCard(false, 3.6.dp, {}, {}) } }
+        shoot("nav-settings") { SettingsScreen(SettingsManager.getInstance(ApplicationProvider.getApplicationContext<Context>()).also { it.isRouteShown = true; it.isRouteSpoken = true }, onBack = {}, onSetupGuide = {}, initialSection = SettingsSection.DASHBOARD) }
     }
     @Test @Config(qualifiers = "w840dp-h720dp-land-hdpi") fun directionsFoldable() {
         ui(false, "nav-fold") { Drive(route = "RCPN|18800|90|880|-90|990|0") }

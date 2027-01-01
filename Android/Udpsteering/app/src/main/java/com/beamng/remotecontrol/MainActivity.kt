@@ -7,6 +7,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.media.AudioManager
 import android.os.SystemClock
 import android.os.Build
 import android.os.Bundle
@@ -56,10 +57,12 @@ import com.beamng.remotecontrol.protocol.CarPlaceOnMap
 import com.beamng.remotecontrol.protocol.DamageReport
 import com.beamng.remotecontrol.protocol.RoadShape
 import com.beamng.remotecontrol.protocol.RouteInfo
+import com.beamng.remotecontrol.protocol.RouteTalk
 import com.beamng.remotecontrol.protocol.TurnAlert
 import com.beamng.remotecontrol.protocol.CarPictureLoader
 import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.feedback.HapticEngine
+import com.beamng.remotecontrol.feedback.RouteSpeaker
 import com.beamng.remotecontrol.input.GyroLook
 import com.beamng.remotecontrol.input.GyroLookSmoother
 import com.beamng.remotecontrol.input.TiltLook
@@ -163,6 +166,8 @@ class MainActivity : AppCompatActivity() {
     private var routeBuzz = false
     private var routeWrongWay = false
     private val turnAlert = TurnAlert() // UI thread only
+    private val routeTalk = RouteTalk() // UI thread only
+    private var speaker: RouteSpeaker? = null
     private var volumeBits = 0 // shift bits held by the volume keys
     private var modHasStartKey = false // the linked mod is 2.7+
     private var modHasExtraKeys = false // the linked mod is 2.6+
@@ -330,6 +335,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         (application as RemoteControlApplication).usbAutoHold = true
         builtLanguage = AppLanguage.requestedTags()
+        volumeControlStream = AudioManager.STREAM_MUSIC // the spoken directions
 
         hideSystemUI()
 
@@ -676,6 +682,8 @@ class MainActivity : AppCompatActivity() {
         routeShown = settingsManager.isRouteShown && !isPedals
         routeBuzz = settingsManager.isRouteBuzz && settingsManager.isHapticEnabled
         routeWrongWay = settingsManager.isRouteWrongWay
+        speaker?.shutdown()
+        speaker = if (routeShown && settingsManager.isRouteSpoken) RouteSpeaker(this) else null
         if (!routeShown) {
             roadOpen = false
             onRoute(null)
@@ -736,6 +744,8 @@ class MainActivity : AppCompatActivity() {
         clutchValue = 0f
         modButtons = 0
         stopUdpTasks()
+        speaker?.shutdown()
+        speaker = null
         steeringInputHandler?.stop()
         pedalBoard?.stop()
         setGyroAim(false)
@@ -1227,6 +1237,9 @@ class MainActivity : AppCompatActivity() {
             telemetry.placeOnMap = null
         }
         if (turnAlert.update(route, telemetry.speedMs) && routeBuzz && !walkingNow) doVibrate(TURN_BUZZ_MS, 200)
+        val say = routeTalk.update(route, telemetry.speedMs, SystemClock.elapsedRealtime()) ?: return
+        // During a race the lap times stand where the directions were.
+        if (!walkingNow && telemetry.laps == null) speaker?.speak(RouteSpeaker.sentence(resources, say, settingsManager.useMetricUnits()), say.urgent)
     }
 
     /** UI thread: look drag for the next packet; [y] is down-positive, flipped if the player inverted it. */

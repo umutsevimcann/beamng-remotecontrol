@@ -1,6 +1,7 @@
 package com.beamng.remotecontrol
 
 import android.content.res.Configuration
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import androidx.core.view.WindowCompat
@@ -49,6 +50,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        volumeControlStream = AudioManager.STREAM_MUSIC // for trying out the spoken directions
         // Draw edge to edge on every Android version; the screens pad themselves
         // with safeDrawingPadding (system bars + display cutout).
         WindowCompat.setDecorFitsSystemWindows(window, false)

@@ -4,6 +4,8 @@ import com.beamng.remotecontrol.protocol.CarPlaceOnMap
 import com.beamng.remotecontrol.protocol.ModProtocol
 import com.beamng.remotecontrol.protocol.RoadShape
 import com.beamng.remotecontrol.protocol.RouteInfo
+import com.beamng.remotecontrol.protocol.RouteTalk
+import com.beamng.remotecontrol.protocol.Say
 import com.beamng.remotecontrol.protocol.Turn
 import com.beamng.remotecontrol.protocol.TurnAlert
 import com.beamng.remotecontrol.ui.drive.distance
@@ -70,6 +72,61 @@ class RouteTest {
         assertEquals(listOf(false, true), listOf(at(500), at(30)))
         alert.update(null, 5f)
         assertEquals("not while going the wrong way", listOf(false, true), listOf(at(40, wrong = true), at(40)))
+    }
+
+    private val talk = RouteTalk()
+    private var clock = 0L
+    private fun hear(route: RouteInfo?, speed: Float = 20f): Say? {
+        clock += 500
+        return talk.update(route, speed, clock)
+    }
+    private fun left(metres: Int, total: Int = 2000, then: Turn? = null, thenIn: Int = 0) = RouteInfo(total, Turn.LEFT, metres, then, thenIn)
+
+    @Test fun everyTurnIsSaidTwice() {
+        assertEquals(Say.Target(2000), hear(left(900)))
+        assertEquals(listOf(null, Say.Ahead(Turn.LEFT, 195), null, null, Say.Now(Turn.LEFT), null, null), listOf(900, 195, 190, 100, 78, 60, 3).map { hear(left(it)) })
+        assertEquals("the next turn", listOf(null, Say.Ahead(Turn.LEFT, 180)), listOf(400, 180).map { hear(left(it)) })
+    }
+
+    @Test fun noLongSentenceRightBeforeTheShortOne() {
+        hear(left(900))
+        hear(left(5))
+        assertEquals(listOf(null, null, Say.Now(Turn.LEFT)), listOf(130, 100, 79).map { hear(left(it)) })
+        assertEquals("standing", null, hear(left(60), 0f))
+    }
+
+    @Test fun fastCarsHearItEarlier() {
+        hear(left(2000), 60f)
+        assertEquals(listOf(null, Say.Ahead(Turn.LEFT, 590), Say.Now(Turn.LEFT)), listOf(700, 590, 235).map { hear(left(it), 60f) })
+        for (odd in listOf(Float.NaN, Float.POSITIVE_INFINITY, -1e9f)) hear(left(100), odd)
+    }
+
+    @Test fun twoTurnsInOneSentence() {
+        assertEquals(Say.Now(Turn.LEFT, Turn.RIGHT), hear(left(40, then = Turn.RIGHT, thenIn = 90)))
+        hear(null)
+        assertEquals("too far behind it", Say.Now(Turn.LEFT), hear(left(40, then = Turn.RIGHT, thenIn = 140)))
+        hear(null)
+        assertEquals("nobody turns round right after a turn", Say.Now(Turn.LEFT), hear(left(40, then = Turn.BACK, thenIn = 60)))
+    }
+
+    @Test fun aRouteSeenAgainIsNotAnnounced() {
+        assertEquals(Say.Target(2000), hear(RouteInfo(2000)))
+        hear(null)
+        assertNull(hear(RouteInfo(1990)))
+        hear(null)
+        assertEquals(Say.Target(700), hear(RouteInfo(700)))
+    }
+
+    @Test fun wrongWayAndArrival() {
+        fun wrong(yes: Boolean) = hear(RouteInfo(500, wrongWay = yes))
+        hear(RouteInfo(500))
+        assertEquals(listOf(Say.WrongWay, null, null, null), listOf(true, true, false, true).map { wrong(it) })
+        clock += 10_000
+        assertEquals("still wrong", Say.WrongWay, wrong(true))
+        val there = RouteInfo(0, arrived = true)
+        assertEquals(listOf(Say.Arrived, null), listOf(hear(there), hear(there)))
+        hear(null)
+        assertNull("after a look at the settings", hear(there))
     }
 
     @Test fun distancesAsWritten() {
