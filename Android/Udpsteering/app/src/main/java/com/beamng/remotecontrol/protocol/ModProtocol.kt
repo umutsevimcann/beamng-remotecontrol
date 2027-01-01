@@ -8,11 +8,12 @@ import java.nio.ByteOrder
  * BeamNG-Mod/lua/ge/extensions/remotecontrolpro/main.lua. Change one, change both.
  *
  * UDP port [Ports.MOD]; the mod answers to the address a packet came from.
- *   phone -> mod   "RCP?|1|<deviceName>[|<wheelReturn%>[|<car>]]"   hello, ~every 3 s
+ *   phone -> mod   "RCP?|1|<deviceName>[|<wheelReturn%>[|<car>[|<route>]]]"   hello, ~every 3 s
  *                    wheelReturn (mod 2.2+): 20..200, how hard the released wheel
  *                    is pulled, in percent of the game's force feedback
  *                    car (mod 2.6+): 1 = send the picture of the car from above.
  *                    Then RCPI, RCPG, RCPB and RCPL follow, see CarPicture.kt
+ *                    route (mod 2.9+): [ROUTE_TURNS] or [ROUTE_ROAD], see Route.kt
  *   mod   -> phone "RCP!|1|<pcName>|<modVersion>"
  *   phone -> mod   36 bytes little-endian                    control, ~100 Hz
  *                    "RCP", version, float steering (-1..1),
@@ -169,14 +170,26 @@ object ModProtocol {
         val inTopGear: Boolean get() = features != null && features and STATE_TOP_GEAR != 0
     }
 
+    const val ROUTE_OFF = 0
+    /** The next turns to the target of the game's map (RCPN). */
+    const val ROUTE_TURNS = 1
+    /** The road ahead as well (RCPR and RCPM). */
+    const val ROUTE_ROAD = 2
+
     const val WHEEL_RETURN_MIN = 20
     const val WHEEL_RETURN_MAX = 200
     const val WHEEL_RETURN_DEFAULT = 100
 
-    fun hello(deviceName: String, wheelReturnPercent: Int? = null, wantsCar: Boolean = false): ByteArray {
+    fun hello(deviceName: String, wheelReturnPercent: Int? = null, wantsCar: Boolean = false, route: Int = ROUTE_OFF): ByteArray {
         val safe = deviceName.replace(Regex("[|\\r\\n]"), "_").take(48)
         val extra = wheelReturnPercent?.let { "|" + it.coerceIn(WHEEL_RETURN_MIN, WHEEL_RETURN_MAX) } ?: ""
-        val car = if (wheelReturnPercent != null && wantsCar) "|1" else ""
+        val car = when {
+            wheelReturnPercent == null -> ""
+            // The fields count by their place, so the one before the route has to be there.
+            route != ROUTE_OFF -> "|${if (wantsCar) 1 else 0}|$route"
+            wantsCar -> "|1"
+            else -> ""
+        }
         return "RCP?|$VERSION|$safe$extra$car".toByteArray()
     }
 

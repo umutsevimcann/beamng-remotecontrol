@@ -168,6 +168,20 @@ class SettingsManager private constructor(context: Context) {
         get() = prefs.getBoolean(KEY_SHOW_GFORCE, false)
         set(enabled) = prefs.edit().putBoolean(KEY_SHOW_GFORCE, enabled).apply()
 
+    // ==================== DIRECTIONS (mod 2.9+) ====================
+
+    /** The way to the target of the game's map, above the gauges. */
+    var isRouteShown: Boolean
+        get() = prefs.getBoolean(KEY_ROUTE, false)
+        set(v) = prefs.edit().putBoolean(KEY_ROUTE, v).apply()
+    /** A short vibration before each turn. */
+    var isRouteBuzz: Boolean
+        get() = prefs.getBoolean(KEY_ROUTE_BUZZ, false)
+        set(v) = prefs.edit().putBoolean(KEY_ROUTE_BUZZ, v).apply()
+    var isRouteWrongWay: Boolean
+        get() = prefs.getBoolean(KEY_ROUTE_WRONG_WAY, false)
+        set(v) = prefs.edit().putBoolean(KEY_ROUTE_WRONG_WAY, v).apply()
+
     // ==================== DASHBOARD-ONLY MODE ====================
 
     /** Controls hidden, phone acts as a pure telemetry dashboard. */
@@ -647,6 +661,9 @@ class SettingsManager private constructor(context: Context) {
         const val KEY_MOD_CRUISE = "mod_show_cruise"
         const val KEY_MOD_START = "mod_show_start"
         const val KEY_MOD_DAMAGE = "mod_show_damage"
+        const val KEY_ROUTE = "route_shown"
+        const val KEY_ROUTE_BUZZ = "route_buzz"
+        const val KEY_ROUTE_WRONG_WAY = "route_wrong_way"
         const val KEY_GAME_KEY_ORDER = "game_key_order"
         const val KEY_KEY_SLOTS = "key_slots"
         const val KEY_PARTS_SWAPPED = "parts_swapped"

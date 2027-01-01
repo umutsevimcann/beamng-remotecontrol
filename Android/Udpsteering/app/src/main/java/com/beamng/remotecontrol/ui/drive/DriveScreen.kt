@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -130,6 +131,9 @@ fun DriveScreen(
     showDamage: Boolean = false,
     damageOpen: Boolean = false,
     onDamageOpen: (Boolean) -> Unit = {},
+    /** The road ahead covers the gauges while there is a route. */
+    roadOpen: Boolean = false,
+    onRoadOpen: (Boolean) -> Unit = {},
     arrangement: DriveArrangement = DriveArrangement(),
     arranging: Arranging? = null,
     onNextDash: (() -> Unit)? = null,
@@ -191,14 +195,27 @@ fun DriveScreen(
 
         // The parts themselves, each for whatever room it is given.
         val gauges: @Composable (Modifier, Dp) -> Unit = { modifier, gu ->
+            val route = telemetry.route
+            Column(modifier.then(placed(DrivePart.GAUGES)), Arrangement.spacedBy(gu * 1.4f), Alignment.CenterHorizontally) {
+            if (route != null) {
+                DirectionStrip(
+                    route, telemetry.speedMs, metricUnits, roadOpen, cabin, gu, Modifier.widthIn(max = gu * 98).fillMaxWidth().height(gu * 11.6f),
+                ) { onRoadOpen(!roadOpen) }
+            }
+            // The gauges measure their fixed sizes in it: with the strip above they have less height.
+            @Suppress("NAME_SHADOWING")
+            val gu = if (route != null) gu * 0.84f else gu
             Row(
-                modifier.then(placed(DrivePart.GAUGES)),
+                Modifier.fillMaxWidth().weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(gu * 2f),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val state = DashState(telemetry, metricUnits, perfTimerEnabled, telemetry.rpmScale)
-                val open = damage != null && damageOpen
-                if (damage != null && open) {
+                val road = route != null && roadOpen
+                val open = road || damage != null && damageOpen
+                if (road) {
+                    RoadView(telemetry, metricUnits, gu, Modifier.weight(1f).fillMaxHeight().gaugeTouch(onLookDrag, null))
+                } else if (damage != null && open) {
                     DamageArea(damage, state, Modifier.weight(1f).fillMaxHeight().gaugeTouch(onLookDrag, null))
                 } else {
                     DashArea(layout, state, gu, Modifier.weight(1f).fillMaxHeight().gaugeTouch(onLookDrag, onNextDash))
@@ -206,6 +223,7 @@ fun DriveScreen(
                 if (!open && showGForce && telemetry.hasMotion) {
                     GForceMeter(telemetry.gLat, telemetry.gLong, telemetry.gPeak, gu) { telemetry.gPeak = 0f }
                 }
+            }
             }
         }
         val hasKeyRow = mod != null && mod.pages.isNotEmpty()

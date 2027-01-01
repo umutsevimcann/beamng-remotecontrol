@@ -44,7 +44,10 @@ import com.beamng.remotecontrol.protocol.CarLamp
 import com.beamng.remotecontrol.protocol.CarLive
 import com.beamng.remotecontrol.protocol.CarPictureInfo
 import com.beamng.remotecontrol.protocol.DamageReport
+import com.beamng.remotecontrol.protocol.CarPlaceOnMap
 import com.beamng.remotecontrol.protocol.ModProtocol
+import com.beamng.remotecontrol.protocol.RoadShape
+import com.beamng.remotecontrol.protocol.RouteInfo
 import com.beamng.remotecontrol.protocol.Receivepacket
 import com.beamng.remotecontrol.settings.DriveArrangement
 import com.beamng.remotecontrol.settings.DrivePart
@@ -198,15 +201,43 @@ class ScreenshotTest {
         layout: DashLayout = DashLayout.MODERN, mod: ModControls? = this.mod, gForce: Boolean = false,
         control: Int = SettingsManager.CONTROL_SLIDER, split: Boolean = false, dashOnly: Boolean = false,
         wheel: WheelStyle = WheelStyle.SPORT, pedals: PedalStyle = PedalStyle.SPORT, shifter: ShiftStyle = ShiftStyle.LEVER,
-        mirrored: Boolean = false, damage: String? = null, open: Boolean = false, car: CarView? = null, steer: Float = 0.2f,
+        mirrored: Boolean = false, damage: String? = null, open: Boolean = false, car: CarView? = null, steer: Float = 0.2f, route: String? = null, road: Boolean = false,
     ) = DriveScreen(
-        telemetry = telemetry.apply { this.damage = damage?.let { DamageReport.parse(it)!! }; this.car = car }, showDamage = true, damageOpen = open, metricUnits = true, controlType = control, dashboardOnly = dashOnly,
+        telemetry = telemetry.apply { this.damage = damage?.let { DamageReport.parse(it)!! }; this.car = car; route(route) }, roadOpen = road, showDamage = true, damageOpen = open, metricUnits = true, controlType = control, dashboardOnly = dashOnly,
         perfTimerEnabled = false, showGForce = gForce, analogPedals = true, splitPedals = split, layout = layout,
         mirrored = mirrored, mod = mod, wheelLockDeg = 450f, wheelStyle = wheel, pedalStyle = pedals, shiftStyle = shifter, wheelScale = 1f, wheelRest = null,
         wheelRestStrength = { 1f }, wheelGameAngle = { null }, onWheelHeld = {}, onLookDrag = null, steering = { steer },
         onThrottle = {}, onBrake = {}, onSteerLeft = {}, onSteerRight = {}, onWheel = {}, onWheelRelease = {},
         onOpenSettings = {},
     )
+
+    /** A real place: gridmap v2, asked from the running game. */
+    private fun TelemetryUiState.route(message: String?) {
+        route = message?.let { RouteInfo.parse(it)!!.route }
+        road = RoadShape.parse(
+            "RCPR|-122|-188|619,-900;619,5;619,23;626,282;644,368;720,422;712,1007;640,1015;564,1045;516,1113;505,1154;-507,1182;-509,1133;-521,1055|" +
+                "619,23;622,-360;620,-620/720,422;780,433;1221,442;1551,444;2283,438/712,1007;776,997;1345,1000;1518,1009;1613,1018/505,1154;496,1191;486,1279;477,1456;476,1927;469,2495",
+        )
+        placeOnMap = CarPlaceOnMap(-60f, -230f, 0.02f, 1f)
+    }
+
+    @Test fun directions() {
+        val next = "RCPN|1800|90|200|-90|300|0"
+        for (l in listOf(false, true)) {
+            ui(l, "nav-strip") { Drive(route = next) }
+            ui(l, "nav-road") { Drive(route = next, road = true) }
+            ui(l, "nav-near") { Drive(DashLayout.CABIN, route = "RCPN|1600|-90|40|30|900|0") }
+            ui(l, "nav-tilt") { Drive(route = next, control = SettingsManager.CONTROL_GYROSCOPE, split = true) }
+            ui(l, "nav-mirrored-road") { Drive(DashLayout.CABIN, route = next, road = true, mirrored = true) }
+            ui(l, "nav-only") { Drive(DashLayout.DRIFT, route = next, dashOnly = true) }
+            ui(l, "nav-wrong") { Drive(DashLayout.CLASSIC, route = "RCPN|2100|0|0|0|0|1") }
+            ui(l, "nav-straight") { Drive(DashLayout.RACE, route = "RCPN|18800|0|0|0|0|0") }
+            ui(l, "nav-target") { Drive(DashLayout.TELEMETRY, route = "RCPN|80|0|0|0|0|0") }
+            ui(l, "nav-arrived") { Drive(DashLayout.RETRO, route = "RCPN|arrived") }
+            ui(l, "nav-dial") { MountedScreen({ 0f }, { 0f }, 450f, true, MountedLook(), telemetry.apply { route(next) }, true, mod, {}, {}) }
+        }
+        telemetry.route(null)
+    }
 
     @Composable
     private fun Menu(ip: String?, name: String?, usb: Boolean, layout: DashLayout = DashLayout.CABIN, search: SearchUi? = null) = MainMenuScreen(
@@ -415,6 +446,15 @@ class ScreenshotTest {
     }
     @Test @Config(qualifiers = "w640dp-h360dp-land-xhdpi") fun smallPhone() { ui(false, "mod-169") { Drive() }; ui(false, "tilt-169") { Drive(control = SettingsManager.CONTROL_GYROSCOPE, split = true) } }
     @Test @Config(qualifiers = "w1024dp-h640dp-land-hdpi") fun tablet() { ui(false, "mod-tab") { Drive() }; ui(false, "tilt-tab") { Drive(control = SettingsManager.CONTROL_GYROSCOPE, split = true) }; ui(true, "mod-tab") { Drive() } }
+    @Test @Config(qualifiers = "w800dp-h1300dp-xhdpi") fun directionsSettings() {
+        shoot("nav-settings") { SettingsScreen(SettingsManager.getInstance(ApplicationProvider.getApplicationContext<Context>()).also { it.isRouteShown = true }, onBack = {}, onSetupGuide = {}, initialSection = SettingsSection.DASHBOARD) }
+    }
+    @Test @Config(qualifiers = "w840dp-h720dp-land-hdpi") fun directionsFoldable() {
+        ui(false, "nav-fold") { Drive(route = "RCPN|18800|90|880|-90|990|0") }
+        ui(false, "nav-fold-wrong") { Drive(route = "RCPN|2100|0|0|0|0|1") }
+        ui(false, "nav-fold-road") { Drive(route = "RCPN|1800|90|200|-90|300|0", road = true) }
+        telemetry.route(null)
+    }
     @Test @Config(qualifiers = "w840dp-h720dp-land-hdpi") fun foldable() {
         ui(false, "pad-fold") { MenuPad(connected = true, onMenu = { _, _ -> }, onClose = {}) }
         ui(false, "walk-fold") { WalkScreen(true, false, false, true, true, true, true, { _, _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {}) }

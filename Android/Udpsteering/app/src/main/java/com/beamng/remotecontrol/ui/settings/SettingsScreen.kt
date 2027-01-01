@@ -158,6 +158,15 @@ private fun DashboardSection(settings: SettingsManager, u: Dp) {
             Toggle(R.string.settings_gforce, R.string.settings_gforce_sub, settings::showGForce),
         ), u,
     )
+    // The two others belong to the directions and mean nothing without them.
+    if (settingToggle(R.string.nav_show, R.string.nav_show_sub, settings::isRouteShown, u)) {
+        ToggleGrid(
+            listOf(
+                Toggle(R.string.nav_buzz, R.string.nav_buzz_sub, settings::isRouteBuzz),
+                Toggle(R.string.nav_wrong, R.string.nav_wrong_sub, settings::isRouteWrongWay),
+            ), u,
+        )
+    }
     settingToggle(R.string.settings_dashboard_only, R.string.settings_dashboard_only_sub, settings::isDashboardOnly, u)
     SettingOptions(R.string.settings_units, R.string.settings_units_sub, listOf(R.string.unit_kmh, R.string.unit_mph), if (metric) 0 else 1, u) {
         metric = it == 0

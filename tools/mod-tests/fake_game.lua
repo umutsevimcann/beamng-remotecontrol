@@ -51,7 +51,10 @@ function G.addVehicle(id, player)
   local v = {id = id, queued = {}}
   function v:getId() return self.id end
   function v:queueLuaCommand(cmd) table.insert(self.queued, cmd) end
-  function v:getVelocity() return {length = function() return G.speed or 0 end} end
+  v.pos, v.vel, v.dir = {x = 0, y = 0, z = 0}, {x = 0, y = 0, z = 0}, {x = 0, y = 1, z = 0}
+  function v:getVelocity() return {x = self.vel.x, y = self.vel.y, z = 0, length = function() return G.speed or 0 end} end
+  function v:getPosition() return self.pos end
+  function v:getDirectionVector() return self.dir end
   function v:getJBeamFilename() return 'car' .. self.id end
   G.vehicles[id] = v
   if player then G.seats[player] = v end
@@ -81,4 +84,31 @@ core_camera = {
   rotate_yaw_relative = function() end, rotate_pitch_relative = function() end,
   getActiveCamName = function() return 'orbit' end, setByName = function() end, unicycleZoomToggle = function() end,
 }
+
+-- Roads: G.road(name, x, y, neighbour, ..) adds a node, G.goTo(..) the way over named nodes.
+G.nodes, G.graph = {}, {}
+map = {getMap = function() return {nodes = G.nodes} end, getGraphpath = function() return {graph = G.graph} end}
+function G.road(name, x, y, ...)
+  G.nodes[name], G.graph[name] = {pos = {x = x, y = y, z = 0}}, G.graph[name] or {}
+  for _, n in ipairs({...}) do
+    G.graph[name][n] = {}
+    G.graph[n] = G.graph[n] or {}
+    G.graph[n][name] = {}
+  end
+end
+core_groundMarkers = {routePlanner = {path = {}}, currentlyHasTarget = function() return #core_groundMarkers.routePlanner.path > 0 end}
+function G.goTo(...)
+  local path, left = {}, 0
+  for _, name in ipairs({...}) do
+    local links = 0
+    for _ in pairs(G.graph[name]) do links = links + 1 end
+    path[#path + 1] = {pos = G.nodes[name].pos, wp = name, linkCount = links}
+  end
+  for i = #path, 1, -1 do
+    local b = path[i + 1]
+    if b then left = left + math.sqrt((b.pos.x - path[i].pos.x) ^ 2 + (b.pos.y - path[i].pos.y) ^ 2) end
+    path[i].distToTarget = left
+  end
+  core_groundMarkers.routePlanner.path = path
+end
 gameplay_walk = {isWalking = function(player) return G.walking[player] == true end}

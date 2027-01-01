@@ -6,8 +6,11 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.beamng.remotecontrol.protocol.CarLive
+import com.beamng.remotecontrol.protocol.CarPlaceOnMap
 import com.beamng.remotecontrol.protocol.DamageReport
 import com.beamng.remotecontrol.protocol.ModProtocol
+import com.beamng.remotecontrol.protocol.RoadShape
+import com.beamng.remotecontrol.protocol.RouteInfo
 import com.beamng.remotecontrol.ui.dash.CarView
 import com.beamng.remotecontrol.ui.dash.RpmScale
 
@@ -61,4 +64,9 @@ class TelemetryUiState {
 
     /** What is broken on the car (mod 2.7+); null = the mod has not said. */
     var damage by mutableStateOf<DamageReport?>(null)
+
+    /** The way to the target of the game's map (mod 2.9+); null = none, or not wanted. */
+    var route by mutableStateOf<RouteInfo?>(null)
+    var road by mutableStateOf<RoadShape?>(null)
+    var placeOnMap by mutableStateOf<CarPlaceOnMap?>(null)
 }

@@ -24,10 +24,11 @@
 --     optional systems (drive modes, 4WD, nitrous) the car has
 --
 -- Wire protocol (version 1), UDP port 4450; replies go to the sender's address:
---   phone -> mod   "RCP?|1|<deviceName>[|<wheelReturn>[|<car>]]"  hello (broadcast ok), ~every 3 s
+--   phone -> mod   "RCP?|1|<deviceName>[|<wheelReturn>[|<car>[|<route>]]]"  hello (broadcast ok), ~every 3 s
 --                    wheelReturn (2.2): 20..200, percent of the force feedback that
 --                    turns the released wheel (the "FFB strength" of a wheel set)
 --                    car (2.6): 1 = the phone shows the car from above, see RCPI
+--                    route (2.9): 1 = the phone shows directions, see RCPN; 2 = and the road, see RCPR
 --   mod   -> phone "RCP!|1|<pcName>|<modVersion>"         answer to every hello
 --   phone -> mod   28 or 36 bytes, little-endian          control, ~100 Hz
 --                    char[3] "RCP", uint8 version (1)
@@ -71,6 +72,16 @@
 --                    from 5 on the game paints it red. wheels "<name><hex>,..", in the order of
 --                    RCPI: 1 tyre flat + 4 brake broken + 8 brake too hot, or 2 wheel torn off.
 --                    faults: words, see lua/vehicle/extensions/remotecontrolpro/damage.lua
+--   mod   -> phone "RCPN|<left>|<angle>|<dist>|<angle2>|<dist2>|<wrong>"   (2.9) 4 Hz while the
+--                    player has a target on the game's map: metres left, the next turn (degrees,
+--                    positive to the right, and metres to it; angle 0 = none) and the one after
+--                    it, 1 = driving away from it. "RCPN|arrived" for 3 s at the target,
+--                    "RCPN|off" once when there is no route (any more). The game has a route
+--                    only for player 0.
+--   mod   -> phone "RCPR|<x>|<y>|<way>|<roads>"   (2.9) 2 Hz, the road ahead: points "x,y;.."
+--                    in decimetres from (x, y), other roads apart by "/". See route.lua
+--   mod   -> phone "RCPM|<x>|<y>|<dirX>|<dirY>"   (2.9) 30 Hz: where the car is on that map, in
+--                    metres, and where it points; x east, y north
 --   mod   -> phone OutGauge on 4445 and MotionSim on 4446 (2.5): the game's own packets,
 --                    built from the phone's car by lua/vehicle/extensions/remotecontrolpro/
 --                    telemetry.lua, unless the game already sends that stream to the phone.
@@ -82,7 +93,7 @@
 local M = {}
 
 local logTag = 'remotecontrolpro'
-local MOD_VERSION = '2.8.0'
+local MOD_VERSION = '2.9.0'
 local PROTOCOL = 1
 local PORT = 4450
 local DEVICE_TYPE = 'bngremotectrlprov2' -- must match the inputmap file name
@@ -112,6 +123,7 @@ local WALK_PERIOD = 0.033 -- seconds between walking updates sent to the charact
 local min, max = math.min, math.max
 
 local carPicture = require('ge/extensions/remotecontrolpro/carpicture')
+local route = require('ge/extensions/remotecontrolpro/route')
 
 local ffi = require_optional('ffi')
 local bit = require_optional('bit')
@@ -452,6 +464,7 @@ local function setPort(phone, port)
   if phone.port ~= port then
     phone.pictureDone = nil
     phone.wheelWanted = nil
+    phone.routeSent = nil
     wheelOff(phone)
   end
   phone.port = port
@@ -486,6 +499,7 @@ local function receive(now)
             phone.wheelSent = nil -- tell the vehicle
           end
           phone.wantsCar = args[5] == '1'
+          phone.wantsRoute = args[6] == '1' and 1 or args[6] == '2' and 2 or 0
           udpSocket:sendto('RCP!|' .. PROTOCOL .. '|' .. pcName() .. '|' .. MOD_VERSION, ip, port)
         end
       end
@@ -805,6 +819,92 @@ local function onEngineState(vehId)
   if vehicle then vehicle:queueLuaCommand(VEHICLE_QUERY) end
 end
 
+-- ==================== directions (2.9) ====================
+local ROUTE_PERIOD = 250  -- ms between two RCPN
+local ROAD_PERIOD = 500   -- RCPR
+local PLACE_PERIOD = 33   -- RCPM
+local ARRIVED_MS = 3000
+local WRONG_WAY_MS = 1500 -- a short turn on the spot is no mistake
+
+local trail = route.newTrail()
+local routeAt, roadAt, placeAt = 0, 0, 0
+local arrivedAt, wrongSince = nil, nil
+
+local function roadLinks(wp)
+  local out = {}
+  local nodes = map.getMap().nodes
+  for n in pairs(map.getGraphpath().graph[wp] or {}) do
+    if nodes[n] then out[n] = nodes[n].pos end
+  end
+  return out
+end
+
+-- Backing up towards the target is not the wrong way, nor is rolling back from it.
+local function isWrongWay(path, vehicle, now)
+  local p, v, d, t = vehicle:getPosition(), vehicle:getVelocity(), vehicle:getDirectionVector(), path[2].pos
+  local x, y = t.x - p.x, t.y - p.y
+  local away = v.x * x + v.y * y < 0 and d.x * x + d.y * y < 0 and v.x * v.x + v.y * v.y > 4
+  if not away then
+    wrongSince = nil
+    return false
+  end
+  wrongSince = wrongSince or now
+  return now - wrongSince >= WRONG_WAY_MS
+end
+
+local function syncRoute(now)
+  local shown, drawn = {}, false
+  for _, phone in pairs(phones) do
+    if not phone.idle and (phone.wantsRoute or 0) > 0 and not phone.walkingSent and playerOf(phone) == 0 then
+      shown[#shown + 1] = phone
+      drawn = drawn or phone.wantsRoute == 2
+    end
+  end
+  if #shown == 0 then return end
+  local function tell(message)
+    for _, phone in ipairs(shown) do
+      if phone.wantsRoute == 2 then udpSocket:sendto(message, phone.ip, phone.port) end
+    end
+  end
+
+  local vehicle = getPlayerVehicle(0)
+  local markers = core_groundMarkers
+  local path = vehicle and markers and markers.currentlyHasTarget() and markers.routePlanner and markers.routePlanner.path
+  if path and not path[2] then path = nil end
+
+  if now - routeAt >= ROUTE_PERIOD then
+    routeAt = now
+    local message = path and route.info(path, roadLinks, isWrongWay(path, vehicle, now))
+    if message then arrivedAt = nil end
+    if not message then
+      wrongSince = nil
+      message = arrivedAt and now - arrivedAt < ARRIVED_MS and 'RCPN|arrived' or 'RCPN|off'
+    end
+    for _, phone in ipairs(shown) do
+      if message ~= 'RCPN|off' or phone.routeSent ~= message then udpSocket:sendto(message, phone.ip, phone.port) end
+      phone.routeSent = message
+    end
+  end
+  if not path or not drawn then return end
+  if now - roadAt >= ROAD_PERIOD then
+    roadAt = now
+    local p = vehicle:getPosition()
+    local message = route.shape(path, roadLinks, trail(path, p.x, p.y))
+    if message then tell(message) end
+  end
+  if now - placeAt >= PLACE_PERIOD then
+    placeAt = now
+    local p, d = vehicle:getPosition(), vehicle:getDirectionVector()
+    tell(string.format('RCPM|%.2f|%.2f|%.3f|%.3f', p.x, p.y, d.x, d.y))
+  end
+end
+
+-- The game's hook: the player stands at the target.
+local function onReachedTargetPos()
+  arrivedAt = Engine.Platform.getSystemTimeMS()
+  routeAt = 0
+end
+
 local carTimer = 0 -- the picture is offered again every INFO_PERIOD
 local function onUpdate(dtReal)
   if not udpSocket then return end
@@ -872,6 +972,8 @@ local function onUpdate(dtReal)
     ::continue::
   end
 
+  syncRoute(now)
+
   infoTimer = infoTimer + (dtReal or 0)
   if infoTimer >= INFO_PERIOD then
     infoTimer = 0
@@ -926,6 +1028,7 @@ M.onVehicleInfo = onVehicleInfo
 M.onWheelAngle = onWheelAngle
 M.onDamage = onDamage
 M.onEngineState = onEngineState
+M.onReachedTargetPos = onReachedTargetPos
 M.onSplitScreenChanged = refreshSoon
 M.onLocalParticipantsChanged = refreshSoon
 M.onSettingsChanged = refreshSoon

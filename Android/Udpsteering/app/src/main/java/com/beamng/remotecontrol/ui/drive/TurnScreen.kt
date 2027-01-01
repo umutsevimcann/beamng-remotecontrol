@@ -298,7 +298,9 @@ internal fun TurnDial(degrees: () -> Float, lockDegrees: Float, telemetry: Telem
         if (now > red) ring(252f, -125f + red, now - red, Graphite.Red, 24f, unit)
     }
     val speed = (telemetry.speedMs * if (metricUnits) 3.6f else 2.23694f).let { if (it.isFinite()) abs(it).coerceAtMost(999f).roundToInt() else 0 }
-    Line(stringResource(R.string.turns_of, turns, quarters(lockDegrees)), -146, 34, Graphite.Text, u)
+    val route = telemetry.route
+    if (route == null) Line(stringResource(R.string.turns_of, turns, quarters(lockDegrees)), -146, 34, Graphite.Text, u)
+    else DirectionLine(route, telemetry.speedMs, metricUnits, u * 6.4f, Modifier.align(Alignment.Center).offset(y = u * (-150 / 7.2f)))
     Line("$speed", -20, 178, Graphite.Text, u)
     Line(stringResource(if (metricUnits) R.string.unit_kmh else R.string.unit_mph), 84, 32, Graphite.Muted, u)
     Line(telemetry.gear, 175, 112, Graphite.Orange, u)

@@ -827,6 +827,116 @@ class GaugeStreamTest(unittest.TestCase):
         self.assertEqual(1, self.lua.eval(b"closed"))
 
 
+class RouteTest(unittest.TestCase):
+    """Directions: a town of straight roads, north is +y, the car at the origin facing north."""
+
+    def game(self, wants=b"1", roads=b""):
+        game = Game()
+        game.vehicle = game.car(7, 0)
+        game.packet(b"RCP?|1|Phone|100|0|" + wants)
+        game.lua.execute(roads or b"""
+            G.road('a', 0, 0) G.road('b', 0, 200, 'a') G.road('c', 0, 400, 'b') G.road('d', 100, 200, 'b')
+            G.road('e', 100, 400, 'd') G.road('f', 200, 200, 'd') G.road('g', 100, 900, 'e')""")
+        return game
+
+    def frames(self, game, n=20):
+        for _ in range(n):
+            game.frame()
+
+    def go(self, game, *names):
+        game.lua.execute(b"G.sent = {} G.goTo(" + b",".join(b"'%s'" % n for n in names) + b")")
+        self.frames(game)
+        return game.sent(b"RCPN")
+
+    def test_the_next_two_turns_and_the_way_left(self):
+        self.assertEqual(b"RCPN|1000|90|200|-90|300|0", self.go(self.game(), b"a", b"b", b"d", b"e", b"g")[-1])
+
+    def test_a_bend_without_a_junction_and_a_junction_straight_ahead_are_no_turns(self):
+        self.assertEqual(b"RCPN|400|0|0|0|0|0", self.go(self.game(), b"a", b"b", b"c")[-1])
+        bend = b"G.road('a', 0, 0) G.road('b', 0, 100, 'a') G.road('c', 100, 100, 'b')"
+        self.assertEqual(b"RCPN|200|0|0|0|0|0", self.go(self.game(roads=bend), b"a", b"b", b"c")[-1])
+
+    def test_a_fork_is_told_although_it_hardly_bends(self):
+        fork = b"G.road('a', 0, 0) G.road('b', 0, 100, 'a') G.road('c', 0, 200, 'b') G.road('d', 30, 200, 'b')"
+        self.assertEqual(b"RCPN|204|30|100|0|0|0", self.go(self.game(roads=fork), b"a", b"b", b"d")[-1])
+
+    def test_a_rounded_corner_is_one_turn(self):
+        corner = b"""G.road('a', 0, 0) G.road('b', 0, 100, 'a') G.road('c', 4, 106, 'b') G.road('d', 100, 106, 'c')
+            G.road('x', 0, 200, 'b') G.road('y', -50, 106, 'c')"""
+        turn = self.go(self.game(roads=corner), b"a", b"b", b"c", b"d")[-1].split(b"|")
+        self.assertTrue(60 <= int(turn[2]) <= 90, turn)
+        self.assertEqual(b"0", turn[4])
+
+    def test_nothing_without_a_route_or_a_phone_that_asks(self):
+        game = self.game()
+        self.frames(game)
+        self.assertEqual([b"RCPN|off"], game.sent(b"RCPN"))
+        self.assertEqual([], self.go(self.game(wants=b"0"), b"a", b"b"))
+        old = Game()
+        old.car(7, 0)
+        old.connect()
+        old.lua.execute(b"G.road('a', 0, 0) G.road('b', 0, 200, 'a')")
+        self.assertEqual([], self.go(old, b"a", b"b"))
+
+    def test_only_the_first_player_has_a_route(self):
+        game = self.game()
+        game.frame()
+        game.lua.execute(b"G.players['vinput0'] = 1")
+        self.assertEqual([], self.go(game, b"a", b"b"))
+
+    def test_the_wrong_way_is_told_after_a_while_and_not_when_backing_up(self):
+        game = self.game()
+        game.lua.execute(b"local v = G.vehicles[7] v.vel.y = -10")
+        self.assertTrue(self.go(game, b"a", b"b")[-1].endswith(b"|0"))
+        self.frames(game, 150)
+        self.assertTrue(game.sent(b"RCPN")[-1].endswith(b"|0"))
+        game.lua.execute(b"G.vehicles[7].dir.y = -1")
+        self.frames(game, 30)
+        self.assertTrue(game.sent(b"RCPN")[-1].endswith(b"|0"))
+        self.frames(game, 120)
+        self.assertTrue(game.sent(b"RCPN")[-1].endswith(b"|1"))
+
+    def test_arriving(self):
+        game = self.game()
+        self.go(game, b"a", b"b")
+        game.lua.execute(b"core_groundMarkers.routePlanner.path = {} remotecontrolpro_main.onReachedTargetPos()")
+        self.frames(game)
+        self.assertEqual(b"RCPN|arrived", game.sent(b"RCPN")[-1])
+        self.frames(game, 220)
+        self.assertEqual(b"RCPN|off", game.sent(b"RCPN")[-1])
+
+    def test_the_road_ahead_is_sent_only_while_it_is_looked_at(self):
+        game = self.game()
+        self.go(game, b"a", b"b", b"d", b"e")
+        self.assertEqual([], game.sent(b"RCPR") + game.sent(b"RCPM"))
+        game = self.game(wants=b"2")
+        self.go(game, b"a", b"b", b"d", b"e", b"g")
+        kind, x, y, way, roads = game.sent(b"RCPR")[-1].split(b"|")
+        self.assertEqual((b"0", b"0", b"0,0;0,2000;1000,2000;1000,4000"), (x, y, way))
+        self.assertEqual([b"0,2000;0,4000", b"1000,2000;2000,2000"], sorted(roads.split(b"/")))
+        self.assertEqual(b"RCPM|0.00|0.00|0.000|1.000", game.sent(b"RCPM")[-1])
+
+    def test_a_dense_town_still_fits_one_datagram(self):
+        grid = b"for x = 0, 30 do for y = 0, 30 do G.road(x .. '_' .. y, x * 20, y * 20) end end " \
+               b"for x = 0, 30 do for y = 0, 30 do for _, n in ipairs({(x + 1) .. '_' .. y, x .. '_' .. (y + 1)}) do " \
+               b"if G.nodes[n] then G.graph[x .. '_' .. y][n] = {} G.graph[n][x .. '_' .. y] = {} end end end end"
+        game = self.game(wants=b"2", roads=grid)
+        self.go(game, *[b"0_%d" % i for i in range(31)])
+        self.assertLessEqual(max(map(len, game.sent(b"RCPR"))), 1300)
+
+    def test_the_road_behind_stays_until_the_game_finds_another_way(self):
+        lua = LuaRuntime(encoding=None)
+        lua.globals()[b"R"] = lua.execute((MOD / "lua/ge/extensions/remotecontrolpro/route.lua").read_bytes())
+        lua.execute(b"""
+            local function way(...) local p = {} for i, n in ipairs({...}) do p[i] = {wp = n, pos = {x = 0, y = n * 10}} end return p end
+            local t = R.newTrail()
+            t(way(1, 2, 3), 0, 5)
+            passed = #t(way(2, 3), 0, 12)
+            for i = 3, 9 do most = #t(way(i, i + 1), 0, i * 10 - 5) end
+            left = #t(way(50, 51), 0, 495)""")
+        self.assertEqual((1, 3, 0), tuple(lua.globals()[k] for k in (b"passed", b"most", b"left")))
+
+
 class SharedLayoutTest(unittest.TestCase):
     """The app and the mod must agree on every button number."""
 

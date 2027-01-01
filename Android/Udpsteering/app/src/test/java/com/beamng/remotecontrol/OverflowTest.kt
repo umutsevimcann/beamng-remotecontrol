@@ -36,6 +36,7 @@ import com.beamng.remotecontrol.network.UdpDiscovery.SweepPhase
 import com.beamng.remotecontrol.protocol.DamageKind
 import com.beamng.remotecontrol.protocol.DamageReport
 import com.beamng.remotecontrol.protocol.ModProtocol
+import com.beamng.remotecontrol.protocol.RouteInfo
 import com.beamng.remotecontrol.settings.DriveArrangement
 import com.beamng.remotecontrol.input.BoardEnds
 import com.beamng.remotecontrol.input.BoardLesson
@@ -182,6 +183,15 @@ class OverflowTest(private val language: String) {
             for (set in listOf(false, true)) add("drive, on a wheel, straight set $set" to {
                 MountedScreen({ 0f }, { 0f }, 450f, set, MountedLook(), TelemetryUiState(), true, MOD, {}, {})
             })
+            for (route in ROUTES) {
+                add("directions, $route" to { Drive(route = route) })
+                add("directions, dial, $route" to {
+                    MountedScreen({ 0f }, { 0f }, 450f, true, MountedLook(), TelemetryUiState().apply { this.route = RouteInfo.parse(route)!!.route }, true, MOD, {}, {})
+                })
+            }
+            for (layout in DashLayout.entries) add("directions, $layout" to { Drive(layout = layout, route = ROUTES[0]) })
+            add("directions, damage" to { Drive(route = ROUTES[0], damage = DamageKind.entries) })
+            add("directions, road" to { Drive(route = ROUTES[0], road = true) })
             add("drive, arrows" to { Drive(control = SettingsManager.CONTROL_BUTTONS) })
             add("drive, cabin" to { Drive(layout = DashLayout.CABIN) })
             for (part in DamageKind.entries.chunked(5)) add("damage, ${part.first()}" to { Drive(damage = part) })
@@ -287,14 +297,14 @@ class OverflowTest(private val language: String) {
     private fun Drive(
         mod: ModControls = MOD, control: Int = SettingsManager.CONTROL_SLIDER, split: Boolean = false,
         gForce: Boolean = false, layout: DashLayout = DashLayout.MODERN,
-        damage: List<DamageKind>? = null, open: Boolean = true,
+        damage: List<DamageKind>? = null, open: Boolean = true, route: String? = null, road: Boolean = false,
     ) = DriveScreen(
-        telemetry = TelemetryUiState().apply { connected = true; engine = ModProtocol.EngineState.RUNNING; this.damage = damage?.let(::damageReport) }, metricUnits = true, controlType = control, dashboardOnly = false,
+        telemetry = TelemetryUiState().apply { connected = true; engine = ModProtocol.EngineState.RUNNING; this.damage = damage?.let(::damageReport); this.route = route?.let { RouteInfo.parse(it)!!.route } }, metricUnits = true, controlType = control, dashboardOnly = false,
         perfTimerEnabled = false, showGForce = gForce, analogPedals = true, splitPedals = split, layout = layout, mirrored = false,
         mod = mod, wheelLockDeg = 450f, wheelStyle = WheelStyle.SPORT, pedalStyle = PedalStyle.SPORT, shiftStyle = ShiftStyle.LEVER,
         wheelScale = 1f, wheelRest = null, wheelRestStrength = { 1f }, wheelGameAngle = { null }, onWheelHeld = {}, onLookDrag = null,
         steering = { 0f }, onThrottle = {}, onBrake = {}, onSteerLeft = {}, onSteerRight = {}, onWheel = {}, onWheelRelease = {},
-        onOpenSettings = {}, showDamage = true, damageOpen = open,
+        onOpenSettings = {}, showDamage = true, damageOpen = open, roadOpen = road,
     )
 
     private fun arrangeLook(control: Int = SettingsManager.CONTROL_SLIDER, mod: ModControls? = MOD) = ArrangeLook(
@@ -311,6 +321,8 @@ class OverflowTest(private val language: String) {
     companion object {
         /** In dp: a taller screen is a tablet or an unfolded phone. */
         private const val PHONE_HEIGHT = 400
+
+        private val ROUTES = listOf("RCPN|18800|90|880|-90|990|0", "RCPN|1800|0|0|0|0|0", "RCPN|2100|0|0|0|0|1", "RCPN|480|0|0|0|0|0", "RCPN|arrived")
 
         /** Every key there is. */
         private val MOD = ModControls(
