@@ -22,8 +22,8 @@ android {
         applicationId 'com.beamng.remotecontrol'
         minSdk 21
         targetSdk 35
-        versionCode 21
-        versionName '3.0.10'
+        versionCode 22
+        versionName '3.1.0'
     }
 
     signingConfigs {

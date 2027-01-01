@@ -14,13 +14,14 @@ A modernized, actively maintained fork of the archived official Remote Control
 app, rewritten in 100% Kotlin and Jetpack Compose for modern Android phones and
 BeamNG.drive v0.40+ (tested with 0.41).
 
-➡️ **[Download the latest APK (v3.0.10)](https://github.com/umutsevimcann/beamng-remotecontrol/releases/latest)** · **[BeamNG Forum Thread](https://www.beamng.com/threads/108007/)** · Android 5.0+ (minSdk 21)
+➡️ **[Download the latest APK (v3.1.0)](https://github.com/umutsevimcann/beamng-remotecontrol/releases/latest)** · **[BeamNG Forum Thread](https://www.beamng.com/threads/108007/)** · Android 5.0+ (minSdk 21)
 
 https://github.com/user-attachments/assets/907fce23-bb84-4afc-a005-b18feb657afe
 
 <details>
-<summary><b>Version history (v3.0 → v3.0.10)</b></summary>
+<summary><b>Version history (v3.0 → v3.1.0)</b></summary>
 
+* **v3.1.0 (mod 2.10):** Tilt steering with whole turns like a real wheel, a screen for a phone fixed to a real wheel, a second phone as gas and brake (by hand or by foot), directions to the target on the game's map with a voice, lap times, brake temperatures, tidier settings and a guide chapter for every feature.
 * **v3.0.10 (mod 2.7):** The drive screen can be arranged: keys and parts trade places, or stand anywhere, and change size. Damage screen, start/stop button, a speed limit for tilt steering, shifting with the volume keys, settings backup, colour-blind mode and a notice when a new version is out. Gas and brake are released in under a second when the connection drops.
 * **v3.0.9 (mod 2.6):** Tilt steering on phones without a gyroscope reacts sooner and adapts to the phone, with a short setup and automatic learning. On foot, these phones look around by tilting. Settings can be reset with one button.
 * **v3.0.8 (mod 2.6):** New look after the game's own menus, the Cabin dashboard, your own car from above on the Drift dashboard, rendered wheels with six pedal sets and seven shifters, play over a USB cable, drive presets, cruise control and slow motion keys, and 11 more languages (20 in all). The drift angle and the G meter now match the game.
@@ -129,6 +130,17 @@ https://github.com/user-attachments/assets/77b22b10-aeb1-48f3-8e72-13b49a472fa5
   digits), Cockpit (aircraft tapes), Drift (your own car from above, with its lamps and tyre smoke; mod 2.6+), Telemetry
   (a rolling graph) and Cabin (real dials in a leather dashboard) — plus light, dark and follow-the-system themes, and a
   mirrored layout for left-handers.
+* **Steer with whole turns**: turn the phone like a real wheel, half a turn up to one and a
+  quarter until full lock, or as far as the car's own wheel (mod). Off by default.
+* **Phone on a real wheel**: a screen without pedals for a phone fixed to a steering wheel. The
+  dial stays upright, up to six keys of your choice stand around it, and a shift light warns
+  you before the rev limit (mod 2.8).
+* **Second phone as gas and brake**: one phone steers, the other is only pedals, pressed by
+  hand or, on a rocking board, by foot. A lesson sets it up. Half pedals need the mod.
+* **Directions**: set a target on the game's map and the next turns appear above the gauges,
+  with the road ahead one tap away. The phone can also say them aloud (mod 2.9).
+* **Lap times and brake temperatures**: your lap and the difference to your best one in
+  races and time trials, and how hot each brake is on the Drift dashboard (mod 2.10).
 * **Eight steering wheels** — Sport, GT, Formula, Classic, Drift, Truck, Yoke
   and Retro, with a **resizable on-screen wheel (60%–100%)** to fit your thumb.
 * **Six pedal sets and seven shifters** — chosen on their own or matched to the
@@ -166,10 +178,11 @@ https://github.com/user-attachments/assets/77b22b10-aeb1-48f3-8e72-13b49a472fa5
 * **Auto-reconnect** — connect once; the app re-registers with the game after
   being backgrounded.
 * **In-app Setup Guide** — a personalized how-to that shows *your* phone's IP and
-  the exact ports, so nothing gets mistyped into the game.
+  the exact ports, so nothing gets mistyped into the game. Its Features chapter says where
+  every feature is and how it is used.
 * **Arrange the drive screen**: move the keys, wheel, pedals and gauges and change
   their size (Settings, Driving).
-* **Settings backup** to a file, and a **colour-blind mode** (Settings, General).
+* **Settings backup** to a file, and a **colour-blind mode** (Settings, General, Theme).
 * **20 languages** — English, Türkçe, Deutsch, Русский, Українська, Polski, Français,
   Português (BR), Español, 简体中文, 繁體中文, 日本語, 한국어, Italiano, Nederlands,
   Čeština, Magyar, Bahasa Indonesia, Tiếng Việt and العربية, switched in the app.
@@ -245,6 +258,9 @@ remote cannot:
 | — | Cruise control and slow motion (mod 2.6) |
 | The Drift dashboard shows a drawn grey car | It shows your own car from above, with its paint, damage, lamps and tyre smoke (mod 2.6) |
 | — | **Damage screen**: a button counts what is broken; a tap shows your own car from above with the damaged parts coloured and a list of faults (mod 2.7) |
+| — | **Directions** to the target on the game's map, above the gauges or spoken by the phone. In split screen only for player 1 (mod 2.9) |
+| — | **Lap times** in races and time trials, **brake temperatures** on the Drift dashboard (mod 2.10) |
+| — | Shift light and gauges on a phone fixed to a real wheel; gauges on every phone of the same car (mod 2.8) |
 | — | Drag the gauges to look around from the car |
 | — | **Menu control**: open the game's menu and steer it from the phone like a gamepad (D-pad, select, back, tabs) |
 | — | **Walking screen**: get out and walk with a stick, drag (or turn the phone) to look, jump, crouch, zoom, get back in |
@@ -309,6 +325,9 @@ The game's own phone remote cannot walk; all of this needs the mod.
   phone + PC share the same network (guest Wi-Fi often isolates devices).
 * **Tilt steering stutters or reacts late?** If the phone has no gyroscope, run
   **Get to know my phone** in Settings → Driving → Control type, with **Tilt phone** selected.
+* **No voice for the directions?** The phone speaks with its own speech engine. Settings →
+  Dashboard → **Spoken directions** says if the voice for your language is missing and opens the
+  page where you can download it. Also check the media volume.
 * **Settings mixed up?** Settings → General → **Reset all settings** takes the app back to its
   first launch. The saved PC is removed too, so connect again afterwards.
 * **Throttle/brake feel on/off rather than gradual?** That's stock game behavior —
@@ -390,6 +409,10 @@ All communication is UDP on the local network.
   `RCPL|<id>|<lamps>|<wheels>`: how bright each lamp is and how much each tyre smokes.
   The header of [`main.lua`](BeamNG-Mod/lua/ge/extensions/remotecontrolpro/main.lua)
   has the details.
+* **Route, laps and brakes (mod 2.9 and 2.10):** the hello can go on with
+  `|<car>|<route>|<laps>|<brakes>`, each 0 or 1 (route 2 = with the shape of the road). The mod then
+  sends `RCPN` (next turns), `RCPR` and `RCPM` (road ahead and the car's place on it), `RCPT` (lap
+  times) and `RCPK` (brake temperatures). The header of `main.lua` has the fields.
 * **Telemetry (game → app, port 4445):** the standard 96-byte OutGauge struct,
   sent by BeamNG's built-in `protocols_outgauge` (Options → Advanced → Protocols),
   or from mod 2.5 by the mod itself, from the phone's own car, in the same format.

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import com.beamng.remotecontrol.R
 import com.beamng.remotecontrol.input.hasOnlyAccelerometer
 import com.beamng.remotecontrol.protocol.Ports
@@ -28,7 +31,7 @@ import com.beamng.remotecontrol.ui.theme.Graphite
 
 private const val RECOMMENDED_RATE = "60"
 
-enum class GuideChapter { CONNECT, DASHBOARD, DRIFT, MOD, TROUBLE }
+enum class GuideChapter { CONNECT, FEATURES, DASHBOARD, DRIFT, MOD, TROUBLE }
 
 /**
  * In-app setup documentation, laid out like Settings: chapters on the left, one
@@ -43,6 +46,7 @@ fun SetupGuideScreen(phoneIp: String?, onBack: () -> Unit, initialChapter: Guide
     var chapter by rememberSaveable { mutableStateOf(initialChapter) }
     val tabs = listOf(
         PageTab(GuideChapter.CONNECT, GameIcon.LINK, stringResource(R.string.guide_tab_connect)),
+        PageTab(GuideChapter.FEATURES, GameIcon.GUIDE, stringResource(R.string.guide_tab_use)),
         PageTab(GuideChapter.DASHBOARD, GameIcon.GAUGE, stringResource(R.string.guide_tab_dash)),
         PageTab(GuideChapter.DRIFT, GameIcon.DRIFT, stringResource(R.string.guide_tab_drift)),
         PageTab(GuideChapter.MOD, GameIcon.MOD, stringResource(R.string.guide_tab_mod)),
@@ -51,6 +55,7 @@ fun SetupGuideScreen(phoneIp: String?, onBack: () -> Unit, initialChapter: Guide
     PagesScreen(stringResource(R.string.guide_title), onBack, tabs, chapter, { chapter = it }, under = { u -> PhoneAddress(phoneIp, u) }) { u ->
         when (chapter) {
             GuideChapter.CONNECT -> ConnectChapter(u)
+            GuideChapter.FEATURES -> FeaturesChapter(u)
             GuideChapter.DASHBOARD -> StreamChapter(
                 u, phoneIp, Ports.APP.toString(), R.string.guide_dash_title, R.string.guide_dash_what,
                 R.string.guide_dash_s1, R.string.guide_dash_s2, R.string.guide_dash_s3,
@@ -93,6 +98,44 @@ private fun ConnectChapter(u: Dp) {
     TitledCard(stringResource(R.string.guide_way_scan_t), stringResource(R.string.guide_way_scan_b), u)
     TitledCard(stringResource(R.string.guide_way_photo_t), stringResource(R.string.guide_way_photo_b), u)
     TitledCard(stringResource(R.string.guide_way_code_t), stringResource(R.string.guide_way_code_b), u)
+}
+
+/** Every feature that has to be found and switched on: where it is, and how it is used. */
+@Composable
+private fun FeaturesChapter(u: Dp) {
+    SectionTitle(stringResource(R.string.guide_use_title), u)
+    Lead(stringResource(R.string.guide_use_lead), u)
+    val control = intArrayOf(R.string.settings_sec_driving, R.string.settings_control_type)
+    val keys = intArrayOf(R.string.settings_sec_keys, R.string.mod_game_title)
+    val wheelKeys = intArrayOf(R.string.settings_sec_keys, R.string.keys_drive)
+    val dash = R.string.settings_sec_dashboard
+    FeatureCard(R.string.settings_wheel_turns, stringResource(R.string.use_turns, stringResource(R.string.control_gyro)), u, *control)
+    FeatureCard(R.string.mount_wheel, stringResource(R.string.use_mounted), u, *control, R.string.settings_wheel_turns)
+    FeatureCard(R.string.settings_pedal_phone, stringResource(R.string.use_pedals), u, R.string.settings_sec_driving)
+    FeatureCard(R.string.nav_show, stringResource(R.string.use_route, stringResource(R.string.nav_voice)), u, dash)
+    FeatureCard(R.string.laps_show, stringResource(R.string.use_laps), u, dash)
+    FeatureCard(R.string.brakes_show, stringResource(R.string.use_brakes, stringResource(R.string.dash_drift)), u, dash)
+    FeatureCard(R.string.mod_show_damage, stringResource(R.string.mod_show_damage_sub), u, *keys)
+    FeatureCard(R.string.mod_show_start, stringResource(R.string.mod_show_start_sub), u, *wheelKeys)
+    FeatureCard(R.string.mod_volume_shift, stringResource(R.string.mod_volume_shift_sub), u, *wheelKeys)
+    FeatureCard(R.string.mod_show_menu, stringResource(R.string.mod_show_menu_sub), u, *keys)
+    FeatureCard(R.string.settings_sec_walk, stringResource(R.string.mod_what_9), u)
+    FeatureCard(R.string.arrange_open, stringResource(R.string.arrange_open_sub), u, R.string.settings_sec_driving, R.string.settings_layout_heading)
+    FeatureCard(R.string.settings_dashboard_only, stringResource(R.string.settings_dashboard_only_sub), u, dash)
+    FeatureCard(R.string.settings_color_blind, stringResource(R.string.settings_color_blind_sub), u, R.string.settings_sec_general, R.string.settings_theme)
+    FeatureCard(R.string.backup_title, stringResource(R.string.backup_sub), u, R.string.settings_sec_general)
+}
+
+/** [way]: from the settings to where the feature is switched on, in the words that stand there. */
+@Composable
+private fun FeatureCard(@StringRes title: Int, body: String, u: Dp, @StringRes vararg way: Int) {
+    val arrow = if (LocalLayoutDirection.current == LayoutDirection.Rtl) " ← " else " → "
+    Column(Modifier.fillMaxWidth().rowCard(u).padding(horizontal = u * 2.6f, vertical = u * 1.8f), verticalArrangement = Arrangement.spacedBy(u * 0.6f)) {
+        BodyText(stringResource(title), u, weight = FontWeight.Bold)
+        val places = (intArrayOf(R.string.settings_heading) + way + title).map { stringResource(it) }
+        BodyText(places.joinToString(arrow), u, soft = true, color = Graphite.Orange)
+        BodyText(body, u, soft = true)
+    }
 }
 
 /** OutGauge and MotionSim are set up the same way: tick a box, type three values, reload the car. */
